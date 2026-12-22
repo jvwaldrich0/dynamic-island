@@ -44,18 +44,54 @@ TestCase {
         compare(list[1].options.format, "short")
         compare(list[1].options.clock, false)
     }
-    function test_move_stays_on_its_side() {
-        const list = A.parse("")
-        const right = list => A.onSide(list, "right").map(a => a.id)
-        const before = right(list), at = before.indexOf("battery")
-        const after = right(A.move(list, "battery", -1))
-        compare(after[at - 1], "battery")
-        compare(after[at], before[at - 1])
-        compare(after.length, before.length)
-        compare(A.onSide(A.move(list, "date", -1), "left").map(a => a.id), ["date", "claude", "music", "menu", "desktops"])
-        // The first one can't go further, nor swap with the other side.
-        compare(A.move(list, "weather", -1), list)
-        compare(A.move(list, right(list).pop(), 1), list)
+    function test_putting_one_somewhere_else() {
+        const all = on(A.parse(""), ["claude", "date", "music", "battery", "tray"])
+        const ids = (list, side) => A.used(list, side).map(a => a.id)
+        compare(ids(all, "left"), ["claude", "date", "music"])
+        compare(ids(A.place(all, "music", "left", 0), "left"), ["music", "claude", "date"])
+        compare(ids(A.place(all, "claude", "left", 2), "left"), ["date", "music", "claude"])
+        // Where it already is, nothing changes.
+        compare(A.place(all, "date", "left", 1), all)
+        const over = A.place(all, "date", "right", 1)
+        compare(ids(over, "left"), ["claude", "music"])
+        compare(ids(over, "right"), ["battery", "date", "tray"])
+        compare(over.length, all.length)
+        compare(ids(A.place(all, "weather", "left", 9), "left"), ["claude", "date", "music", "weather"])
+        const out = A.place(all, "date", "", 0)
+        compare(ids(out, "left"), ["claude", "music"])
+        // Its options stay for the next time.
+        compare(out.find(a => a.id === "date").options, all.find(a => a.id === "date").options)
+        // Onto a side with nothing on it.
+        compare(ids(A.place(on(A.parse(""), ["tray"]), "tray", "left", 0), "left"), ["tray"])
+        // It leaves its old block behind.
+        const joined = A.change(all, "date", { joined: true })
+        verify(!A.place(joined, "date", "right", 0).find(a => a.id === "date").joined)
+    }
+    function test_where_the_cards_go() {
+        const list = on(A.parse(""), ["claude", "date", "tray"])
+        const l = A.arrange(list, 500)
+        compare(Object.keys(l.cards).length, A.CATALOG.length)
+        compare(l.cards.claude.x, 0)
+        verify(l.cards.tray.x > l.column && l.cards.date.y > l.cards.claude.y)
+        for (const a of list) {
+            const c = l.cards[a.id]
+            verify(c.x >= 0 && c.x + c.w <= 500.5 && c.y + A.CARD.h <= l.height, a.id)
+            compare(c.y > l.below, !a.on)
+        }
+        // Each one dropped where it is stays there.
+        for (const id of ["claude", "date", "tray"]) {
+            const c = l.cards[id], to = A.dropAt(list, id, l, c.x + c.w / 2, c.y + A.CARD.h / 2)
+            compare(A.place(list, id, to.side, to.index), list)
+        }
+        // The options go between the two parts.
+        const open = A.arrange(list, 500, 200)
+        compare(open.cards.date.y, l.cards.date.y)
+        verify(open.below - open.middle >= 200)
+        compare(open.cards.weather.y - l.cards.weather.y, open.below - l.below)
+        compare(A.dropAt(list, "claude", l, 20, 5000).side, "")
+        compare(A.dropAt(list, "claude", l, 20, -50), { side: "left", index: 0 })
+        for (const c of A.CATALOG)
+            verify(A.cardIcon(c.id) !== "", c.id)
     }
     function test_blocks() {
         const list = on(A.parse(""), ["claude", "date", "tray"])
@@ -1109,8 +1145,7 @@ TestCase {
         prefs.reset()
         const item = createTemporaryObject(pageComp, tc, { prefs: prefs, assistants: [fakeClaude, fakeCodex], phones: fakePhones })
         const options = () => A.parse(prefs.addons.list).find(a => a.id === "claude").options
-        findChild(item, "addonOn-claude").toggle()
-        findChild(item, "addonOn-claude").toggled()
+        findChild(item, "arranger").use("claude")
         const bar = make([], { assistants: [fakeClaude, fakeCodex], addons: A.parse(prefs.addons.list) })
         const names = () => findChild(bar, "addon-claude").accounts.map(a => a.name)
         compare(names(), ["Work", "Codex"])
@@ -1132,8 +1167,7 @@ TestCase {
         prefs.reset()
         fakePrices.rows = [{ id: "crypto:BTC", problem: "Not found" }]
         const item = createTemporaryObject(pageComp, tc, { prefs: prefs, prices: fakePrices })
-        findChild(item, "addonOn-prices").toggle()
-        findChild(item, "addonOn-prices").toggled()
+        findChild(item, "arranger").use("prices")
         const symbols = () => A.parse(prefs.addons.list).find(a => a.id === "prices").options.items.map(i => i.kind + ":" + i.symbol)
         compare(symbols(), ["crypto:BTC"])
         compare(findChild(item, "priceProblem-crypto:BTC").text, "Not found")
@@ -1172,8 +1206,7 @@ TestCase {
         fakePhones.available = false
         fakePhones.devices = []
         const item = createTemporaryObject(pageComp, tc, { prefs: prefs, phones: fakePhones })
-        findChild(item, "addonOn-phone").toggle()
-        findChild(item, "addonOn-phone").toggled()
+        findChild(item, "arranger").use("phone")
         const note = findChild(item, "phoneMissing")
         verify(note.visible && note.text.includes("isn't installed"))
         fakePhones.available = true
@@ -1200,11 +1233,8 @@ TestCase {
     }
     function test_switching_on_and_choosing_icons() {
         const { prefs, item } = page()
-        const toggle = findChild(item, "addonOn-tray")
-        verify(!toggle.checked)
         verify(!findChild(item, "addonPick-one"))
-        toggle.toggle()
-        toggle.toggled()
+        findChild(item, "arranger").use("tray")
         verify(A.isOn(A.parse(prefs.addons.list), "tray"))
         const pick = findChild(item, "addonPick-one")
         verify(pick.checked)
@@ -1213,42 +1243,105 @@ TestCase {
         compare(A.parse(prefs.addons.list).find(a => a.id === "tray").options.hidden, ["one"])
         prefs.reset()
         verify(!A.isOn(A.parse(prefs.addons.list), "tray"))
-        verify(!findChild(item, "addonOn-tray").checked)
+        verify(!findChild(item, "addonPick-one"))
     }
     function test_profile_and_session_options() {
         const { prefs, item } = page()
-        for (const id of ["profile", "session"]) {
-            const toggle = findChild(item, "addonOn-" + id)
-            toggle.toggle()
-            toggle.toggled()
-        }
+        const board = findChild(item, "arranger")
+        board.use("profile")
         const options = id => A.parse(prefs.addons.list).find(a => a.id === id).options
         const field = findChild(item, "addonOption-profile-nickname")
         field.text = "nina"
         field.editingFinished()
         compare(options("profile").nickname, "nina")
+        // The first one of its side has none before it.
+        const joined = findChild(item, "addonJoined")
+        verify(!joined.visible)
+        board.use("session")
         // Only what this computer can do is offered.
         verify(!findChild(item, "addonPick-hibernate"))
         const sleep = findChild(item, "addonPick-sleep")
         sleep.toggle()
         sleep.toggled()
         verify(options("session").hidden.includes("sleep"))
-        const joined = findChild(item, "addonJoined-session")
         verify(joined.visible)
-        verify(!findChild(item, "addonJoined-profile").visible)
         joined.toggle()
         joined.toggled()
         compare(A.blocks(A.parse(prefs.addons.list), "right", false), [["profile", "session"]])
     }
-    function test_ordering_and_changing_sides() {
+    // Drags a card by its middle to the middle of the board's x, y.
+    function dragCard(item, id, x, y) {
+        const board = findChild(item, "arranger"), card = findChild(item, "addonCard-" + id)
+        wait(250)
+        const a = card.mapToItem(tc, card.width / 2, card.height / 2), b = board.mapToItem(tc, x, y)
+        mousePress(tc, a.x, a.y)
+        for (let i = 1; i <= 8; ++i)
+            mouseMove(tc, a.x + (b.x - a.x) * i / 8, a.y + (b.y - a.y) * i / 8)
+        return () => mouseRelease(tc, b.x, b.y)
+    }
+    function test_dragging() {
         const { prefs, item } = page()
-        const ids = side => A.onSide(A.parse(prefs.addons.list), side).map(a => a.id)
-        verify(!findChild(item, "addonUp-claude").enabled)
-        findChild(item, "addonDown-claude").clicked()
-        compare(ids("left"), ["date", "claude", "music", "menu", "desktops"])
-        verify(findChild(item, "addonUp-claude").enabled)
-        findChild(item, "addonSide-claude").clicked()
-        compare(ids("left"), ["date", "music", "menu", "desktops"])
-        verify(ids("right").includes("claude"))
+        const board = findChild(item, "arranger")
+        prefs.addons.list = JSON.stringify(on(A.parse(""), ["claude", "date", "tray", "battery"]))
+        const ids = side => A.used(A.parse(prefs.addons.list), side).map(a => a.id)
+        const slot = i => A.CARD.head + i * A.CARD.pitch + A.CARD.h / 2
+        const left = board.layout.column / 2, right = board.width - left
+        // Within a side: the other one makes room before it's let go, and nothing is saved yet.
+        let release = dragCard(item, "date", left, slot(0))
+        compare(board.held, "date")
+        compare(ids("left"), ["claude", "date"])
+        tryCompare(findChild(item, "addonCard-claude"), "y", A.CARD.head + A.CARD.pitch)
+        release()
+        compare(ids("left"), ["date", "claude"])
+        compare(board.held, "")
+        tryCompare(findChild(item, "addonCard-date"), "y", A.CARD.head)
+        // To the other side, between two.
+        dragCard(item, "claude", right, slot(1))()
+        compare(ids("left"), ["date"])
+        compare(ids("right"), ["battery", "claude", "tray"])
+        compare(board.current, "claude")
+        // Out of use, and back.
+        dragCard(item, "battery", left, board.layout.below + 60)()
+        compare(ids("right"), ["claude", "tray"])
+        dragCard(item, "battery", left, slot(1))()
+        compare(ids("left"), ["date", "battery"])
+        compare(findChild(item, "addonChosen").text, "Battery")
+    }
+    function test_clicks_and_keys_on_the_cards() {
+        const { prefs, item } = page()
+        const board = findChild(item, "arranger")
+        const ids = side => A.used(A.parse(prefs.addons.list), side).map(a => a.id)
+        const card = id => findChild(item, "addonCard-" + id)
+        wait(100)
+        // One not in use starts with a click, wherever on it.
+        press(card("battery"))
+        compare(ids("right"), ["battery"])
+        compare(findChild(item, "addonChosen").text, "Battery")
+        wait(250)
+        press(card("tray"))
+        wait(250)
+        // Another click on the one picked puts its options away.
+        press(card("tray"))
+        compare(board.current, "")
+        compare(board.room, 0)
+        compare(ids("right"), ["battery", "tray"])
+        wait(250)
+        // The cross takes it out; the rest of the card only picks it.
+        press(card("battery"))
+        compare(ids("right"), ["battery", "tray"])
+        mouseClick(card("battery"), card("battery").width - 14, 18)
+        compare(ids("right"), ["tray"])
+        verify(!findChild(item, "addonChosen").visible)
+        board.use("battery")
+        card("tray").forceActiveFocus()
+        compare(ids("right"), ["battery", "tray"])
+        keyClick(Qt.Key_Up)
+        compare(ids("right"), ["tray", "battery"])
+        keyClick(Qt.Key_Left)
+        compare(ids("left"), ["tray"])
+        keyClick(Qt.Key_Delete)
+        compare(ids("left"), [])
+        keyClick(Qt.Key_Return)
+        compare(ids("left"), ["tray"])
     }
 }

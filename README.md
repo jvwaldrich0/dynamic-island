@@ -215,7 +215,8 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **Market prices** | Crypto, gold, silver and other metals, and stocks from B3 and the US exchanges, in the currency you choose, with the day's change. Several take turns. | All of them, each with its icon and a small chart of its day |
 | **The panel's tabs** | Timer, sound mixer, notifications, to-do, clipboard, notes, shelf, quick links, colours, rosary and updates, each as an icon with its number | That tab on its own |
 
-- **Place:** each addon goes left or right of the island, in the order you choose, next to it or in the screen's corners.
+- **Arranging them:** in Settings → Addons, drag each one to the left or the right of the island, in the order you want, or out of use. A click opens its options. From the keyboard, the arrows move the chosen one and <kbd>Delete</kbd> takes it out.
+- **Place:** next to the island or in the screen's corners.
 - **Style:** notch or pill, the same as the island or not. Every addon can have its own block, share one with the addon before it, or each side can be a single block.
 - They move aside when the island grows. When there's no room left, the ones furthest from where their side starts fold away until there is. They also hide over full-screen apps.
 - The global menu shows what apps share with Plasma, which Qt, KDE and most Electron apps do. Apps that were already open may need to be opened again. Firefox, Spotify and others that don't share theirs show their name and what their window can do. Some apps hide their own menu bar while the addon is on.
@@ -227,7 +228,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 - Market prices are for a glance, not for trading. Crypto is read every 5 minutes and compared with 24 hours before; metals every 10 minutes, compared with the last price read the day before, so their change shows from the second day. Stocks need a free key of your own, from [brapi.dev](https://brapi.dev) for B3 and [Twelve Data](https://twelvedata.com) for the US. They are read every 10 to 30 minutes, less often with a long list to stay within the free plans, and only while the exchange is open. Without internet the last prices stay, with their age.
 
 <div align="center">
-<img src="docs/settings-addons.webp" alt="Addons settings: place, style, distance, and each side's addons in order, with the options of the ones that are on" width="620">
+<img src="docs/settings-addons.webp" alt="Addons settings: a column of cards for each side of the island, the options of the one picked, and the addons not in use below" width="620">
 </div>
 
 ## Make it yours
