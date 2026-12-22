@@ -59,7 +59,7 @@ Item {
         id: loader
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
-                             gpu: gpu, music: music, profile: profile, session: session, menu: menu })[chip.addon.id] || tab
+                             gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -298,6 +298,20 @@ Item {
     Component {
         id: menu
         MenuTitles { owner: chip }
+    }
+    Component {
+        id: hours
+        Row {
+            id: office
+            spacing: 6
+            readonly property var next: chip.bar.hours ? chip.bar.hours.next(chip.bar.now.getTime()) : null
+            readonly property bool empty: !next
+            Glyph { source: "qrc:/data/cross.svg" }
+            Label {
+                objectName: "addonHour"
+                text: office.next ? office.next.name + " " + L.clockTime(new Date(office.next.ms), chip.bar.hour12) : ""
+            }
+        }
     }
     // One of the panel's tabs: its icon, and a number when there's one to tell.
     Component {

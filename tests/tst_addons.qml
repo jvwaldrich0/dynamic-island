@@ -867,6 +867,46 @@ TestCase {
         id: hoursComp
         HoursSource { language: "en" }
     }
+    function test_the_next_hour_and_the_days_list() {
+        const prefs = createTemporaryObject(prefsComp, tc)
+        prefs.reset()
+        const at = (h, m) => new Date(2026, 11, 22, h, m)
+        // The Hours on Home are off; the addon has its own switch.
+        verify(!prefs.catholic.hours)
+        const source = createTemporaryObject(hoursComp, tc, { prefs: prefs, now: () => at(15, 18) })
+        const bar = make(["hours"], { hours: source, now: at(15, 18) })
+        const block = settled(pod(bar, "right0"))
+        compare(findChild(block, "addonHour").text, "Vespers 18:00")
+        prefs.catholic.hourTimes = ["06:00", "07:00", "09:00", "12:00", "15:00", "17:30", "21:00"]
+        compare(findChild(block, "addonHour").text, "Vespers 17:30")
+        bar.now = at(17, 30)
+        compare(findChild(block, "addonHour").text, "Compline 21:00")
+        // After the last one, tomorrow's first.
+        bar.now = at(22, 0)
+        compare(findChild(block, "addonHour").text, "Office of Readings 06:00")
+        source.language = "pt"
+        compare(findChild(block, "addonHour").text, "Ofício das Leituras 06:00")
+        source.language = "en"
+        bar.now = at(15, 18)
+        let opened = ""
+        bar.linkRequested.connect(url => opened = url)
+        press(block)
+        tryVerify(() => findChild(bar, "hoursPopup"))
+        // Opening it takes the real time.
+        bar.now = at(15, 18)
+        const card = findChild(bar, "hoursPopup")
+        card.tick++
+        compare(card.times.map(t => t.key), ["readings", "lauds", "sext", "vespers", "compline"])
+        compare(card.nextKey, "vespers")
+        tryCompare(findChild(bar, "addonPopup"), "grown", 1)
+        press(findChild(card, "hourRow-lauds"))
+        compare(opened, "https://universalis.com/lauds.htm")
+        verify(!bar.popupOpen)
+        // None left to pray: no block.
+        prefs.catholic.hoursOff = ["readings", "lauds", "terce", "sext", "none", "vespers", "compline"]
+        tryVerify(() => bar.shapes.length === 0)
+        prefs.reset()
+    }
 
 
 
