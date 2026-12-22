@@ -7,13 +7,13 @@
 ![Qt 6](https://img.shields.io/badge/Qt-6-41CD52?logo=qt&logoColor=white)
 [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**A notch at the top of your screen that shows what's playing, takes over Plasma's popups<br>and opens into a panel with your music, calendar, weather, timer and tools.**
+**A notch at the top of your screen that shows what's playing, takes over Plasma's popups<br>opens into a panel with your music, calendar, weather and tools,<br>and keeps the addons you pick beside it.**
 
-<sub>A fork of <a href="https://github.com/Alnyz/dynamic-island">Alnyz's Dynamic Island</a>, with X11 support, a rosary and the Liturgy of the Hours.</sub>
+<sub>A fork of <a href="https://github.com/Alnyz/dynamic-island">Alnyz's Dynamic Island</a>, with addons, X11 support, a size that follows your screen, a rosary and the Liturgy of the Hours.</sub>
 
-[Install](#install) · [Using it](#using-it) · [What it does](#what-it-does) · [Make it yours](#make-it-yours) · [Privacy](#privacy)
+[Install](#install) · [Using it](#using-it) · [What it does](#what-it-does) · [Addons](#addons) · [Make it yours](#make-it-yours) · [Privacy](#privacy)
 
-<a href="docs/demo.mp4"><img src="docs/demo.webp" alt="The island shows a song, then a message, and opens into the panel, going through Home, Music, Timer, Rosary and To-Do" width="820"></a>
+<a href="docs/demo.mp4"><img src="docs/demo.webp" alt="The island with addons on both sides: a song starts, a message arrives, then the date, graphics card, profile and session popups open one after another, and the panel goes through Home, Music and To-Do" width="820"></a>
 
 <sub>Recorded on X11 with demo data. Click it for the video.</sub>
 
@@ -25,6 +25,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 - **One place for alerts.** Volume, brightness, notifications, downloads, meetings about to start.
 - **Music at a glance.** Cover, level meter and synced lyrics, with a seek bar when you point at it.
+- **Your own bar around it.** Twenty-one addons, from the system tray to your graphics card, most with a popup of their own.
 - **Your day in one click.** Calendar, weather, next events, timer and to-dos.
 - **Works where you are.** The same build runs on Wayland and on X11.
 - **Yours to shape.** Notch or floating pill, any colour, any size, and every alert can be turned off.
@@ -40,8 +41,10 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 | | |
 |---|---|
+| **Addons** | Blocks beside the island: system tray, music and lyrics, NVIDIA card, profile, session, Claude usage, date, and every tab of the panel. See [Addons](#addons). |
+| **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
+| **Notification sounds** | Three short chimes made for it, or your own file. See [Sounds](#sounds). |
 | **X11** | Runs on Plasma 6 on X11 as well as Wayland. See [On X11](#on-x11). |
-| **Addons** | Small blocks beside the island: system tray, music, NVIDIA card, profile, session, date and more. See [Addons](#addons). |
 | **Catholic prayer** | A rosary tab and the Liturgy of the Hours, each with its own switch. |
 | **The time, always** | The clock can stay on the closed pill during music, timers and alerts. |
 | **Wider pill** | Up to 760 px, set separately for idle and for music or a timer. |
@@ -96,6 +99,7 @@ For Plasma 5 on X11, see the [`port/plasma5-x11`](https://github.com/Alnyz/dynam
 | Middle-click the pill | Plays or pauses |
 | Swipe on the touchpad | Switches between music and the timer |
 | Right-click the pill | Quick menu: pause notifications for an hour, start a 5, 10 or 25 minute timer, hide the island for an hour, open Settings |
+| Click an addon | Opens its popup; click again or move away to close it |
 | Press <kbd>Meta</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> | Opens clipboard history with the search box ready |
 
 When you open the panel with <kbd>Meta</kbd>+<kbd>N</kbd>, the keyboard works too: <kbd>1</kbd> to <kbd>9</kbd> or <kbd>Tab</kbd> switch tabs, <kbd>Space</kbd> plays or pauses, and <kbd>←</kbd> and <kbd>→</kbd> seek 5 seconds.
@@ -153,7 +157,7 @@ Deleting a note, clipboard item or task shows Undo for a few seconds.
 Short alerts pop up in the pill for:
 
 - Volume, brightness, and Caps Lock or Num Lock. These replace Plasma's on-screen box.
-- Notifications. These replace Plasma's popups. Click one to open its app, or use the app's own buttons (Mark as read, Accept, ...) right on the alert. Typed replies still go through Plasma's popup, because only Plasma can deliver them to the app. They make a short sound: choose Glass, Marimba, Drop, your own file or none, and how loud, in Settings → Alerts. It stays quiet under do not disturb.
+- Notifications. These replace Plasma's popups. Click one to open its app, or use the app's own buttons (Mark as read, Accept, ...) right on the alert. Typed replies still go through Plasma's popup, because only Plasma can deliver them to the app. They make a short [sound](#sounds).
 - Downloads and copies finishing or failing. Click a finished one to open its folder.
 - An app starting to use the microphone or camera, a Bluetooth device connecting, and the charger being plugged in or out.
 - The internet going down while Wi-Fi is on, and coming back. Once a minute the island loads Arch's small NetworkManager test page (ping.archlinux.org) to tell.
@@ -171,41 +175,26 @@ Over a full-screen game or film, alerts still show for a moment. Notifications o
 
 **Quick buttons:** battery, volume, Wi-Fi, Bluetooth (with a badge for a connected device's battery), do not disturb, keeping the screen awake, screenshot and lock. They use `wpctl`, `nmcli`, `bluetoothctl`, `spectacle` and `loginctl`.
 
-## Make it yours
-
-The gear button in the panel opens Settings.
-
-<div align="center">
-<img src="docs/look-light.webp" alt="Floating pill in light colours with a pink accent" width="49%">
-<img src="docs/look-navy.webp" alt="Floating pill in navy with a light blue accent" width="49%">
-<img src="docs/settings-look.webp" alt="Look settings: style, accent colour, island colour and opacity" width="49%">
-<img src="docs/settings-catholic.webp" alt="Catholic prayer settings: language, rosary and the time of each Hour" width="49%">
-</div>
-
-| | What you can change |
-|---|---|
-| **Style** | A notch joined to the top edge, or a floating pill. Switching between them animates. |
-| **Colours** | Dark, light, Plasma's colour scheme, or any colour you pick; text turns dark or light to stay readable. Any accent colour, and music controls can take the cover's. |
-| **Opacity** | See-through, with KWin's blur behind it if you want. The blur strength slider changes KWin's own setting, so it affects every blurred window. |
-| **Size** | Everything together, from 60 to 200%, keeping the same share of the screen when the resolution changes. Also the height, the corners, and the width when idle and with music or a timer. |
-| **Clock** | 12-hour or 24-hour, and on the closed pill all the time if you like. |
-| **When idle** | The next thing worth knowing, or an animation: aurora, wave, fireflies, a pixel cat, or your own GIF or WebP. |
-| **Alerts** | Which ones show, which show over full-screen apps, and which apps are urgent. |
-| **Panel** | Quick buttons, quick links, calendars, weather and prayer. |
-
-### Addons
+## Addons
 
 Small blocks beside the island, all off by default. Turn them on in Settings → Addons.
 
 <div align="center">
-<img src="docs/addons.webp" alt="Claude usage and the time, date and weather left of the island; processor and memory, and tray icons on the right" width="820">
-<img src="docs/addons-corners.webp" alt="The same addons joined in two pills, one in each corner of the screen" width="820">
-<img src="docs/addons-date.webp" alt="A click on the date opens the clock, the month, the forecast and the next events" width="820">
+<img src="docs/addons.webp" alt="Claude usage and the date on the left of the island; graphics card, profile and session on the right" width="820">
+<img src="docs/addons-corners.webp" alt="Addons as pills in the corners of the screen, with the island as a notch" width="820">
+</div>
+
+A click opens the popup of the addons that have one. It grows out of its block with the island's own spring, and turns into the next one when you click another.
+
+<div align="center">
+<img src="docs/addons-date.webp" alt="The date's popup: clock, month, forecast and next events" width="820">
 <img src="docs/addons-music.webp" alt="The song in its own block, with the player open below it" width="820">
+<img src="docs/addons-gpu.webp" alt="The NVIDIA popup: use, memory, temperature, power and clock" width="49%">
 <img src="docs/addons-claude.webp" alt="Pointing at the Claude block lists each account's session and weekly limits and when they reset" width="49%">
-<img src="docs/addons-gpu.webp" alt="The NVIDIA block opened: use, memory, temperature, power and clock" width="49%">
-<img src="docs/addons-session.webp" alt="The Session block opened, asking before it shuts down" width="49%">
-<img src="docs/settings-addons.webp" alt="Addons settings: place, style, distance, and each side's addons in order" width="49%">
+<img src="docs/addons-profile.webp" alt="The profile popup: photo, name, nickname and a line about you" width="49%">
+<img src="docs/addons-session.webp" alt="The session popup, asking before it shuts down" width="49%">
+<img src="docs/addons-todo.webp" alt="The to-do tab in its own popup, under a block with the number left" width="49%">
+<img src="docs/addons-timer.webp" alt="The timer tab in its own popup" width="49%">
 </div>
 
 | Addon | Shows | Click |
@@ -226,6 +215,51 @@ Small blocks beside the island, all off by default. Turn them on in Settings →
 - **Style:** notch or pill, the same as the island or not. Every addon can have its own block, share one with the addon before it, or each side can be a single block.
 - They move aside when the island grows. When there's no room left, the ones furthest from where their side starts fold away until there is. They also hide over full-screen apps.
 - Claude usage needs the [Usage for Claude](https://github.com/jvwaldrich0/plasmoid-usage-for-claude) widget and Claude Code installed, since it uses that widget's reader. The widget doesn't have to be on a panel.
+
+<div align="center">
+<img src="docs/settings-addons.webp" alt="Addons settings: place, style, distance, and each side's addons in order, with the options of the ones that are on" width="620">
+</div>
+
+## Make it yours
+
+The gear button in the panel opens Settings.
+
+<div align="center">
+<img src="docs/look-light.webp" alt="Floating pill in light colours with a pink accent" width="49%">
+<img src="docs/look-navy.webp" alt="Floating pill in navy with a light blue accent" width="49%">
+<img src="docs/settings-look.webp" alt="Look settings: style, accent colour, island colour and opacity" width="49%">
+<img src="docs/settings-size.webp" alt="The size slider, with the switch that keeps the proportion when the resolution changes" width="49%">
+<img src="docs/settings-alerts.webp" alt="Alerts settings: which ones show, and the notification sound and its volume" width="49%">
+<img src="docs/settings-catholic.webp" alt="Catholic prayer settings: language, rosary and the time of each Hour" width="49%">
+</div>
+
+| | What you can change |
+|---|---|
+| **Style** | A notch joined to the top edge, or a floating pill. Switching between them animates. |
+| **Colours** | Dark, light, Plasma's colour scheme, or any colour you pick; text turns dark or light to stay readable. Any accent colour, and music controls can take the cover's. |
+| **Opacity** | See-through, with KWin's blur behind it if you want. The blur strength slider changes KWin's own setting, so it affects every blurred window. |
+| **Size** | Everything together, the height, the corners, and the widths. See [Size](#size). |
+| **Clock** | 12-hour or 24-hour, and on the closed pill all the time if you like. |
+| **When idle** | The next thing worth knowing, or an animation: aurora, wave, fireflies, a pixel cat, or your own GIF or WebP. |
+| **Alerts** | Which ones show, their [sound](#sounds), which show over full-screen apps, and which apps are urgent. |
+| **Addons** | Which ones, where, in what order and with what in them. See [Addons](#addons). |
+| **Panel** | Quick buttons, quick links, calendars, weather and prayer. |
+
+### Size
+
+<div align="center">
+<img src="docs/sizes.webp" alt="The same island and addons at 75, 100 and 135 percent" width="820">
+</div>
+
+- **Size** goes from 60 to 200% and takes the island, the addons, the panel and the popups with it. It stops where the panel would no longer fit the screen.
+- **Another resolution or monitor:** the island keeps the share of the screen it had where you chose its size. On its own it never shrinks below 70%, so the text stays readable. Turn this off with "Keep the same proportion when the resolution changes".
+- **Height** goes from 20 to 80 px, and the width up to 760 px, set apart for when it's idle and for music or a timer.
+
+### Sounds
+
+- A notification makes a short sound: Glass, Marimba, Drop, an audio file of yours, or none. Choose it, its volume, and listen to it in Settings → Alerts.
+- It stays quiet under do not disturb, for notifications an app marks as minor or silent, and when one only updates another.
+- An app that plays its own sound still does. If you hear two, turn off that app's.
 
 ### Calendar
 
