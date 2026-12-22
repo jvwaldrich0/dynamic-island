@@ -127,7 +127,8 @@ Item {
                     anchors.fill: parent
                     radius: 10
                     readonly property bool isSelected: row.modelData.id === tab.selectedId
-                    color: isSelected || rowArea.containsMouse ? palette.base : "transparent"
+                    color: isSelected || rowArea.containsMouse ? palette.base : Qt.alpha(palette.base, 0)
+                    Behavior on color { ColorAnimation { duration: 150 } }
                     border.color: isSelected ? palette.button : "transparent"
 
                     Row {

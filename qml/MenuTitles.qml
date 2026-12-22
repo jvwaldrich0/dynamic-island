@@ -80,8 +80,8 @@ Item {
                     x: 8
                     height: parent.height
                     spacing: 6
-                    scale: area.pressed ? 0.94 : 1
-                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
+                    scale: hop.value
+                    Hop { id: hop; pointed: area.containsMouse; pressed: area.pressed; high: 1.05; low: 0.94 }
                     Kirigami.Icon {
                         visible: title.modelData.id === "app" && titles.owner.options.icon
                         anchors.verticalCenter: parent.verticalCenter

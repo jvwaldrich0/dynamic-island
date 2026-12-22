@@ -123,7 +123,20 @@ Column {
                 width: parent.cellW
                 height: parent.sixWeeks ? 23 : 24
 
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 24
+                    height: 24
+                    radius: 12
+                    color: palette.windowText
+                    opacity: dayArea.containsMouse && !isToday ? 0.12 : 0
+                    scale: dayArea.containsMouse ? 1 : 0.7
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                }
                 MouseArea {
+                    id: dayArea
+                    hoverEnabled: true
                     objectName: "day-" + modelData.y + "-" + (modelData.m + 1) + "-" + modelData.d
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor

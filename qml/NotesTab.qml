@@ -76,6 +76,7 @@ Item {
                 anchors.right: parent.right
                 text: "+ New"
                 color: newArea.containsMouse ? Qt.lighter(palette.accent, 1.15) : palette.accent
+                Behavior on color { ColorAnimation { duration: 150 } }
                 font.pixelSize: 12
                 font.weight: Font.Medium
                 MouseArea {
@@ -105,7 +106,8 @@ Item {
                 width: list.width
                 height: 48
                 radius: 10
-                color: modelData.id === tab.currentId ? palette.base : noteArea.containsMouse ? palette.alternateBase : "transparent"
+                color: modelData.id === tab.currentId ? palette.base : noteArea.containsMouse ? palette.alternateBase : Qt.alpha(palette.alternateBase, 0)
+                Behavior on color { ColorAnimation { duration: 150 } }
                 Column {
                     x: 10
                     width: parent.width - 20
@@ -182,6 +184,7 @@ Item {
                 anchors.rightMargin: 14
                 text: "Delete"
                 color: deleteArea.containsMouse ? "#ff8a8a" : palette.placeholderText
+                Behavior on color { ColorAnimation { duration: 150 } }
                 font.pixelSize: 12
                 MouseArea {
                     id: deleteArea

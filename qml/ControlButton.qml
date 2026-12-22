@@ -33,8 +33,8 @@ Item {
     // Only the icon shrinks, not the click area, so a click on the very edge still counts.
     Item {
         anchors.fill: parent
-        scale: area.pressed ? 0.8 : 1
-        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
+        scale: hop.value
+        Hop { id: hop; pointed: area.containsMouse; pressed: area.pressed; high: 1.12; low: 0.8 }
         Kirigami.Icon {
             id: glyph
             anchors.centerIn: parent

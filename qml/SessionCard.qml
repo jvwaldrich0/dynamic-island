@@ -27,7 +27,8 @@ Column {
             width: card.width
             height: asks ? 76 : 36
             radius: 10
-            color: asks || area.containsMouse ? palette.button : "transparent"
+            color: asks || area.containsMouse ? palette.button : Qt.alpha(palette.button, 0)
+            Behavior on color { ColorAnimation { duration: 150 } }
             Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             clip: true
 
@@ -40,6 +41,8 @@ Column {
                     width: 16
                     height: 16
                     source: row.modelData.icon
+                    scale: hop.value
+                    Hop { id: hop; pointed: area.containsMouse; pressed: area.pressed; high: 1.14; low: 0.9 }
                     color: palette.windowText
                     isMask: true
                 }

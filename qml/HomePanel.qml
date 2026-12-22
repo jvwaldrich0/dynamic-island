@@ -274,6 +274,9 @@ Item {
                     property real grow: selected ? 1 : 0
                     Behavior on grow { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
                     readonly property bool lit: modelData.key === "more" && panel.menuOpen
+                    // Fainter than the open tab, and animated apart from it, so neither lags behind the other.
+                    property real glow: tabArea.containsMouse ? 0.6 : 0
+                    Behavior on glow { NumberAnimation { duration: 150 } }
                     objectName: modelData.divider ? "" : "tab-" + (modelData.name || modelData.key)
                     // Icons only; the open tab slides out to show its name.
                     width: modelData.divider ? 1 : tabRow.width + 9 + 15 * grow
@@ -282,22 +285,22 @@ Item {
                     radius: modelData.divider ? 0 : 15
                     color: modelData.divider ? palette.button
                          : lit ? palette.button
-                         : tabArea.containsMouse && !selected ? palette.alternateBase
-                         : Qt.rgba(palette.button.r, palette.button.g, palette.button.b, grow)
+                         : Qt.rgba(palette.button.r, palette.button.g, palette.button.b, Math.max(grow, glow))
 
                     Row {
                         id: tabRow
                         visible: !modelData.divider
                         anchors.centerIn: parent
                         spacing: 7 * grow
-                        scale: tabArea.pressed ? 0.88 : 1
-                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
+                        scale: hop.value
+                        Hop { id: hop; pointed: tabArea.containsMouse && !selected; pressed: tabArea.pressed; high: 1.16; low: 0.88 }
                         Kirigami.Icon {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 15
                             height: 15
                             source: modelData.icon || ""
                             color: selected || tabArea.containsMouse || (modelData.key === "more" && panel.menuOpen) ? palette.windowText : palette.placeholderText
+                            Behavior on color { ColorAnimation { duration: 150 } }
                             isMask: true
                         }
                         Text {
@@ -390,13 +393,14 @@ Item {
         height: 30
         radius: 15
         color: settingsArea.containsMouse ? palette.button : palette.base
+        Behavior on color { ColorAnimation { duration: 150 } }
         Kirigami.Icon {
             anchors.centerIn: parent
             width: 15
             height: 15
             source: "configure"
-            scale: settingsArea.pressed ? 0.88 : 1
-            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
+            scale: hop.value
+            Hop { id: hop; pointed: settingsArea.containsMouse; pressed: settingsArea.pressed; high: 1.16; low: 0.88 }
             color: palette.windowText
             isMask: true
         }
@@ -695,6 +699,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Undo"
                 color: undoArea.containsMouse ? Qt.lighter(palette.accent, 1.2) : palette.accent
+                Behavior on color { ColorAnimation { duration: 150 } }
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
                 MouseArea {
@@ -743,7 +748,8 @@ Item {
                     width: menuColumn.width
                     height: 36
                     radius: 10
-                    color: itemArea.containsMouse ? palette.button : "transparent"
+                    color: itemArea.containsMouse ? palette.button : Qt.alpha(palette.button, 0)
+                    Behavior on color { ColorAnimation { duration: 150 } }
                     Row {
                         x: 8
                         anchors.verticalCenter: parent.verticalCenter

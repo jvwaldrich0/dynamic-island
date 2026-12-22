@@ -23,6 +23,25 @@ Item {
 
     readonly property bool hovered: chipHover.hovered
     HoverHandler { id: chipHover; margin: Math.max(chip.reachLeft, chip.reachRight) }
+    // Only within its own reach: on a joined block the margins of two addons overlap.
+    readonly property bool pointed: hovered && chipHover.point.position.x >= -reachLeft && chipHover.point.position.x < width + reachRight
+    readonly property bool popped: bar.popupChip === chip
+    // The tray, the Global menu and the desktops answer icon by icon, title by title.
+    readonly property bool inParts: ["tray", "menu", "desktops"].includes(addon.id)
+
+    // Lit while pointed at, and a bit more while its popup is open.
+    Rectangle {
+        objectName: "addonGlow"
+        visible: opacity > 0
+        x: 3 - chip.reachLeft
+        y: 3
+        width: chip.width + chip.reachLeft + chip.reachRight - 6
+        height: chip.height - 6
+        radius: Math.min(height / 2, chip.block ? Math.max(6, chip.block.cornerRadius - 3) : 8)
+        color: palette.windowText
+        opacity: chip.inParts ? 0 : chip.popped ? 0.16 : chip.pointed ? 0.1 : 0
+        Behavior on opacity { NumberAnimation { duration: 180 } }
+    }
 
     objectName: "addon-" + addon.id
     visible: !empty
@@ -30,6 +49,7 @@ Item {
 
     // A click opens the popup, except on the tray and the Global menu, whose icons and titles take their own.
     MouseArea {
+        id: press
         anchors.fill: parent
         anchors.leftMargin: -chip.reachLeft
         anchors.rightMargin: -chip.reachRight
@@ -62,6 +82,8 @@ Item {
     Loader {
         id: loader
         height: parent.height
+        scale: chip.inParts ? 1 : hop.value
+        Hop { id: hop; pointed: chip.pointed; pressed: press.pressed; high: A.lift(chip.width); low: 0.95 }
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
                              gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices, bluetooth: bluetooth })[chip.addon.id] || tab
     }

@@ -29,6 +29,7 @@ Item {
             anchors.right: parent.right
             text: "Edit"
             color: editArea.containsMouse ? Qt.lighter(palette.accent, 1.15) : palette.accent
+            Behavior on color { ColorAnimation { duration: 150 } }
             font.pixelSize: 12
             font.weight: Font.Medium
             MouseArea {
@@ -80,8 +81,12 @@ Item {
                 width: (parent.width - 3 * 12) / 4
                 height: 64
                 radius: 16
+                scale: hop.value
+                Hop { id: hop; pointed: tileArea.containsMouse; pressed: tileArea.pressed; high: 1.03; low: 0.97 }
                 color: tileArea.containsMouse ? palette.alternateBase : palette.base
+                Behavior on color { ColorAnimation { duration: 150 } }
                 border.color: tileArea.containsMouse ? palette.dark : palette.button
+                Behavior on border.color { ColorAnimation { duration: 150 } }
 
                 Rectangle {
                     id: badge

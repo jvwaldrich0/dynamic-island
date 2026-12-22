@@ -72,6 +72,7 @@ Column {
         visible: card.powered && card.source.canPair
         text: "Pair a new device…"
         color: pairArea.containsMouse ? palette.windowText : palette.placeholderText
+        Behavior on color { ColorAnimation { duration: 150 } }
         font.pixelSize: 12
         MouseArea {
             id: pairArea

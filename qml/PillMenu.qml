@@ -14,7 +14,8 @@ Slide {
         width: parent ? parent.width : 0
         height: 32
         radius: 10
-        color: rowArea.containsMouse ? Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.12) : "transparent"
+        color: rowArea.containsMouse ? Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.12) : Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0)
+        Behavior on color { ColorAnimation { duration: 150 } }
         Kirigami.Icon {
             id: rowIcon
             x: 10
@@ -90,6 +91,7 @@ Slide {
                             height: 26
                             radius: 13
                             color: chipArea.containsMouse ? Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.22) : Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.1)
+                            Behavior on color { ColorAnimation { duration: 150 } }
                             Text {
                                 anchors.centerIn: parent
                                 text: parent.modelData + " min"

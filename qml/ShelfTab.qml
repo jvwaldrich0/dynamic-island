@@ -40,6 +40,7 @@ Item {
             anchors.right: parent.right
             text: "Clear"
             color: clearArea.containsMouse ? Qt.lighter(palette.accent, 1.15) : palette.accent
+            Behavior on color { ColorAnimation { duration: 150 } }
             font.pixelSize: 12
             font.weight: Font.Medium
             MouseArea {
@@ -102,7 +103,10 @@ Item {
                             width: 56
                             height: 56
                             radius: 12
+                            scale: hop.value
+                            Hop { id: hop; pointed: dragArea.containsMouse; high: 1.06 }
                             color: dragArea.containsMouse ? palette.alternateBase : palette.base
+                            Behavior on color { ColorAnimation { duration: 150 } }
                             clip: true
                             Image {
                                 visible: tab.isImage(file.modelData)
@@ -139,7 +143,9 @@ Item {
                     }
                     Rectangle {
                         objectName: "shelfRemove-" + file.index
-                        visible: dragArea.containsMouse || removeArea.containsMouse
+                        visible: opacity > 0
+                        opacity: dragArea.containsMouse || removeArea.containsMouse ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 150 } }
                         x: parent.width / 2 + 18
                         y: -6
                         width: 20
