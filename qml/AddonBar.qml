@@ -68,8 +68,9 @@ Item {
     property var session: null
     // ActiveApp, while the Global menu is on.
     property var app: null
-    // HoursSource.
+    // HoursSource and VirtualDesktops.
     property var hours: null
+    property var desktops: null
     // For the date's popup: CalendarSource for events and for holidays.
     property var calendar: null
     property var holidays: null

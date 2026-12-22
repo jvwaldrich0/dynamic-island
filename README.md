@@ -23,7 +23,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 - **One place for alerts.** Volume, brightness, notifications, downloads, meetings about to start.
 - **Music at a glance.** Cover, level meter and synced lyrics, with a seek bar when you point at it.
-- **Your own bar around it.** Twenty-three addons, from the system tray to your graphics card, most with a popup of their own.
+- **Your own bar around it.** Twenty-four addons, from the system tray to your graphics card, most with a popup of their own.
 - **Your day in one click.** Calendar, weather, next events, timer and to-dos.
 - **Works where you are.** The same build runs on Wayland and on X11.
 - **Yours to shape.** Notch or floating pill, any colour, any size, and every alert can be turned off.
@@ -39,7 +39,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 | | |
 |---|---|
-| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, date, and every tab of the panel. See [Addons](#addons). |
+| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, date, and every tab of the panel. See [Addons](#addons). |
 | **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
 | **Whole notifications** | The island widens to fit the message, stops before your addons and adds lines when there's no more room. It can also come off the notch as a floating island. |
 | **Notification sounds** | Three short chimes made for it, or your own file. See [Sounds](#sounds). |
@@ -209,6 +209,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **Profile** | Your photo, name and nickname, from your account or your own | A card with all of it, plus a line about you |
 | **Session** | A power button | Lock, sleep, hibernate, log in as someone else, log out, restart and shut down: the ones you keep. The last three ask first. |
 | **Liturgy of the Hours** | The next Hour and its time, whether or not the Hours are on Home | The day's Hours; clicking one opens its text |
+| **Virtual desktops** | A mark for each desktop, as dots, numbers or names, with the one you're on highlighted | Goes to that desktop. Scrolling goes to the next or previous one |
 | **The panel's tabs** | Timer, sound mixer, notifications, to-do, clipboard, notes, shelf, quick links, colours, rosary and updates, each as an icon with its number | That tab on its own |
 
 - **Place:** each addon goes left or right of the island, in the order you choose, next to it or in the screen's corners.

@@ -52,7 +52,7 @@ TestCase {
         compare(after[at - 1], "battery")
         compare(after[at], before[at - 1])
         compare(after.length, before.length)
-        compare(A.onSide(A.move(list, "date", -1), "left").map(a => a.id), ["date", "claude", "music", "menu"])
+        compare(A.onSide(A.move(list, "date", -1), "left").map(a => a.id), ["date", "claude", "music", "menu", "desktops"])
         // The first one can't go further, nor swap with the other side.
         compare(A.move(list, "weather", -1), list)
         compare(A.move(list, right(list).pop(), 1), list)
@@ -90,7 +90,7 @@ TestCase {
     }
     function test_every_popup_has_a_card() {
         for (const c of A.CATALOG)
-            verify(A.popup(c.id) !== null || ["claude", "tray"].includes(c.id), c.id)
+            verify(A.popup(c.id) !== null || ["claude", "tray", "desktops"].includes(c.id), c.id)
     }
     function test_notification_sound() {
         compare(L.chimeFile("glass", ""), "chimes/glass.ogg")
@@ -908,6 +908,42 @@ TestCase {
         prefs.reset()
     }
 
+    QtObject {
+        id: fakeDesktops
+        property var desktops: []
+        property string current: ""
+        property var calls: []
+        function activate(id) { calls = calls.concat([id]); current = id }
+        function step(by) { calls = calls.concat([by]) }
+    }
+    function test_desktops_data() { return [{ tag: "dots" }, { tag: "numbers" }, { tag: "names" }] }
+    function test_desktops(d) {
+        fakeDesktops.desktops = [{ id: "a", name: "Work" }, { id: "b", name: "Mail" }, { id: "c", name: "A very long name for one desktop, indeed" }]
+        fakeDesktops.current = "a"
+        fakeDesktops.calls = []
+        mouseMove(tc, 1500, 455)
+        const bar = make([], { addons: A.setOption(on(A.parse(""), ["desktops"]), "desktops", "style", d.tag), desktops: fakeDesktops })
+        const block = settled(pod(bar, "left0"))
+        const glow = findChild(block, "desktopGlow")
+        const mark = id => findChild(block, "desktop-" + id)
+        tryVerify(() => glow.x === mark("a").x && glow.width === mark("a").width)
+        wait(50)
+        // It glides there rather than jumping.
+        press(mark("c"))
+        compare(fakeDesktops.calls, ["c"])
+        verify(glow.x < mark("c").x)
+        let between = false
+        tryVerify(() => { between = between || (glow.x > mark("a").x && glow.x < mark("c").x); return glow.x === mark("c").x })
+        verify(between)
+        compare(glow.width, mark("c").width)
+        mouseWheel(block, block.width / 2, 16, 0, -120)
+        mouseWheel(block, block.width / 2, 16, 0, 120)
+        compare(fakeDesktops.calls, ["c", 1, -1])
+        fakeDesktops.desktops = [{ id: "c", name: "Play" }, { id: "d", name: "New" }]
+        tryVerify(() => mark("d") && !mark("a") && glow.x === mark("c").x)
+        fakeDesktops.desktops = []
+        tryVerify(() => bar.shapes.length === 0)
+    }
 
 
 
@@ -1003,10 +1039,10 @@ TestCase {
         const ids = side => A.onSide(A.parse(prefs.addons.list), side).map(a => a.id)
         verify(!findChild(item, "addonUp-claude").enabled)
         findChild(item, "addonDown-claude").clicked()
-        compare(ids("left"), ["date", "claude", "music", "menu"])
+        compare(ids("left"), ["date", "claude", "music", "menu", "desktops"])
         verify(findChild(item, "addonUp-claude").enabled)
         findChild(item, "addonSide-claude").clicked()
-        compare(ids("left"), ["date", "music", "menu"])
+        compare(ids("left"), ["date", "music", "menu", "desktops"])
         verify(ids("right").includes("claude"))
     }
 }

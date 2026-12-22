@@ -559,6 +559,10 @@ Window {
         id: codexUsage
         enabled: claudeUsage.enabled
     }
+    VirtualDesktops {
+        id: virtualDesktops
+        enabled: A.isOn(root.addonList, "desktops")
+    }
     NvidiaStats {
         id: nvidiaStats
         enabled: A.isOn(root.addonList, "gpu") && !addonBar.asleep
@@ -604,6 +608,7 @@ Window {
             tray: trayHost
             assistants: [claudeUsage, codexUsage]
             hours: hoursSource
+            desktops: virtualDesktops
             weather: weatherSource
             stats: SystemStats
             status: SystemStatus

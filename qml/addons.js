@@ -30,7 +30,8 @@ const CATALOG = [
     { id: "color", name: "Colour picker", icon: "color-picker-symbolic", side: "right", options: {} },
     { id: "rosary", name: "Rosary", icon: "qrc:/data/rosary.svg", side: "right", options: {} },
     { id: "updates", name: "Updates", icon: "system-software-update", side: "right", options: { info: true } },
-    { id: "hours", name: "Liturgy of the Hours", side: "right", options: {} }
+    { id: "hours", name: "Liturgy of the Hours", side: "right", options: {} },
+    { id: "desktops", name: "Virtual desktops", side: "left", options: { style: "dots" } }
 ]
 
 // What a click opens below the block: { kind, w, h }, or null. The kinds are AddonPopup's own cards
@@ -323,6 +324,9 @@ function limitName(limit) {
 }
 // How old a reading is, for the assistants that only tell when they're used.
 function readText(seconds, nowMs) { return seconds > 0 ? "Last used " + L.agoText(seconds * 1000, nowMs) : "" }
+
+// Black or white, whichever reads better on a colour.
+function textOn(color) { return L.wantsDarkText(color) ? "#000000" : "#ffffff" }
 
 // A limit whose window has reset since the last reading has no number.
 function hasPercent(limit) { return typeof limit.percent === "number" }
