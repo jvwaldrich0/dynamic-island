@@ -29,11 +29,15 @@ Item {
     readonly property int padding: plan.pad || 20
     readonly property real contentW: plan.w > 0 ? plan.w : content.item ? content.item.implicitWidth : 0
 
+    // From below the blocks to the end of the window.
+    readonly property real room: bar.height - cardTop - 2 * padding - 8
+    readonly property real tabH: A.popupHeight(plan, bar.popupStretch, room)
+
     // Its place once open. These glide only from one addon's popup to another's: a card that grows by
     // itself is already animated.
     property bool switching: false
     property real cardW: contentW + 2 * padding
-    property real cardH: (plan.h > 0 ? plan.h : content.item ? content.item.implicitHeight : 0) + 2 * padding
+    property real cardH: (plan.h > 0 ? tabH : content.item ? content.item.implicitHeight : 0) + 2 * padding
     property real cardX: Math.max(8, Math.min(bar.width - (contentW + 2 * padding) - 8, Math.round(plan.kind === "menu" ? leftEdge : centre - contentW / 2 - padding)))
     readonly property real cardTop: (bar.pill ? 6 : 0) + bar.barHeight + 8
     // Steps down while a notification needs its place.
@@ -129,7 +133,7 @@ Item {
             island: popup.bar.island
             bare: true
             tab: popup.plan.kind
-            height: popup.plan.h
+            height: popup.tabH
             onCloseRequested: popup.bar.closePopup()
         }
     }
@@ -173,7 +177,7 @@ Item {
         id: pricesCard
         PricesCard {
             rows: popup.bar.prices ? popup.bar.prices.rows : []
-            maxHeight: popup.bar.height - popup.cardTop - 2 * popup.padding - 8
+            maxHeight: popup.room
         }
     }
     Component {
@@ -181,7 +185,7 @@ Item {
         BluetoothCard {
             source: popup.bar.bluetooth
             accent: popup.bar.accent
-            maxHeight: popup.bar.height - popup.cardTop - 2 * popup.padding - 8
+            maxHeight: popup.room
             onPairing: {
                 popup.bar.closePopup()
                 popup.bar.bluetooth.pair()
@@ -195,7 +199,7 @@ Item {
             app: popup.bar.app
             part: popup.part
             titles: popup.titles
-            maxHeight: popup.bar.height - popup.cardTop - 2 * popup.padding - 8
+            maxHeight: popup.room
             // Still coming out: it just comes out bigger.
             onResizing: if (popup.grown > 0.3) popup.glide()
             onDone: popup.bar.closePopup()
@@ -257,8 +261,8 @@ Item {
                     id: next
                     objectName: "agendaNext"
                     width: parent.width
-                    // The window ends not far below.
-                    dayLimit: 3
+                    // The window ends not far below, unless the popups were made taller.
+                    dayLimit: 3 + Math.floor((A.popupHeight({ h: 334 }, popup.bar.popupStretch, popup.room) - 334) / 48)
                     calendar: popup.bar.calendar
                     holidays: popup.bar.holidays
                     observances: popup.bar.observances

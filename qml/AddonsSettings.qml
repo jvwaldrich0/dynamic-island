@@ -143,6 +143,27 @@ ColumnLayout {
             }
             QQC.Label { text: page.prefs.addonHeight + " px" }
         }
+        QQC.Label { text: "Popup height:" }
+        RowLayout {
+            QQC.Slider {
+                objectName: "addonsPopupHeight"
+                Layout.preferredWidth: 200
+                from: 100
+                to: 200
+                stepSize: 10
+                value: page.prefs.addons.popupHeight
+                onMoved: page.prefs.addons.popupHeight = Math.round(value)
+            }
+            QQC.Label { text: page.prefs.addons.popupHeight + "%" }
+        }
+        Item { implicitWidth: 1; implicitHeight: 1 }
+        QQC.Label {
+            Layout.fillWidth: true
+            Layout.maximumWidth: 420
+            wrapMode: Text.WordWrap
+            opacity: 0.7
+            text: "For the popups with lists, text or graphs. The others are as tall as what they show."
+        }
         Item { implicitWidth: 1; implicitHeight: 1 }
         QQC.CheckBox {
             objectName: "addonsJoined"

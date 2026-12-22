@@ -589,6 +589,38 @@ TestCase {
         const popup = findChild(bar, "addonPopup")
         compare(popup.cardTop, (d.pill ? 6 : 0) + d.height + 8)
     }
+    function test_taller_popups() {
+        compare(A.popupHeight(A.popup("notes"), 1, 900), 334)
+        compare(A.popupHeight(A.popup("notes"), 1.5, 900), 501)
+        // Up to the end of the window, and never less than usual.
+        compare(A.popupHeight(A.popup("notes"), 2, 500), 500)
+        compare(A.popupHeight(A.popup("notes"), 2, 200), 334)
+        compare(A.popupHeight(A.popup("timer"), 2, 900), 334)
+
+        const bar = make(["todo", "timer"], { height: 700, popupStretch: 1.5 })
+        const popup = findChild(bar, "addonPopup")
+        bar.togglePopup(findChild(bar, "addon-todo"))
+        tryCompare(popup, "grown", 1)
+        compare(popup.height, 501 + 2 * popup.padding)
+        // It follows the slider, and stays inside the window.
+        bar.popupStretch = 2
+        verify(popup.height > 541)
+        compare(popup.y + popup.height, bar.height - 8)
+        bar.togglePopup(findChild(bar, "addon-timer"))
+        tryCompare(popup, "height", 334 + 2 * popup.padding)
+    }
+    function test_popup_height_setting() {
+        const prefs = createTemporaryObject(prefsComp, tc)
+        prefs.reset()
+        const item = createTemporaryObject(pageComp, tc, { prefs: prefs })
+        const slider = findChild(item, "addonsPopupHeight")
+        compare(slider.value, 100)
+        slider.value = 150
+        slider.moved()
+        compare(prefs.addons.popupHeight, 150)
+        prefs.reset()
+        compare(prefs.addons.popupHeight, 100)
+    }
     // The texts, icons and pictures that show in an item.
     function drawn(item) {
         let out = []
