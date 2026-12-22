@@ -9,7 +9,7 @@
 
 **A notch at the top of your screen that shows what's playing, takes over Plasma's popups<br>opens into a panel with your music, calendar, weather and tools,<br>and keeps the addons you pick beside it.**
 
-[Install](#install) · [Using it](#using-it) · [What it does](#what-it-does) · [Addons](#addons) · [Window layouts](#window-layouts) · [Make it yours](#make-it-yours) · [Privacy](#privacy)
+[Install](#install) · [Using it](#using-it) · [What it does](#what-it-does) · [Addons](#addons) · [Search](#search) · [Window layouts](#window-layouts) · [Make it yours](#make-it-yours) · [Privacy](#privacy)
 
 <a href="docs/demo.mp4"><img src="docs/demo.webp" alt="The island with addons on both sides: a song starts, a message arrives, the graphics card, date and profile popups open under the pointer, the panel opens, and three windows are dragged to the island and snapped side by side" width="820"></a>
 
@@ -62,6 +62,7 @@ On Arch and its derivatives:
 ```sh
 sudo pacman -S --needed cmake ninja qt6-base qt6-declarative qt6-shadertools \
     layer-shell-qt kirigami kcalendarcore kguiaddons kconfig kidletime kglobalaccel kwindowsystem libxcb \
+    krunner kservice kio plasma-activities plasma-activities-stats \
     plasma-workspace plasma-pa wireplumber networkmanager bluez-utils spectacle
 ```
 
@@ -100,11 +101,12 @@ Then open **Dynamic Island** from the app menu. To start it at login, turn on Se
 | Drag a window to the island | Opens your window layouts; let go over a tile to put the window there |
 | Point at an addon | Opens its popup after a moment; move away to close it. In Settings → Addons you can have it open only on a click |
 | Click an addon | Opens its popup at once; click again or move away to close it |
+| Press <kbd>Alt</kbd>+<kbd>Space</kbd>, once you give it that key | Opens the [search](#search) |
 | Press <kbd>Meta</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> | Opens clipboard history with the search box ready |
 
 When you open the panel with <kbd>Meta</kbd>+<kbd>N</kbd>, the keyboard works too: <kbd>1</kbd> to <kbd>9</kbd> or <kbd>Tab</kbd> switch tabs, <kbd>Space</kbd> plays or pauses, and <kbd>←</kbd> and <kbd>→</kbd> seek 5 seconds.
 
-You can change both shortcuts in System Settings → Shortcuts → Dynamic Island. To use Meta+V for clipboard history, first take Meta+V off Plasma's own clipboard popup there.
+You can change the shortcuts in System Settings → Shortcuts → Dynamic Island. To use Meta+V for clipboard history, first take Meta+V off Plasma's own clipboard popup there.
 
 ## What it does
 
@@ -235,6 +237,25 @@ A click opens the popup of the addons that have one. It grows out of its block w
 <img src="docs/settings-addons.webp" alt="Addons settings: a column of cards for each side of the island, the options of the one picked, and the addons not in use below" width="620">
 </div>
 
+## Search
+
+The island opens into a search box with the apps you use most. Type to find apps, open windows, files, settings, sums and conversions.
+
+<p align="center">
+<img src="docs/search.webp" alt="The island open as a search box, with the apps used most in two rows below it" width="820">
+</p>
+
+| Key | |
+|---|---|
+| Arrows | Move through the apps or the results |
+| Enter | Opens the picked one, or copies the answer of a sum |
+| Tab | Goes through what else the picked one can do, then on to the next |
+| Esc, or the search key again | Closes it |
+
+Alt+Space belongs to KRunner until you hand it over: Settings → Behaviour → Search has a button for it, and one for the Meta key on its own. KRunner keeps its other keys, such as Alt+F2.
+
+It finds what KRunner finds, since it asks the same sources. Choose them in System Settings → Search, or with "Choose what it searches…" in the same place.
+
 ## Window layouts
 
 Drag a window to the island and it turns into your layouts. The tile under the pointer lights up, a preview grows out of it to the place it stands for, and letting go puts the window there. Layouts that don't fit side by side go in more rows.
@@ -344,6 +365,7 @@ There is no account. What you write and what you copy stays on your computer. Th
 | B3 stocks (off by default) | [brapi.dev](https://brapi.dev), every 30 minutes or more, and once at each start for the logos | The symbols you follow and your own key |
 | US stocks (off by default) | [Twelve Data](https://twelvedata.com), every 10 minutes or more | The symbols you follow and your own key |
 | Exchange rates, for prices in another currency | [Frankfurter](https://frankfurter.dev), twice a day | Nothing |
+| Currency conversions in the search | The European Central Bank, through KDE's unit converter, which gets the day's rates | Nothing else |
 | Waiting updates (off by default) | Your Arch mirrors, through `checkupdates` | Nothing else |
 | Earthquakes (Indonesia only) | BMKG's public list, every 2 minutes | Nothing; the distance is worked out on your computer |
 

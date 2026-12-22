@@ -154,6 +154,8 @@ TestCase {
         compare(L.islandState(true, true, false, true, true), "menu")
         compare(L.islandState(true, true, true, false, true), "open")
         compare(L.islandState(true, true, false, true, true, true), "tour")
+        compare(L.islandState(true, true, true, true, true, true, false, true), "search")
+        compare(L.islandState(true, true, true, true, true, true, true, true), "tiles")
     }
 
     function test_alert_size() {

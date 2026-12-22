@@ -20,6 +20,11 @@ QQC.ApplicationWindow {
     property string country: ""
     // The AppConfig singleton; passed in so the window also loads without the C++ module (tests).
     property var appConfig: null
+    // PanelShortcut and AppSearch, for the search's key and what it looks through.
+    property var shortcuts: null
+    // Read again each time the window opens: the keys can change in System Settings too.
+    readonly property var searchKeys: (visible, shortcuts ? shortcuts.searchKeys : [])
+    property var search: null
     // BlurSettings: KWin's blur strength. Passed in, like appConfig, so tests load without it.
     property var blur: null
     // TrayHost, the AI usage sources and KdeConnect, for the lists on the Addons page.
@@ -539,6 +544,28 @@ QQC.ApplicationWindow {
                         QQC.ButtonGroup.group: openGroup
                         checked: win.prefs.behaviour.openOnHover
                         onToggled: win.prefs.behaviour.openOnHover = true
+                    }
+                    QQC.Label {
+                        objectName: "searchKeys"
+                        Kirigami.FormData.label: "Search:"
+                        text: win.searchKeys.length ? "Opens with " + win.searchKeys.join(" or ") : "No key opens it"
+                    }
+                    Repeater {
+                        model: ["Alt+Space", "Meta"]
+                        QQC.Button {
+                            required property string modelData
+                            objectName: "takeSearchKey-" + modelData
+                            visible: win.shortcuts !== null && !win.searchKeys.includes(modelData)
+                            text: modelData === "Meta" ? "Open it with the Meta key alone" : "Open it with " + modelData
+                            icon.name: "input-keyboard"
+                            onClicked: win.shortcuts.takeSearchKey(modelData)
+                        }
+                    }
+                    QQC.Button {
+                        objectName: "searchSources"
+                        text: "Choose what it searches…"
+                        icon.name: "plasma-search"
+                        onClicked: win.search.openSettings()
                     }
                 }
             }

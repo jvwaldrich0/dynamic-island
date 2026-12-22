@@ -32,6 +32,27 @@ TestCase {
         return { prefs, win }
     }
 
+    QtObject {
+        id: keys
+        property var searchKeys: []
+        function takeSearchKey(key) { searchKeys = searchKeys.concat([key]) }
+    }
+    function test_search_keys() {
+        const { win } = make()
+        win.shortcuts = keys
+        win.page = 1
+        const label = findChild(win.contentItem, "searchKeys")
+        compare(label.text, "No key opens it")
+        const alt = findChild(win.contentItem, "takeSearchKey-Alt+Space")
+        alt.clicked()
+        compare(label.text, "Opens with Alt+Space")
+        verify(!alt.visible)
+        const meta = findChild(win.contentItem, "takeSearchKey-Meta")
+        tryCompare(meta, "visible", true)
+        meta.clicked()
+        compare(label.text, "Opens with Alt+Space or Meta")
+        verify(!meta.visible)
+    }
     function test_app_switch_edits_off_list() {
         const { prefs, win } = make()
         const box = findChild(win.contentItem, "historyApp-org.telegram.desktop")
