@@ -1,26 +1,59 @@
-# Dynamic Island for KDE Plasma
+<div align="center">
 
-> This fork of [Alnyz's Dynamic Island](https://github.com/Alnyz/dynamic-island) also runs on Plasma 6 on X11. See [On X11](#on-x11).
+<img src="docs/banner.svg" alt="Dynamic Island: music, alerts and your day at the top of KDE Plasma" width="100%">
 
-A notch at the top of your screen for KDE Plasma 6 on Wayland or X11. It shows what's playing, replaces Plasma's volume and notification popups, and opens into a small panel with a calendar, weather, a timer and a few tools.
+![KDE Plasma 6](https://img.shields.io/badge/KDE_Plasma-6-1D99F3?logo=kde&logoColor=white)
+![Wayland and X11](https://img.shields.io/badge/session-Wayland_%26_X11-3DAEE9)
+![Qt 6](https://img.shields.io/badge/Qt-6-41CD52?logo=qt&logoColor=white)
+[![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-A 16-second demo, recorded on my laptop with demo data:
+**A notch at the top of your screen that shows what's playing, takes over Plasma's popups<br>and opens into a panel with your music, calendar, weather, timer and tools.**
 
+<sub>A fork of <a href="https://github.com/Alnyz/dynamic-island">Alnyz's Dynamic Island</a>, with X11 support, a rosary and the Liturgy of the Hours.</sub>
 
-https://github.com/user-attachments/assets/41d47ead-64d6-4dfa-99cd-7c2cd56dae01
+[Install](#install) · [Using it](#using-it) · [What it does](#what-it-does) · [Make it yours](#make-it-yours) · [Privacy](#privacy)
 
+<a href="docs/demo.mp4"><img src="docs/demo.webp" alt="The island shows a song, then a message, and opens into the panel, going through Home, Music, Timer, Rosary and To-Do" width="820"></a>
 
-I wanted something like the Dynamic Island on macOS for my Arch setup, inspired by Notchy. I built it with Claude as a coding assistant: Claude wrote most of the code, and I decided what it should do and tried it out on my laptop (CachyOS, Plasma 6, Wayland) as it grew.
+<sub>Recorded on X11 with demo data. Click it for the video.</sub>
+
+</div>
+
+## Why
+
+Plasma tells you things in several places: a volume box here, a notification there, the song in the tray. The island puts them in one spot at the top of the screen, small until you need it.
+
+- **One place for alerts.** Volume, brightness, notifications, downloads, meetings about to start.
+- **Music at a glance.** Cover, level meter and synced lyrics, with a seek bar when you point at it.
+- **Your day in one click.** Calendar, weather, next events, timer and to-dos.
+- **Works where you are.** The same build runs on Wayland and on X11.
+- **Yours to shape.** Notch or floating pill, any colour, any size, and every alert can be turned off.
+
+<div align="center">
+<img src="docs/pill-idle.webp" alt="Idle pill with the time and the weather" width="49%">
+<img src="docs/pill-music.webp" alt="Pill with the time, the cover, the song title and the level meter" width="49%">
+<img src="docs/pill-peek.webp" alt="Pointing at the pill shows the artist, a seek bar and the player buttons" width="49%">
+<img src="docs/pill-alert.webp" alt="A message shown in the pill" width="49%">
+</div>
+
+## What this fork adds
+
+| | |
+|---|---|
+| **X11** | Runs on Plasma 6 on X11 as well as Wayland. See [On X11](#on-x11). |
+| **Catholic prayer** | A rosary tab and the Liturgy of the Hours, each with its own switch. |
+| **The time, always** | The clock can stay on the closed pill during music, timers and alerts. |
+| **Wider pill** | Up to 760 px, set separately for idle and for music or a timer. |
+| **Covers without a GPU** | Album art also shows when Qt draws in software. |
 
 ## Install
 
 ### Requirements
 
-- KDE Plasma 6 on Wayland or X11. It uses KWin and Plasma services, so it won't work on other desktops. For Plasma 5 on X11, see the [`port/plasma5-x11`](https://github.com/Alnyz/dynamic-island/tree/port/plasma5-x11) branch, maintained by [@viktorg1](https://github.com/viktorg1).
-- It uses Plasma's private music and volume modules. A Plasma update can change those and break the music or mixer parts.
-- Browser downloads only show if Plasma's browser integration add-on is installed in the browser.
+- **KDE Plasma 6**, on Wayland or X11. It uses KWin and Plasma services, so it won't work on other desktops.
+- For browser downloads to show, Plasma's browser integration add-on in your browser.
 
-Packages on Arch:
+On Arch and its derivatives:
 
 ```sh
 sudo pacman -S --needed cmake ninja qt6-base qt6-declarative qt6-shadertools \
@@ -28,55 +61,80 @@ sudo pacman -S --needed cmake ninja qt6-base qt6-declarative qt6-shadertools \
     plasma-workspace plasma-pa wireplumber networkmanager bluez-utils spectacle
 ```
 
-### Build and run
+### Build and install
 
 ```sh
+git clone https://github.com/jvwaldrich0/dynamic-island.git
+cd dynamic-island
 cmake -S . -B build -G Ninja -DCMAKE_INSTALL_PREFIX="$HOME/.local"
 cmake --build build
-./build/dynamic-island
-```
-
-To install it and add it to the app menu:
-
-```sh
 cmake --install build
 ```
 
-To start it at login, turn on Settings → General → Start at login.
+Then open **Dynamic Island** from the app menu. To start it at login, turn on Settings → General → Start at login.
 
-Run the tests with:
+**Try it without installing:** run `./build/dynamic-island` after the build step.
 
-```sh
-cd build && ctest
-```
+**Update:** run `git pull && cmake --build build && cmake --install build`, then restart the island.
 
-### On X11
+**Remove:** turn off Start at login, then run `pkill -x dynamic-island` and `xargs rm < build/install_manifest.txt`.
 
-The same build runs on both; it picks the right way when it starts. X11 has no layer shell, so there the island is a borderless window that KWin treats as an on-screen display, centred at the top of the primary screen. The approach comes from [@viktorg1](https://github.com/viktorg1)'s Plasma 5 port. What differs:
+> [!NOTE]
+> The island uses Plasma's private music and volume modules. A Plasma update can change those and break the music or mixer parts.
 
-- A tab you type in (clipboard history, notes, To-Do) takes the keyboard as soon as it shows, and closing the panel gives it back to the window you were in.
-- While KWin's compositing is off (Alt+Shift+F12), nothing can be see-through, so the island is clipped to its shape and its edges look rougher.
+For Plasma 5 on X11, see the [`port/plasma5-x11`](https://github.com/Alnyz/dynamic-island/tree/port/plasma5-x11) branch, maintained by [@viktorg1](https://github.com/viktorg1).
 
 ## Using it
 
 | Do this | What happens |
 |---|---|
-| Click the pill, or press Meta+N | Opens the panel |
-| Press Meta+N again, or Esc | Closes the panel |
+| Click the pill, or press <kbd>Meta</kbd>+<kbd>N</kbd> | Opens the panel |
+| Press <kbd>Meta</kbd>+<kbd>N</kbd> again, or <kbd>Esc</kbd> | Closes the panel |
 | Point at the pill | Shows the song title and a seek bar you can drag |
 | Scroll on the pill | Changes the volume, or the minutes left while the timer shows |
 | Middle-click the pill | Plays or pauses |
 | Swipe on the touchpad | Switches between music and the timer |
 | Right-click the pill | Quick menu: pause notifications for an hour, start a 5, 10 or 25 minute timer, hide the island for an hour, open Settings |
-| Press Meta+Shift+V | Opens clipboard history with the search box ready |
+| Press <kbd>Meta</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> | Opens clipboard history with the search box ready |
 
-When you open the panel with Meta+N, the keyboard works too: 1 to 9 or Tab switch tabs, Space plays or pauses, and ← and → seek 5 seconds.
+When you open the panel with <kbd>Meta</kbd>+<kbd>N</kbd>, the keyboard works too: <kbd>1</kbd> to <kbd>9</kbd> or <kbd>Tab</kbd> switch tabs, <kbd>Space</kbd> plays or pauses, and <kbd>←</kbd> and <kbd>→</kbd> seek 5 seconds.
 
 You can change both shortcuts in System Settings → Shortcuts → Dynamic Island. To use Meta+V for clipboard history, first take Meta+V off Plasma's own clipboard popup there.
 
 ## What it does
 
-### The pill
+<div align="center">
+<img src="docs/panel-home.webp" alt="Home tab: music, month calendar, weather, next events, timer and the Hours" width="820">
+</div>
+
+The panel opens on Home. The other tabs are one click, or one number key, away.
+
+<div align="center">
+<img src="docs/panel-music.webp" alt="Music tab with a large cover" width="49%">
+<img src="docs/panel-timer.webp" alt="Timer tab with the minute tape" width="49%">
+<img src="docs/panel-rosary.webp" alt="Rosary tab on the fifth Hail Mary of the first Sorrowful Mystery" width="49%">
+<img src="docs/panel-todo.webp" alt="To-Do tab" width="49%">
+</div>
+
+<details>
+<summary><b>The panel, tab by tab</b></summary>
+
+- **Home:** today's prayer times and Liturgy of the Hours (if turned on), music, the month calendar, weather for the next few hours, upcoming events and the timer. Click a day in the calendar to see its events; public holidays are orange and festivals have an orange dot. Click the weather for the full forecast on weather.com. Events with a Meet, Zoom or Teams link get a Join button.
+- **Music:** the cover with a soft colour glow, seeking, shuffle, repeat and player volume. With more than one player open, pick which one the island follows. The lyrics button shows synced lyrics; click a line to jump to it. The level bars, seek bars and a thin edge on the pill can take the cover's main colour (Settings → Look).
+- **Timer:** drag the minute tape or pick a preset, or start a Pomodoro (25 minutes of focus, 5 minute breaks, a long break every fourth). The pill's countdown is red while you focus and green on a break.
+- **Sound mixer:** output and input devices, mic level, and volume for each app.
+- **Notifications:** the saved ones from the last 7 days, grouped by app, with new ones marked. Click one to open its app. In Settings you choose how long they're kept and which kinds and apps are saved.
+- **To-Do:** add tasks, tick them off and clear the done ones.
+- **Rosary:** the day's mysteries, one prayer at a time (if turned on). See [Catholic prayer](#catholic-prayer).
+- **System:** how busy the processor is and how hot (a one minute graph), memory, graphics, drive space, battery, network speed, and the three apps using the most. Stop closes an app the normal way, after asking. It reads nothing while the tab is closed.
+- **The `⋯` menu:** clipboard history, notes, a shelf for dragged files, quick links to sites and folders, and a colour picker.
+
+Deleting a note, clipboard item or task shows Undo for a few seconds.
+
+</details>
+
+<details>
+<summary><b>What the closed pill shows</b></summary>
 
 - **Music:** cover art and a small level meter that moves with the sound. When a song has timed lyrics, the line being sung replaces the title and the notch grows to fit it. It only scrolls when the line is wider than the screen.
 - **Headphones:** when headphones or Bluetooth audio disconnect, music pauses instead of carrying on out of the speakers. Turn it off in Settings → Behaviour.
@@ -86,7 +144,10 @@ You can change both shortcuts in System Settings → Shortcuts → Dynamic Islan
 - **Battery:** point at the battery ring to see the charge, whether it's charging, and the time until full or empty.
 - **Missed notifications:** an amber bell counts the ones you haven't looked at yet. Click it to open them.
 
-### Alerts
+</details>
+
+<details>
+<summary><b>Every alert</b></summary>
 
 Short alerts pop up in the pill for:
 
@@ -105,43 +166,36 @@ Every notification is saved, even ones that never popped up (because of do not d
 
 Over a full-screen game or film, alerts still show for a moment. Notifications only show there if their app is on your urgent list or the notification is marked critical, unless you turn on "Show all notifications". You can turn each kind off under Settings → Alerts → Over full-screen apps.
 
-### Panel tabs
+</details>
 
-- **Home:** today's prayer times and Liturgy of the Hours (if turned on), music, the month calendar, weather for the next few hours, upcoming events and the timer. Click a day in the calendar to see its events; public holidays are orange and festivals have an orange dot. Click the weather for the full forecast on weather.com. Events with a Meet, Zoom or Teams link get a Join button.
-- **Music:** the cover with a soft colour glow, seeking, shuffle, repeat and player volume. With more than one player open, pick which one the island follows. The lyrics button shows synced lyrics; click a line to jump to it. The level bars, seek bars and a thin edge on the pill can take the cover's main colour (Settings → Look).
-- **Timer:** drag the minute tape or pick a preset, or start a Pomodoro (25 minutes of focus, 5 minute breaks, a long break every fourth). The pill's countdown is red while you focus and green on a break.
-- **Sound mixer:** output and input devices, mic level, and volume for each app.
-- **Notifications:** the saved ones from the last 7 days, grouped by app, with new ones marked. Click one to open its app. In Settings you choose how long they're kept and which kinds and apps are saved.
-- **To-Do:** add tasks, tick them off and clear the done ones.
-- **System:** how busy the processor is and how hot (a one minute graph), memory, graphics, drive space, battery, network speed, and the three apps using the most. Stop closes an app the normal way, after asking. It reads nothing while the tab is closed.
-- **The `⋯` menu:** clipboard history, notes, a shelf for dragged files, quick links to sites and folders, and a colour picker.
+**Quick buttons:** battery, volume, Wi-Fi, Bluetooth (with a badge for a connected device's battery), do not disturb, keeping the screen awake, screenshot and lock. They use `wpctl`, `nmcli`, `bluetoothctl`, `spectacle` and `loginctl`.
 
-Deleting a note, clipboard item or task shows Undo for a few seconds.
+## Make it yours
 
-### Quick buttons
+The gear button in the panel opens Settings.
 
-The panel has buttons for battery, volume, Wi-Fi, Bluetooth (with a badge for a connected device's battery), do not disturb, keeping the screen awake, screenshot and lock. They use `wpctl`, `nmcli`, `bluetoothctl`, `spectacle` and `loginctl`.
+<div align="center">
+<img src="docs/look-light.webp" alt="Floating pill in light colours with a pink accent" width="49%">
+<img src="docs/look-navy.webp" alt="Floating pill in navy with a light blue accent" width="49%">
+<img src="docs/settings-look.webp" alt="Look settings: style, accent colour, island colour and opacity" width="49%">
+<img src="docs/settings-catholic.webp" alt="Catholic prayer settings: language, rosary and the time of each Hour" width="49%">
+</div>
 
-### Look
-
-- A notch joined to the top edge, or a floating pill. Switching between them animates.
-- Dark or light colours, Plasma's colour scheme, or any colour you pick. Text turns dark or light to stay readable.
-- An opacity slider makes it see-through, with KWin's blur behind it if you want. The blur strength slider changes KWin's own setting, so it affects every blurred window.
-
-## Settings
-
-The time stays on the closed pill whatever it shows, and the pill can be made up to 760 px wide, separately when idle and with music or a timer (Settings → Look).
-
-Open Settings with the gear button in the panel. It covers style and accent colour, sizes, a 12-hour clock, behaviour, which alerts to show, the idle pill, calendars, weather, quick buttons and quick links.
+| | What you can change |
+|---|---|
+| **Style** | A notch joined to the top edge, or a floating pill. Switching between them animates. |
+| **Colours** | Dark, light, Plasma's colour scheme, or any colour you pick; text turns dark or light to stay readable. Any accent colour, and music controls can take the cover's. |
+| **Opacity** | See-through, with KWin's blur behind it if you want. The blur strength slider changes KWin's own setting, so it affects every blurred window. |
+| **Size** | Height, corners, and the width when idle and with music or a timer, up to 760 px. |
+| **Clock** | 12-hour or 24-hour, and on the closed pill all the time if you like. |
+| **When idle** | The next thing worth knowing, or an animation: aurora, wave, fireflies, a pixel cat, or your own GIF or WebP. |
+| **Alerts** | Which ones show, which show over full-screen apps, and which apps are urgent. |
+| **Panel** | Quick buttons, quick links, calendars, weather and prayer. |
 
 ### Calendar
 
 - Public holidays and festivals come from Google's public holiday calendar for your country. That's the country your weather location is in, or else the one from your system language (en_IN gives India, for example). Pick another country, or turn festivals or holidays off, in Settings → Calendar.
 - For your own events, paste your calendar's secret iCal address. In Google Calendar it's under Settings → your calendar → Integrate calendar → Secret address in iCal format. The address is kept in the settings file and never shown or logged.
-
-### Weather
-
-Weather comes from [Open-Meteo](https://open-meteo.com). Your location is found from your IP address through geojs.io, or you can set a city in Settings. If the IP lookup gives no city name, the place is named from its coordinates through BigDataCloud.
 
 ### Prayer times
 
@@ -154,23 +208,62 @@ Weather comes from [Open-Meteo](https://open-meteo.com). Your location is found 
 ### Catholic prayer
 
 - Both parts are off by default, each with its own switch in Settings → Catholic prayer. They work beside the prayer times above or without them.
-- **Rosary:** a tab with the five decades, one prayer at a time, with the day's mysteries already chosen (you can pick others). Space or → goes on, ← goes back. Closing the panel keeps your place until the island is restarted.
-- **Liturgy of the Hours:** the Hours you pray, at the times you set, on Home, with an alert at each. Clicking one opens the day's text in your browser: [Universalis](https://universalis.com) in English, [Liturgia das Horas Online](https://liturgiadashoras.online) in Portuguese. The texts aren't included, since the translations are copyrighted. Nothing is sent until you click.
+- **Rosary:** a tab with the five decades, one prayer at a time, with the day's mysteries already chosen (you can pick others). <kbd>Space</kbd> or <kbd>→</kbd> goes on, <kbd>←</kbd> goes back. Closing the panel keeps your place until the island is restarted.
+- **Liturgy of the Hours:** the Hours you pray, at the times you set, on Home, with an alert at each. Clicking one opens the day's text in your browser: [Universalis](https://universalis.com) in English, [Liturgia das Horas Online](https://liturgiadashoras.online) in Portuguese. The texts aren't included, since the translations are copyrighted.
 - The prayers are in English or Portuguese, following your system language and then the country of your weather location, or your own choice.
 
-### Lyrics and missing covers
+## On X11
 
-- Lyrics come from [BetterLyrics](https://lyrics-api.boidu.dev), [lrc.red](https://lrc.red) and QQ Music (through BetterLyrics), which time each word. If none of them has the song, [LRCLIB](https://lrclib.net) is asked. They're only asked while lyrics are on screen, and they get the artist, title, album and length. Turn lyrics, any one source, or the pill's lyric line off in Settings → Behaviour.
-- Browsers often leave out the cover of a song you skip to. When one is missing, the island looks the song up on the iTunes Search API, sending only the artist and title. Turn this off in Settings → Behaviour.
+The same build runs on both; it picks the right way when it starts. X11 has no layer shell, so there the island is a borderless window that KWin treats as an on-screen display, centred at the top of the primary screen. The approach comes from [@viktorg1](https://github.com/viktorg1)'s Plasma 5 port. What differs:
 
-## Where things are stored
+- A tab you type in (clipboard history, notes, To-Do) takes the keyboard as soon as it shows, and closing the panel gives it back to the window you were in.
+- While KWin's compositing is off (Alt+Shift+F12), nothing can be see-through, so the island is clipped to its shape and its edges look rougher.
 
-- Settings: `~/.config/dynamic-island.conf` (only you can read it, since it can hold calendar addresses)
-- Clipboard history: `~/.local/share/dynamic-island/clipboard`
-- Notes: `~/.local/share/dynamic-island/notes`, one text file per note
-- To-Do list: `~/.local/share/dynamic-island/todo.json`
-- Saved notifications: `~/.local/share/dynamic-island/notifications.json` (only you can read it, since it holds message text)
+## Privacy
+
+There is no account. What you write and what you copy stays on your computer. These are the services the island talks to, and what each one gets:
+
+| For | It asks | And sends |
+|---|---|---|
+| Weather | [Open-Meteo](https://open-meteo.com) | Your coordinates, or the city you typed |
+| Your location | geojs.io, or nobody if you set a city | Your IP address |
+| A missing place name | BigDataCloud | Your coordinates |
+| Holidays and your events | Google's public holiday calendar, and the calendar addresses you paste | The country of the holidays |
+| Lyrics, while they're on screen | [BetterLyrics](https://lyrics-api.boidu.dev) (also for QQ Music), [lrc.red](https://lrc.red), then [LRCLIB](https://lrclib.net) | Artist, title, album and length |
+| The cover | The address your player gives, or the iTunes Search API when it gives none | Artist and title, to iTunes only |
+| Is the internet up? | ping.archlinux.org, once a minute while Wi-Fi is on | Nothing else |
+| Waiting updates (off by default) | Your Arch mirrors, through `checkupdates` | Nothing else |
+| Earthquakes (Indonesia only) | BMKG's public list, every 2 minutes | Nothing; the distance is worked out on your computer |
+
+Lyrics, each lyrics source and cover lookups can be turned off in Settings → Behaviour. The Liturgy of the Hours sends nothing until you click an hour.
+
+<details>
+<summary><b>Where things are stored</b></summary>
+
+| What | Where |
+|---|---|
+| Settings | `~/.config/dynamic-island.conf` (only you can read it, since it can hold calendar addresses) |
+| Clipboard history | `~/.local/share/dynamic-island/clipboard` |
+| Notes | `~/.local/share/dynamic-island/notes`, one text file per note |
+| To-Do list | `~/.local/share/dynamic-island/todo.json` |
+| Saved notifications | `~/.local/share/dynamic-island/notifications.json` (only you can read it, since it holds message text) |
+
+</details>
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome; [CONTRIBUTING.md](CONTRIBUTING.md) has the details. Run the tests with:
+
+```sh
+cd build && ctest
+```
+
+## Credits
+
+- [Alnyz](https://github.com/Alnyz) made the [original Dynamic Island](https://github.com/Alnyz/dynamic-island), inspired by Notchy and the Dynamic Island on macOS, with Claude as a coding assistant.
+- [@viktorg1](https://github.com/viktorg1) wrote the Plasma 5 port that the X11 support here follows.
+- The built-in call to prayer is [Beautiful adhan](https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg) by Adam-synagda (CC0).
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+[MIT](LICENSE). Not affiliated with KDE or Apple.

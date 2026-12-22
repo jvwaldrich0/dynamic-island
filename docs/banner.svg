@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-label="Dynamic Island for KDE Plasma 6, on Wayland and X11">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c2340"/><stop offset=".55" stop-color="#3b2f6b"/><stop offset="1" stop-color="#7a3a78"/></linearGradient>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#2b1055"/><stop offset=".55" stop-color="#d53a78"/><stop offset="1" stop-color="#ffb06b"/></linearGradient>
+    <clipPath id="card"><rect width="1200" height="320" rx="24"/></clipPath>
+    <clipPath id="cover"><rect x="372" y="16" width="44" height="44" rx="14"/></clipPath>
+  </defs>
+  <g clip-path="url(#card)">
+    <rect width="1200" height="320" fill="url(#bg)"/>
+    <circle cx="180" cy="300" r="190" fill="#0a84ff" fill-opacity=".13"/><circle cx="1050" cy="60" r="230" fill="#ff5fa2" fill-opacity=".1"/>
+    <path d="M256 0h688a16 16 0 0 0-16 16v32a28 28 0 0 1-28 28H300a28 28 0 0 1-28-28V16a16 16 0 0 0-16-16z" fill="#000"/>
+    <g clip-path="url(#cover)"><rect x="372" y="16" width="44" height="44" fill="url(#sky)"/><circle cx="394" cy="38" r="9" fill="#ffe3b0"/><path d="M372 48l11-8 9 6 9-9 15 12v11h-44z" fill="#2a0f42"/></g>
+    <g fill="#e0469a"><rect x="864" y="30" width="6" height="16" rx="3"/><rect x="874" y="22" width="6" height="32" rx="3"/><rect x="884" y="27" width="6" height="22" rx="3"/><rect x="894" y="32" width="6" height="12" rx="3"/></g>
+    <g font-family="Noto Sans, Segoe UI, Helvetica, Arial, sans-serif">
+      <text x="300" y="46" font-size="22" font-weight="600" fill="#fff">09:41</text>
+      <text x="432" y="46" font-size="22" font-weight="600" fill="#fff">Paper Lanterns</text>
+      <text x="600" y="194" font-size="68" font-weight="700" fill="#fff" text-anchor="middle">Dynamic Island</text>
+      <text x="600" y="240" font-size="27" fill="#d5d0e6" text-anchor="middle">Music, alerts and your day at the top of KDE Plasma</text>
+    </g>
+  </g>
+</svg>
