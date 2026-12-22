@@ -74,6 +74,8 @@ Item {
     property var phones: null
     // PriceSource.
     property var prices: null
+    // BluetoothWatcher.
+    property var bluetooth: null
     // For the date's popup: CalendarSource for events and for holidays.
     property var calendar: null
     property var holidays: null

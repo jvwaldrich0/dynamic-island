@@ -86,6 +86,7 @@ Window {
         assistants: [claudeUsage, codexUsage]
         phones: kdeConnect
         prices: priceSource
+        bluetooth: btWatcher
         gpu: nvidiaStats
         session: userSession
         islandScale: root.zoom
@@ -628,6 +629,7 @@ Window {
             desktops: virtualDesktops
             phones: kdeConnect
             prices: priceSource
+            bluetooth: btWatcher
             weather: weatherSource
             stats: SystemStats
             status: SystemStatus

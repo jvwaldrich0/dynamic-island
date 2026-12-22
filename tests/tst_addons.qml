@@ -1029,6 +1029,70 @@ TestCase {
         tryVerify(() => bar.shapes.length === 0)
     }
 
+    QtObject {
+        id: fakeBluetooth
+        property bool available: true
+        property bool powered: true
+        property bool canPair: true
+        property var paired: []
+        property var calls: []
+        function toggle(path) { calls = calls.concat([path]) }
+        function setPowered(on) { calls = calls.concat([on ? "on" : "off"]) }
+        function pair() { calls = calls.concat(["pair"]) }
+    }
+    function test_what_the_bluetooth_block_shows() {
+        const d = (name, connected, battery) => ({ path: "/" + name, name: name, icon: "audio-headset", connected: connected, battery: battery, busy: false, failed: false })
+        const all = { always: true, percent: true, name: false }
+        const shown = (paired, options, more) => A.bluetoothShown(Object.assign({ available: true, powered: true, paired: paired }, more), options || all)
+        compare(A.bluetoothShown(null, all), null)
+        compare(shown([d("Buds", true, 80)], all, { available: false }), null)
+        // The one that runs out first, with the others counted.
+        const least = shown([d("Buds", true, 80), d("Mouse", true, 12), d("Pad", true, -1), d("Far", false, 5)])
+        compare([least.name, least.battery, least.more], ["Mouse", 12, 2])
+        compare(shown([d("Pad", true, -1)]).battery, -1)
+        verify(shown([d("Far", false, -1)]).dim)
+        compare(shown([d("Far", false, -1)], { always: false }), null)
+        verify(shown([], all, { powered: false }).dim)
+        compare(A.bluetoothState(d("Buds", true, 80)), "80%")
+        compare(A.bluetoothState(d("Pad", true, -1)), "Connected")
+        compare(A.bluetoothState(d("Far", false, -1)), "")
+        compare(A.bluetoothState(Object.assign(d("Far", false, -1), { busy: true })), "Connecting…")
+        compare(A.bluetoothState(Object.assign(d("Far", false, -1), { failed: true })), "Couldn't connect")
+    }
+    function test_bluetooth() {
+        const d = (path, props) => Object.assign({ path: path, name: "Device " + path, icon: "audio-headset", connected: false, battery: -1, busy: false, failed: false }, props)
+        fakeBluetooth.calls = []
+        fakeBluetooth.powered = true
+        fakeBluetooth.available = false
+        const bar = make(["bluetooth"], { bluetooth: fakeBluetooth })
+        compare(bar.shapes.length, 0)
+        fakeBluetooth.available = true
+        fakeBluetooth.paired = [d("a", { connected: true, battery: 60 }), d("b")]
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        compare(findChild(block, "addonBluetoothBattery").text, "60%")
+        verify(!findChild(block, "addonBluetoothMore").visible)
+        press(block)
+        tryCompare(findChild(bar, "addonPopup"), "grown", 1)
+        const row = findChild(bar, "bluetooth-b")
+        press(row)
+        compare(fakeBluetooth.calls, ["b"])
+        fakeBluetooth.paired = [d("a", { connected: true, battery: 60 }), d("b", { busy: true })]
+        // The same row, still under the pointer.
+        compare(findChild(bar, "bluetooth-b"), row)
+        compare(findChild(row, "bluetoothState").text, "Connecting…")
+        press(findChild(bar, "bluetoothPower"))
+        compare(fakeBluetooth.calls, ["b", "off"])
+        fakeBluetooth.powered = false
+        verify(findChild(bar, "bluetoothNone").visible)
+        verify(!findChild(bar, "bluetoothPair").visible)
+        fakeBluetooth.powered = true
+        tryVerify(() => findChild(bar, "bluetoothPair").visible)
+        press(findChild(bar, "bluetoothPair"))
+        compare(fakeBluetooth.calls, ["b", "off", "pair"])
+        verify(!bar.popupOpen)
+    }
+
     // --- Settings ---
 
     QtObject {

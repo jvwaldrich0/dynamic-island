@@ -17,6 +17,8 @@ ColumnLayout {
     property var phones: null
     // PriceSource.
     property var prices: null
+    // BluetoothWatcher.
+    property var bluetooth: null
     // NvidiaStats and UserSession.
     property var gpu: null
     property var session: null
@@ -497,6 +499,19 @@ ColumnLayout {
             Note { text: "Prices can be late: up to 30 minutes for stocks. Kraken gives the crypto prices, gold-api.com the metals and the European Central Bank the exchange rates." }
         }
     }
+    Component {
+        id: bluetoothOptions
+        ColumnLayout {
+            Note {
+                objectName: "bluetoothMissing"
+                visible: page.bluetooth !== null && !page.bluetooth.available
+                text: "This computer has no Bluetooth, or its service isn't running."
+            }
+            Option { addon: "bluetooth"; key: "always"; text: "Also with nothing connected" }
+            Option { addon: "bluetooth"; key: "name"; text: "With the device's name" }
+            Option { addon: "bluetooth"; key: "percent"; text: "With the percentage" }
+        }
+    }
     Component { id: timerOptions; Option { addon: "timer"; key: "info"; text: "With the time left" } }
     Component { id: mixerOptions; Option { addon: "mixer"; key: "info"; text: "With the volume" } }
     Component { id: todoOptions; Option { addon: "todo"; key: "info"; text: "With the number left to do" } }
@@ -635,7 +650,7 @@ ColumnLayout {
                         sourceComponent: ({ claude: claudeOptions, date: dateOptions, weather: weatherOptions, system: systemOptions, battery: batteryOptions, tray: trayOptions,
                                            gpu: gpuOptions, music: musicOptions, profile: profileOptions, menu: menuOptions, session: sessionOptions, notifications: notificationsOptions,
                                            rosary: rosaryOptions, timer: timerOptions, mixer: mixerOptions, todo: todoOptions, shelf: shelfOptions, updates: updatesOptions,
-                                           hours: hoursOptions, desktops: desktopsOptions, phone: phoneOptions, prices: pricesOptions })[row.addonId] || noOptions
+                                           hours: hoursOptions, desktops: desktopsOptions, phone: phoneOptions, prices: pricesOptions, bluetooth: bluetoothOptions })[row.addonId] || noOptions
                     }
                     QQC.CheckBox {
                         objectName: "addonJoined-" + row.addonId

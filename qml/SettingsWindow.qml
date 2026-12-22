@@ -27,6 +27,7 @@ QQC.ApplicationWindow {
     property var assistants: []
     property var phones: null
     property var prices: null
+    property var bluetooth: null
     property var gpu: null
     property var session: null
     // The size of the island on its screen now, and that screen as "3072x1728".
@@ -1251,6 +1252,7 @@ QQC.ApplicationWindow {
                     assistants: win.assistants
                     phones: win.phones
                     prices: win.prices
+                    bluetooth: win.bluetooth
                     gpu: win.gpu
                     session: win.session
                 }

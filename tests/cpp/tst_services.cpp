@@ -1,3 +1,4 @@
+#include "bluetoothwatcher.h"
 #include "kdeconnect.h"
 #include "virtualdesktops.h"
 
@@ -127,6 +128,60 @@ public Q_SLOTS:
     void shareUrls(const QStringList &list) { urls = list; }
 };
 
+// BlueZ, with one adapter and one device on it.
+class FakeBluez : public QDBusAbstractAdaptor
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.freedesktop.DBus.ObjectManager")
+public:
+    explicit FakeBluez(QObject *parent) : QDBusAbstractAdaptor(parent) {}
+    bool powered = true, connected = false;
+public Q_SLOTS:
+    BluezObjects GetManagedObjects()
+    {
+        const QString device = QStringLiteral("org.bluez.Device1");
+        return {
+            {QDBusObjectPath(QStringLiteral("/org/bluez/hci0")), {{QStringLiteral("org.bluez.Adapter1"), {{QStringLiteral("Powered"), powered}}}}},
+            {QDBusObjectPath(QStringLiteral("/org/bluez/hci0/a")), {{device, {{QStringLiteral("Alias"), QStringLiteral("Buds")}, {QStringLiteral("Paired"), true}, {QStringLiteral("Connected"), connected}}}}},
+            {QDBusObjectPath(QStringLiteral("/org/bluez/hci0/z")), {{device, {{QStringLiteral("Alias"), QStringLiteral("A neighbour's")}, {QStringLiteral("Paired"), false}}}}},
+        };
+    }
+};
+class FakeAdapter : public QDBusAbstractAdaptor
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.bluez.Adapter1")
+    Q_PROPERTY(bool Powered READ powered WRITE setPowered)
+public:
+    FakeAdapter(QObject *parent, FakeBluez *bluez) : QDBusAbstractAdaptor(parent), m_bluez(bluez) {}
+    bool powered() const { return m_bluez->powered; }
+    void setPowered(bool on) { m_bluez->powered = on; }
+
+private:
+    FakeBluez *m_bluez;
+};
+class FakeBluetoothDevice : public QDBusAbstractAdaptor
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.bluez.Device1")
+public:
+    FakeBluetoothDevice(QObject *parent, FakeBluez *bluez) : QDBusAbstractAdaptor(parent), m_bluez(bluez) {}
+    bool near = true;
+public Q_SLOTS:
+    void Connect(const QDBusMessage &message)
+    {
+        if (near)
+            m_bluez->connected = true;
+        else
+            QDBusConnection(QStringLiteral("bluez")).send(message.createErrorReply(QStringLiteral("org.bluez.Error.Failed"), QStringLiteral("Page Timeout")));
+        message.setDelayedReply(!near);
+    }
+    void Disconnect() { m_bluez->connected = false; }
+
+private:
+    FakeBluez *m_bluez;
+};
+
 class TestServices : public QObject
 {
     Q_OBJECT
@@ -134,6 +189,8 @@ class TestServices : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
+        // BlueZ is on the system bus: the private one stands in for that too.
+        qputenv("DBUS_SYSTEM_BUS_ADDRESS", qgetenv("DBUS_SESSION_BUS_ADDRESS"));
         qDBusRegisterMetaType<Desktop>();
         qDBusRegisterMetaType<QList<Desktop>>();
     }
@@ -187,6 +244,50 @@ private Q_SLOTS:
         Q_EMIT kwin->desktopRemoved(QStringLiteral("a"));
         QTest::qWait(50);
         QVERIFY(watched.desktops().isEmpty());
+    }
+
+    void bluetooth()
+    {
+        BluetoothWatcher none;
+        QTest::qWait(50);
+        QVERIFY(!none.available());
+
+        qDBusRegisterMetaType<BluezInterfaces>();
+        qDBusRegisterMetaType<BluezObjects>();
+        auto bus = QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("bluez"));
+        QObject root, hci, buds;
+        auto *bluez = new FakeBluez(&root);
+        new FakeAdapter(&hci, bluez);
+        auto *device = new FakeBluetoothDevice(&buds, bluez);
+        QVERIFY(bus.registerObject(QStringLiteral("/"), &root));
+        QVERIFY(bus.registerObject(QStringLiteral("/org/bluez/hci0"), &hci));
+        QVERIFY(bus.registerObject(QStringLiteral("/org/bluez/hci0/a"), &buds));
+        QVERIFY(bus.registerService(QStringLiteral("org.bluez")));
+
+        BluetoothWatcher watcher;
+        const QString path = QStringLiteral("/org/bluez/hci0/a");
+        const auto is = [&](const char *key) { return watcher.paired().value(0).toMap().value(QLatin1String(key)).toBool(); };
+        // Only the paired one.
+        QTRY_COMPARE(watcher.paired().size(), 1);
+        QVERIFY(watcher.available() && watcher.powered() && !is("connected"));
+
+        watcher.toggle(path);
+        QVERIFY(is("busy"));
+        QTRY_VERIFY(is("connected") && !is("busy"));
+        QTRY_COMPARE(watcher.devices().size(), 1);
+        watcher.toggle(path);
+        QTRY_VERIFY(!is("connected") && !is("busy"));
+
+        device->near = false;
+        watcher.toggle(path);
+        QTRY_VERIFY(is("failed") && !is("busy"));
+        // Not one of ours.
+        watcher.toggle(QStringLiteral("/org/bluez/hci0/z"));
+        QCOMPARE(watcher.paired().size(), 1);
+
+        watcher.setPowered(false);
+        QTRY_VERIFY(!watcher.powered());
+        QVERIFY(!bluez->powered && watcher.available());
     }
 
     void phones()
