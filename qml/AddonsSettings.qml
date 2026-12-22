@@ -331,6 +331,13 @@ ColumnLayout {
         id: hoursOptions
         Note { text: "Which Hours, at what time and in which language is on the Catholic prayer page." }
     }
+    Component {
+        id: desktopsOptions
+        Choice {
+            addon: "desktops"; key: "style"; label: "Show:"
+            model: [{ key: "dots", label: "Dots" }, { key: "numbers", label: "Numbers" }, { key: "names", label: "Names" }]
+        }
+    }
     Component { id: timerOptions; Option { addon: "timer"; key: "info"; text: "With the time left" } }
     Component { id: mixerOptions; Option { addon: "mixer"; key: "info"; text: "With the volume" } }
     Component { id: todoOptions; Option { addon: "todo"; key: "info"; text: "With the number left to do" } }
@@ -469,7 +476,7 @@ ColumnLayout {
                         sourceComponent: ({ claude: claudeOptions, date: dateOptions, weather: weatherOptions, system: systemOptions, battery: batteryOptions, tray: trayOptions,
                                            gpu: gpuOptions, music: musicOptions, profile: profileOptions, menu: menuOptions, session: sessionOptions, notifications: notificationsOptions,
                                            rosary: rosaryOptions, timer: timerOptions, mixer: mixerOptions, todo: todoOptions, shelf: shelfOptions, updates: updatesOptions,
-                                           hours: hoursOptions })[row.addonId] || noOptions
+                                           hours: hoursOptions, desktops: desktopsOptions })[row.addonId] || noOptions
                     }
                     QQC.CheckBox {
                         objectName: "addonJoined-" + row.addonId

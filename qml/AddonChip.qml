@@ -45,13 +45,17 @@ Item {
         }
         property int turned: 0
         onWheel: wheel => {
-            if (!["music", "mixer"].includes(chip.addon.id) || !chip.bar.island) {
+            const desktops = chip.addon.id === "desktops"
+            if (!desktops && (!["music", "mixer"].includes(chip.addon.id) || !chip.bar.island)) {
                 wheel.accepted = false
                 return
             }
             const v = L.wheelSteps(turned, L.scrollAmount(wheel.angleDelta.y, wheel.inverted))
             turned = v.accum
-            if (v.steps !== 0)
+            // Down goes on to the next desktop.
+            if (v.steps !== 0 && desktops)
+                chip.bar.desktops.step(-v.steps)
+            else if (v.steps !== 0)
                 chip.bar.island.volumeStep(v.steps)
         }
     }
@@ -59,7 +63,7 @@ Item {
         id: loader
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
-                             gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours })[chip.addon.id] || tab
+                             gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -311,6 +315,14 @@ Item {
                 objectName: "addonHour"
                 text: office.next ? office.next.name + " " + L.clockTime(new Date(office.next.ms), chip.bar.hour12) : ""
             }
+        }
+    }
+    Component {
+        id: desktops
+        DesktopMarks {
+            height: chip.height
+            source: chip.bar.desktops
+            options: chip.options
         }
     }
     // One of the panel's tabs: its icon, and a number when there's one to tell.
