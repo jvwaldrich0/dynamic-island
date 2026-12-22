@@ -450,6 +450,12 @@ function shortDate(ms) {
     return d.getDate() + " " + MONTHS[d.getMonth()]
 }
 
+// The same times in a sentence: "9 min ago".
+function agoText(ms, nowMs) {
+    const text = ago(ms, nowMs)
+    return text === "now" ? "just now" : / (min|h)$/.test(text) ? text + " ago" : text === "Yesterday" ? "yesterday" : text
+}
+
 // Clipboard row times: "now", "9 min", "2 h", then "Yesterday" or "20 Oct".
 function ago(ms, nowMs) {
     const mins = Math.floor((nowMs - ms) / 60000)

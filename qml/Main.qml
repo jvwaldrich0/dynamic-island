@@ -83,7 +83,7 @@ Window {
         appConfig: AppConfig
         blur: blurSettings
         tray: trayHost
-        claude: claudeUsage
+        assistants: [claudeUsage, codexUsage]
         gpu: nvidiaStats
         session: userSession
         islandScale: root.zoom
@@ -555,6 +555,10 @@ Window {
         id: claudeUsage
         enabled: A.isOn(root.addonList, "claude")
     }
+    CodexUsage {
+        id: codexUsage
+        enabled: claudeUsage.enabled
+    }
     NvidiaStats {
         id: nvidiaStats
         enabled: A.isOn(root.addonList, "gpu") && !addonBar.asleep
@@ -598,7 +602,7 @@ Window {
             folded: fullScreen.active || island.hiddenByUser
             userIdle: SystemStatus.userIdle
             tray: trayHost
-            claude: claudeUsage
+            assistants: [claudeUsage, codexUsage]
             weather: weatherSource
             stats: SystemStats
             status: SystemStatus

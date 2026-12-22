@@ -118,9 +118,9 @@ Item {
                 }
             }
         }
-        ClaudeDetail {
+        UsageDetail {
             id: detail
-            objectName: "claudeDetail"
+            objectName: "usageDetail"
             x: 16
             // The width it will have, not the one it's growing through, so its text doesn't move.
             width: Math.max(pod.restingWidth, Math.min(pod.detailWidth + 32, pod.restingWidth + pod.spare)) - 32

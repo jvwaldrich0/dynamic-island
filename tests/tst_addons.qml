@@ -55,7 +55,7 @@ TestCase {
         compare(A.onSide(A.move(list, "date", -1), "left").map(a => a.id), ["date", "claude", "music", "menu"])
         // The first one can't go further, nor swap with the other side.
         compare(A.move(list, "weather", -1), list)
-        compare(A.move(list, "updates", 1), list)
+        compare(A.move(list, right(list).pop(), 1), list)
     }
     function test_blocks() {
         const list = on(A.parse(""), ["claude", "date", "tray"])
@@ -137,6 +137,39 @@ TestCase {
         compare(A.resetText(130 * 60, 0), "resets in 2 h 10 min")
         compare(A.resetText(74 * 3600, 0), "resets in 3 d 2 h")
         compare(A.resetText(10, 60000), "resets in 1 min")
+    }
+    function test_assistants_share_one_shape() {
+        const claude = { assistant: "claude", name: "Claude", tint: "#d97757", available: true, accounts: [{ id: "1", name: "Work" }, { id: "2", name: "Home" }] }
+        const codex = { assistant: "codex", name: "Codex", tint: "#19a784", available: true, accounts: [{ id: "codex", name: "Codex" }] }
+        const other = { assistant: "next", name: "Next", tint: "#ffffff", available: true, accounts: [{ id: "1", name: "N" }] }
+        const options = (hidden, order) => ({ hidden: hidden, order: order })
+        const keys = (list, o) => A.usageAccounts(list, o).map(a => a.key)
+        // What was hidden before other assistants came still is.
+        compare(keys([claude], options(["2"], [])), ["1"])
+        compare(keys([claude, codex, other], options([], [])), ["1", "2", "codex:codex", "next:1"])
+        compare(keys([claude, codex, other], options(["1"], ["codex:codex", "gone", "1"])), ["codex:codex", "2", "next:1"])
+        compare(A.usageAccounts([codex], options([], []))[0].tint, "#19a784")
+        // One that isn't installed has no accounts, so it takes no room.
+        compare(keys([claude, Object.assign({}, codex, { available: false, accounts: [] })], options([], [])), ["1", "2"])
+        compare(A.usageMissing([Object.assign({}, claude, { available: false }), codex]), "Codex")
+        compare(A.usageMissing([Object.assign({}, claude, { available: false })]), "No Claude widget")
+    }
+    function test_a_plan_with_neither_a_session_nor_a_week() {
+        const free = { limits: [{ key: "window", minutes: 43200, percent: 5 }] }
+        compare(A.shownLimits(free, "session").length, 1)
+        compare(A.limitName(free.limits[0]), "Month")
+        compare(A.limitName({ key: "window", minutes: 4320 }), "3 days")
+        compare(A.limitName({ key: "window", minutes: 120 }), "2 hours")
+        compare(A.limitName({ key: "model", model: "Mini", minutes: 10080 }), "Mini, week")
+        compare(A.limitName({ key: "model", model: "Opus" }), "Opus")
+        const claude = { limits: [{ key: "session" }, { key: "weekly" }, { key: "extra" }] }
+        compare(A.shownLimits(claude, "both").map(l => l.key), ["session", "weekly"])
+        compare(A.shownLimits({ limits: [{ key: "extra" }] }, "session"), [])
+        const noon = new Date(2026, 11, 22, 12, 0).getTime()
+        compare(A.readText(0, noon), "")
+        compare(A.readText(noon / 1000 - 10, noon), "Last used just now")
+        compare(A.readText(noon / 1000 - 7200, noon), "Last used 2 h ago")
+        compare(A.readText(noon / 1000 - 86400, noon), "Last used yesterday")
     }
     function test_accounts_are_told_apart() {
         compare(A.marks([{ name: "Work" }]), [""])
@@ -406,6 +439,9 @@ TestCase {
     }
     QtObject {
         id: fakeClaude
+        property string assistant: "claude"
+        property string name: "Claude"
+        property string tint: "#d97757"
         property bool available: true
         property int refreshed: 0
         property var accounts: [{ id: "1", name: "Work", status: "ok", limits: [{ key: "session", percent: 42, resetsAt: 0 }, { key: "weekly", percent: 90, resetsAt: 0 }] }]
@@ -428,7 +464,7 @@ TestCase {
             islandRect: Qt.rect(700, 0, 200, 32)
             status: fakeStatus
             stats: fakeStats
-            claude: fakeClaude
+            assistants: [fakeClaude]
             tray: fakeTray
             weather: fakeWeather
             gpu: fakeGpu
@@ -802,7 +838,7 @@ TestCase {
         const block = settled(pod(bar, "left0"))
         const right = block.mapToItem(bar, block.width, 0).x
         mouseMove(block, block.width / 2, 16)
-        tryVerify(() => block.height > 80 && findChild(block, "claudeDetail").opacity === 1, 2000)
+        tryVerify(() => block.height > 80 && findChild(block, "usageDetail").opacity === 1, 2000)
         // It grows away from the island.
         compare(block.mapToItem(bar, block.width, 0).x, right)
         fakeClaude.refreshed = 0
@@ -812,11 +848,11 @@ TestCase {
         tryCompare(block, "height", 32)
     }
 
-    Component { id: detailComp; ClaudeDetail { x: 20; y: 100 } }
+    Component { id: detailComp; UsageDetail { x: 20; y: 100 } }
     function test_reset_times_never_run_into_the_name() {
         const accounts = [{ id: "1", name: "Work", status: "ok", limits: [{ key: "session", percent: 42, resetsAt: 7800 }] }]
         const detail = createTemporaryObject(detailComp, tc, { accounts: accounts, now: 0, width: 170 })
-        const reset = findChild(detail, "claudeReset")
+        const reset = findChild(detail, "usageReset")
         verify(reset.width < 120)
         const short = reset.contentWidth
         verify(short > 30 && short <= reset.width)
@@ -825,7 +861,50 @@ TestCase {
         tryVerify(() => reset.contentWidth > short)
     }
 
+    // --- Hours, desktops and phone ---
+
+    Component {
+        id: hoursComp
+        HoursSource { language: "en" }
+    }
+
+
+
+
     // --- Settings ---
+
+    QtObject {
+        id: fakeCodex
+        property string assistant: "codex"
+        property string name: "Codex"
+        property string tint: "#19a784"
+        property bool available: true
+        property var accounts: [{ id: "codex", name: "Codex", plan: "Free", status: "ok", readAt: 1, limits: [{ key: "window", minutes: 43200, percent: 5, resetsAt: 0 }] }]
+        function refresh(force) {}
+    }
+    function test_order_and_choice_of_assistants() {
+        const prefs = createTemporaryObject(prefsComp, tc)
+        prefs.reset()
+        const item = createTemporaryObject(pageComp, tc, { prefs: prefs, assistants: [fakeClaude, fakeCodex] })
+        const options = () => A.parse(prefs.addons.list).find(a => a.id === "claude").options
+        findChild(item, "addonOn-claude").toggle()
+        findChild(item, "addonOn-claude").toggled()
+        const bar = make([], { assistants: [fakeClaude, fakeCodex], addons: A.parse(prefs.addons.list) })
+        const names = () => findChild(bar, "addon-claude").accounts.map(a => a.name)
+        compare(names(), ["Work", "Codex"])
+        verify(!findChild(item, "accountUp-1").enabled)
+        findChild(item, "accountUp-codex:codex").clicked()
+        compare(options().order, ["codex:codex", "1"])
+        bar.addons = A.parse(prefs.addons.list)
+        compare(names(), ["Codex", "Work"])
+        const pick = findChild(item, "addonPick-1")
+        pick.toggle()
+        pick.toggled()
+        compare(options().hidden, ["1"])
+        bar.addons = A.parse(prefs.addons.list)
+        compare(names(), ["Codex"])
+        prefs.reset()
+    }
 
     Component { id: prefsComp; Prefs { location: tc.file } }
     Component { id: pageComp; AddonsSettings { width: 520 } }
@@ -833,7 +912,7 @@ TestCase {
     function page() {
         const prefs = createTemporaryObject(prefsComp, tc)
         prefs.reset()
-        const item = createTemporaryObject(pageComp, tc, { prefs: prefs, tray: fakeTray, claude: fakeClaude, gpu: fakeGpu, session: fakeSession })
+        const item = createTemporaryObject(pageComp, tc, { prefs: prefs, tray: fakeTray, assistants: [fakeClaude], gpu: fakeGpu, session: fakeSession })
         waitForRendering(item)
         return { prefs, item }
     }

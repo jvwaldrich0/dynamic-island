@@ -1,7 +1,7 @@
 import QtQuick
 import "addons.js" as A
 
-// Every limit of every account, under the Claude usage block while it's pointed at.
+// Every limit of every account, under the AI usage block while it's pointed at.
 Column {
     id: detail
     property var accounts: []
@@ -22,7 +22,7 @@ Column {
                 Text {
                     id: title
                     width: parent.width - plan.implicitWidth - 8
-                    text: account.modelData.name || "Claude"
+                    text: account.modelData.name || account.modelData.from || ""
                     elide: Text.ElideRight
                     color: palette.windowText
                     font.pixelSize: 12
@@ -40,8 +40,15 @@ Column {
                 visible: account.modelData.status !== "ok"
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: account.modelData.status === "expired" ? "Sign in to Claude Code again" : "No new reading; these may be old"
+                text: account.modelData.status === "expired" ? "Sign in to " + (account.modelData.from === "Claude" ? "Claude Code" : account.modelData.from) + " again" : "No new reading; these may be old"
                 color: "#ff9f0a"
+                font.pixelSize: 11
+            }
+            Text {
+                objectName: "usageRead"
+                visible: text !== ""
+                text: A.readText(account.modelData.readAt || 0, detail.now)
+                color: palette.placeholderText
                 font.pixelSize: 11
             }
             Repeater {
@@ -63,7 +70,7 @@ Column {
                         Text {
                             anchors.right: percent.left
                             anchors.rightMargin: 8
-                            objectName: "claudeReset"
+                            objectName: "usageReset"
                             // The shorter one, after \x9C, takes over where the block had little room to widen.
                             readonly property string when: A.resetText(limit.modelData.resetsAt, detail.now)
                             text: when + "\x9C" + when.replace("resets in ", "")
@@ -96,7 +103,7 @@ Column {
                             width: Math.max(height, parent.width * part)
                             height: parent.height
                             radius: height / 2
-                            color: A.usageColor(limit.modelData.percent, "#d97757")
+                            color: A.usageColor(limit.modelData.percent, account.modelData.tint)
                         }
                     }
                 }

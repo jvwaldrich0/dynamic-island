@@ -19,7 +19,7 @@ Item {
     readonly property bool empty: !loader.item || loader.item.empty === true || loader.item.implicitWidth <= 0
     // More to show while pointed at, below the block.
     readonly property bool hasDetail: addon.id === "claude" && !empty && accounts.length > 0
-    readonly property var accounts: addon.id === "claude" && bar.claude ? A.claudeAccounts(bar.claude.accounts, options) : []
+    readonly property var accounts: addon.id === "claude" ? A.usageAccounts(bar.assistants, options) : []
 
     readonly property bool hovered: chipHover.hovered
     HoverHandler { id: chipHover; margin: Math.max(chip.reachLeft, chip.reachRight) }
@@ -37,7 +37,7 @@ Item {
         acceptedButtons: chip.addon.id === "music" ? Qt.LeftButton | Qt.MiddleButton : Qt.LeftButton
         onClicked: mouse => {
             if (chip.addon.id === "claude")
-                chip.bar.claude.refresh(true)
+                chip.bar.assistants.forEach(s => s.refresh(true))
             else if (mouse.button === Qt.MiddleButton)
                 chip.bar.island.player.PlayPause()
             else if (A.popup(chip.addon.id))
@@ -355,7 +355,7 @@ Item {
             }
             Label {
                 visible: chip.accounts.length === 0
-                text: chip.bar.claude && chip.bar.claude.available ? "Claude" : "No Claude widget"
+                text: A.usageMissing(chip.bar.assistants)
                 color: palette.placeholderText
             }
             Repeater {
@@ -367,7 +367,7 @@ Item {
                     height: usage.height
                     spacing: 8
                     Repeater {
-                        model: A.claudeLimits(account.modelData, chip.options.limit)
+                        model: A.shownLimits(account.modelData, chip.options.limit)
                         delegate: Row {
                             id: limit
                             required property var modelData
@@ -377,7 +377,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 mark: usage.marks[account.index] || ""
                                 percent: A.hasPercent(limit.modelData) ? (chip.options.remaining ? 100 - limit.modelData.percent : limit.modelData.percent) : -1
-                                tint: A.usageColor(limit.modelData.percent, "#d97757")
+                                tint: A.usageColor(limit.modelData.percent, account.modelData.tint)
                             }
                             Label {
                                 text: A.percentText(limit.modelData, chip.options.remaining)

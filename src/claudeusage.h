@@ -14,6 +14,10 @@ class ClaudeUsage : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
+    // What every assistant's source has; see A.usageAccounts in addons.js.
+    Q_PROPERTY(QString assistant MEMBER m_assistant CONSTANT)
+    Q_PROPERTY(QString name MEMBER m_name CONSTANT)
+    Q_PROPERTY(QString tint MEMBER m_tint CONSTANT)
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged)
     // The widget is installed.
     Q_PROPERTY(bool available READ available NOTIFY changed)
@@ -40,6 +44,9 @@ Q_SIGNALS:
     void changed();
 
 private:
+    const QString m_assistant = QStringLiteral("claude");
+    const QString m_name = QStringLiteral("Claude");
+    const QString m_tint = QStringLiteral("#d97757");
     bool m_enabled = false;
     QString m_script;
     QVariantList m_accounts;
