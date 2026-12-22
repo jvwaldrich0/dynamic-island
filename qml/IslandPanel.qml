@@ -25,6 +25,7 @@ HomePanel {
     todos: panel.island.todos
     updatePackages: panel.island.updatePackages
     btDevices: panel.island.btDevices
+    bluetooth: panel.island.bluetooth
     onUpgradeRequested: {
         panel.closeRequested()
         panel.island.upgradeRequested()

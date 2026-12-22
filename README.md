@@ -129,6 +129,7 @@ The panel opens on Home. The other tabs are one click, or one number key, away.
 - **To-Do:** add tasks, tick them off and clear the done ones.
 - **Rosary:** the day's mysteries, one prayer at a time (if turned on). See [Catholic prayer](#catholic-prayer).
 - **System:** how busy the processor is and how hot (a one minute graph), memory, graphics, drive space, battery, network speed, and the three apps using the most. Stop closes an app the normal way, after asking. It reads nothing while the tab is closed.
+- **Bluetooth:** on the left your paired devices, with how much battery each has left; click one to connect or disconnect it, or point at it and use the bin to forget it. On the right, Search looks for new devices for half a minute; click one to pair and connect it, with any code or PIN asked for right there. The two switches turn Bluetooth on or off and make the computer visible to other devices. Shown only when the computer has Bluetooth.
 - **The `⋯` menu:** clipboard history, notes, a shelf for dragged files, quick links to sites and folders, and a colour picker.
 
 Deleting a note, clipboard item or task shows Undo for a few seconds.

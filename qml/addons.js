@@ -420,6 +420,21 @@ function bluetoothState(device) {
     return device.busy ? (device.connected ? "Disconnecting…" : "Connecting…") : device.failed ? "Couldn't connect"
         : !device.connected ? "" : device.battery >= 0 ? device.battery + "%" : "Connected"
 }
+// A device the search found.
+function nearbyState(device, hovered) {
+    return device.busy ? (hovered ? "Cancel" : "Pairing…") : device.failed ? "Couldn't pair" : hovered ? "Pair" : ""
+}
+// What pairing needs from the user, from BluetoothWatcher's prompt.
+function pairingText(prompt) {
+    const name = prompt.name || "the device"
+    switch (prompt.kind) {
+    case "confirm": return "Does " + name + " show this same code?"
+    case "show": return "Type this code on " + name + ", then press Enter there."
+    case "passkey": return "Type the number " + name + " shows."
+    case "pin": return "Type the PIN for " + name + ". It's often 0000 or 1234."
+    }
+    return ""
+}
 
 // Black or white, whichever reads better on a colour.
 function textOn(color) { return L.wantsDarkText(color) ? "#000000" : "#ffffff" }

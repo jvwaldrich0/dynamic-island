@@ -192,6 +192,8 @@ FocusScope {
     property var updatePackages: []
     // Connected Bluetooth devices (BluetoothWatcher.devices).
     property var btDevices: []
+    // BluetoothWatcher, for the panel's Bluetooth tab.
+    property var bluetooth: null
     signal upgradeRequested()
     // A file URL, or "builtin:<name>" for one of IdleArt's animations.
     property string idleAnimation: "builtin:aurora"

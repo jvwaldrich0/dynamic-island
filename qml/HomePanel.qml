@@ -101,6 +101,11 @@ Item {
     property var todos: null
     property var updatePackages: []
     property var btDevices: []
+    // BluetoothWatcher; its tab is shown only when the computer has Bluetooth.
+    property var bluetooth: null
+    readonly property bool hasBluetooth: bluetooth !== null && bluetooth.available
+    // An adapter can be unplugged while its tab is open.
+    onHasBluetoothChanged: if (!hasBluetooth && tab === "bluetooth") tab = "home"
     signal upgradeRequested()
     property var shelf: []
     property bool showJoin: true
@@ -149,16 +154,18 @@ Item {
         { divider: true },
         { key: "todo", label: "To-Do", icon: "view-list-symbolic" },
         { key: "system", label: "System", icon: "utilities-system-monitor-symbolic" },
+        ...(hasBluetooth ? [{ key: "bluetooth", label: "Bluetooth", icon: "network-bluetooth" }] : []),
         { key: extra.key, label: extra.label, icon: extra.icon, name: "extra" },
         { key: "more", label: "More", icon: "overflow-menu" }
     ]
     // The tabs the keyboard steps through, in order (the ⋯ menu isn't one).
     readonly property var tabKeys: tabList.filter(t => !t.divider && t.key !== "more").map(t => t.key)
     readonly property bool wantsKeyboard: tab === "clipboard" || tab === "notes" || tab === "todo" || tab === "rosary"
+                                          || (bluetoothTab.item !== null && bluetoothTab.item.wantsCode)
     // Home is shorter than the other tabs; the island shrinks to it. 0 means use the full height.
     readonly property real fitHeight: tab === "home" ? tabContent.y + homeTab.implicitHeight : 0
     readonly property bool typing: (clipboardTab.item && clipboardTab.item.typing) || (notesTab.item && notesTab.item.typing)
-                                   || (todoTab.item && todoTab.item.typing)
+                                   || (todoTab.item && todoTab.item.typing) || (bluetoothTab.item && bluetoothTab.item.typing)
                                    // Praying the rosary keeps the panel open with the pointer elsewhere, too.
                                    || (tab === "rosary" && rosary !== null && rosary.praying) || false
 
@@ -269,7 +276,7 @@ Item {
                     readonly property bool lit: modelData.key === "more" && panel.menuOpen
                     objectName: modelData.divider ? "" : "tab-" + (modelData.name || modelData.key)
                     // Icons only; the open tab slides out to show its name.
-                    width: modelData.divider ? 1 : tabRow.width + 12 + 12 * grow
+                    width: modelData.divider ? 1 : tabRow.width + 9 + 15 * grow
                     height: modelData.divider ? 16 : 30
                     anchors.verticalCenter: parent.verticalCenter
                     radius: modelData.divider ? 0 : 15
@@ -625,6 +632,13 @@ Item {
             anchors.fill: parent
             active: panel.tab === "system"
             sourceComponent: SystemTab { stats: SystemStats }
+        }
+        Loader {
+            id: bluetoothTab
+            objectName: "bluetoothTab"
+            anchors.fill: parent
+            active: panel.tab === "bluetooth" && panel.hasBluetooth
+            sourceComponent: BluetoothTab { source: panel.bluetooth }
         }
         Loader {
             objectName: "rosaryTab"
