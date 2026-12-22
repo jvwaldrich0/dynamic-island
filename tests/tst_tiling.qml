@@ -63,6 +63,7 @@ Item {
         function covers(tiles) { fuzzyCompare(tiles.reduce((sum, t) => sum + t.w * t.h, 0), 1, 0.001) }
 
         function init() {
+            failOnWarning(/TypeError/)
             tiles.finished('{"cancelled":true}')
             tiles.saved = ""
             tiles.savedInUse = ""
@@ -143,6 +144,17 @@ Item {
             compare(tiles.picked.tile, 0)
             // Gaps are doubled too.
             compare(drop(x, y), { x: 40, y: 40, w: 1550, h: 1720 })
+        }
+        function test_across_layouts_with_fewer_tiles() {
+            const view = createTemporaryObject(choicesComponent, test.parent)
+            begin()
+            move(800, 20)
+            for (const [layout, tile] of [[3, 3], [4, 0], [1, 2], [0, 1], [3, 2], [4, 0]]) {
+                const p = over(layout, tile)
+                move(p.x, p.y)
+                compare(tiles.chosen, [tile])
+                verify(tiles.target.w > 100)
+            }
         }
         function test_alt_spans_tiles() {
             begin()

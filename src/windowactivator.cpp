@@ -65,8 +65,8 @@ void WindowActivator::runScript(const QString &source)
             QFile::remove(path);
             return;
         }
-        QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting/Script") + QString::number(id.value()),
-                                                                              QStringLiteral("org.kde.kwin.Script"), QStringLiteral("run")));
+        // By its number it could be another script; see KWinScript::load().
+        QDBusConnection::sessionBus().asyncCall(scripting(QStringLiteral("start")));
         // It has done its job by then; unloading keeps KWin's script list clean.
         QTimer::singleShot(2000, [name, path] {
             QDBusConnection::sessionBus().asyncCall(scripting(QStringLiteral("unloadScript")) << name);

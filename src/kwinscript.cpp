@@ -32,8 +32,10 @@ bool KWinScript::load(const QString &file, const QString &name)
         qWarning("KWinScript: KWin did not load %s", qPrintable(file));
         return false;
     }
-    bus.call(QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting/Script") + QString::number(id.value()),
-                                            QStringLiteral("org.kde.kwin.Script"), QStringLiteral("run")));
+    // Not run() on the script's own object: KWin numbers scripts by how many are loaded, so after one
+    // is unloaded a new one can share a number, and that object is still the older script. This
+    // starts every loaded script that isn't running yet.
+    bus.call(scripting(QStringLiteral("start")));
     return true;
 }
 
