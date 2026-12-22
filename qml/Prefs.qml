@@ -19,7 +19,7 @@ QtObject {
         idle: { mode: "glances", events: true, battery: true, time: true, weather: true, updates: false, todo: true, animateOnHoverOnly: true },
         history: { save: true, days: 7, system: true, apps: true, others: true, off: [] },
         fullScreen: { levels: true, jobs: true, privacy: true, devices: true, power: true, allNotifications: false, urgent: [], prayer: true },
-        addons: { place: "island", look: "same", joined: false, gap: 10, list: "" },
+        addons: { place: "island", look: "same", joined: false, gap: 10, list: "", popupHeight: 100 },
         chime: { sound: "glass", file: "", volume: 60 },
         notification: { fit: true, width: 640, detach: true }
     })
@@ -256,6 +256,8 @@ QtObject {
         property bool joined: prefs.defaults.addons.joined
         property int gap: prefs.defaults.addons.gap
         property string list: prefs.defaults.addons.list
+        // Percent of the popups' usual height.
+        property int popupHeight: prefs.defaults.addons.popupHeight
     }
 
     function reset() {

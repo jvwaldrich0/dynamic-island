@@ -47,15 +47,20 @@ const POPUPS = {
     date: { kind: "agenda", w: 550, h: 0 }, weather: { kind: "agenda", w: 550, h: 0 },
     system: { kind: "system", w: 824, h: 334 }, battery: { kind: "system", w: 824, h: 334 },
     gpu: { kind: "gpu", w: 300, h: 0 }, profile: { kind: "profile", w: 280, h: 0 }, session: { kind: "session", w: 230, h: 0 },
-    music: { kind: "music", w: 824, h: 334 }, timer: { kind: "timer", w: 620, h: 334 }, mixer: { kind: "mixer", w: 824, h: 334 },
+    music: { kind: "music", w: 824, h: 334, fixed: true }, timer: { kind: "timer", w: 620, h: 334, fixed: true }, mixer: { kind: "mixer", w: 824, h: 334 },
     notifications: { kind: "notifications", w: 520, h: 334 }, todo: { kind: "todo", w: 420, h: 334 },
     clipboard: { kind: "clipboard", w: 620, h: 334 }, notes: { kind: "notes", w: 720, h: 334 }, shelf: { kind: "shelf", w: 520, h: 260 },
-    links: { kind: "links", w: 520, h: 260 }, color: { kind: "color", w: 620, h: 300 }, rosary: { kind: "rosary", w: 760, h: 334 },
+    links: { kind: "links", w: 520, h: 260 }, color: { kind: "color", w: 620, h: 300, fixed: true }, rosary: { kind: "rosary", w: 760, h: 334 },
     updates: { kind: "updates", w: 520, h: 334 }, menu: { kind: "menu", w: 0, h: 0, pad: 6, corner: 14 },
     hours: { kind: "hours", w: 220, h: 0 }, phone: { kind: "phone", w: 300, h: 0 },
     prices: { kind: "prices", w: 330, h: 0 }, bluetooth: { kind: "bluetooth", w: 280, h: 0 }
 }
 function popup(id) { return POPUPS[id] || null }
+// How much taller the tallest popup gets, for the window to have room for it.
+function extraHeight(stretch) { return Math.round(334 * (stretch - 1)) }
+// A tab's height in its popup: stretched, but never past the room there is below the blocks. A fixed
+// one shows all it has already, and would only get empty space.
+function popupHeight(plan, stretch, room) { return plan.fixed ? plan.h : Math.max(plan.h, Math.min(Math.round(plan.h * stretch), room)) }
 const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu", "hours", "phone", "prices", "bluetooth"]
 function isTab(kind) { return !OWN_CARDS.includes(kind) }
 

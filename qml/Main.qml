@@ -23,7 +23,7 @@ Window {
     width: addonsOn ? Math.max(Math.ceil(900 * zoom), Screen.width) : Math.ceil(900 * zoom)
     // An app's menu can be long, and a popup steps down for a notification.
     readonly property bool menuOn: A.isOn(addonList, "menu")
-    height: Math.ceil(Math.max(addonsOn ? Math.min(640, Screen.height / zoom * 0.85) : 0, 460, menuOn ? Math.min(760, Screen.height / zoom * 0.85) : 0) * zoom)
+    height: Math.ceil(Math.max(addonsOn ? Math.min(640 + A.extraHeight(prefs.addons.popupHeight / 100), Screen.height / zoom * 0.85) : 0, 460, menuOn ? Math.min(760, Screen.height / zoom * 0.85) : 0) * zoom)
     visible: false
     color: "transparent"
     flags: Qt.FramelessWindowHint
@@ -615,6 +615,7 @@ Window {
             alertRect: island.notifying ? Qt.rect((width - island.size.w) / 2, 0, island.size.w, island.size.h + (island.detached ? 12 : island.drop)) : Qt.rect(0, 0, 0, 0)
             pill: prefs.addons.look === "same" ? prefs.style.look === "pill" : prefs.addons.look === "pill"
             barHeight: prefs.addonHeight
+            popupStretch: prefs.addons.popupHeight / 100
             cornerRadius: prefs.shape.radius
             earSize: prefs.shape.ears
             fillOpacity: island.fillOpacity
