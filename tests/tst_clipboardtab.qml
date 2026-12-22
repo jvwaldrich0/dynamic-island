@@ -62,6 +62,30 @@ Item {
             tryCompare(findChild(t, "clipToast"), "visible", true)
         }
 
+        function test_buttons_never_overlap_data() {
+            return [{ tag: "panel", width: 824 }, { tag: "popup", width: 620 }]
+        }
+        function test_buttons_never_overlap(d) {
+            const t = make()
+            t.width = d.width
+            // Also with the longer "Unpin".
+            for (const id of ["a", "c"]) {
+                t.selectedId = id
+                waitForRendering(t)
+                let end = 0
+                for (const name of ["clipCopy", "clipPin", "clipDelete", "clipClear"]) {
+                    const b = findChild(t, name)
+                    const x = b.mapToItem(t, 0, 0).x
+                    verify(x >= end, name + " starts at " + x + ", before " + end)
+                    end = x + b.width
+                }
+                verify(end <= d.width)
+            }
+            mouseClick(findChild(t, "clipPin"))
+            mouseClick(findChild(t, "clipDelete"))
+            compare(stage.calls, ["pin c false", "remove c"])
+        }
+
         function test_pinned_item_offers_unpin() {
             const t = make()
             mouseClick(findChild(t, "clipRow-c"))

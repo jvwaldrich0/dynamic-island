@@ -14,6 +14,10 @@ Item {
     property var now: () => Date.now()
     readonly property bool typing: search.activeFocus
 
+    // The addon's popup is narrower than the panel: the list gives up some of its width, and Pin and
+    // Delete go by their icons, so that every button fits.
+    readonly property bool narrow: width < 800
+
     signal copyRequested(string id)
     signal pinRequested(string id, bool on)
     signal removeRequested(string id)
@@ -31,7 +35,7 @@ Item {
 
     Column {
         id: left
-        width: 400
+        width: tab.narrow ? (tab.width - 28) / 2 : 400
         height: parent.height
         spacing: 10
 
@@ -292,7 +296,11 @@ Item {
                     enabled: tab.selected !== null
                     opacity: enabled ? 1 : 0.4
                     iconName: "pin-symbolic"
-                    text: tab.selected && tab.selected.pinned ? "Unpin" : "Pin"
+                    readonly property string label: tab.selected && tab.selected.pinned ? "Unpin" : "Pin"
+                    text: tab.narrow ? "" : label
+                    toolTip: tab.narrow ? label : ""
+                    // Without the word, the fill tells a pinned one.
+                    selected: tab.narrow && label === "Unpin"
                     onClicked: tab.pinRequested(tab.selectedId, !tab.selected.pinned)
                 }
                 Pill {
@@ -301,7 +309,8 @@ Item {
                     enabled: tab.selected !== null
                     opacity: enabled ? 1 : 0.4
                     iconName: "edit-delete-symbolic"
-                    text: "Delete"
+                    text: tab.narrow ? "" : "Delete"
+                    toolTip: tab.narrow ? "Delete" : ""
                     onClicked: tab.removeRequested(tab.selectedId)
                 }
             }
