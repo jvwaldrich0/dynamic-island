@@ -35,7 +35,13 @@ Item {
     property real cardW: contentW + 2 * padding
     property real cardH: (plan.h > 0 ? plan.h : content.item ? content.item.implicitHeight : 0) + 2 * padding
     property real cardX: Math.max(8, Math.min(bar.width - (contentW + 2 * padding) - 8, Math.round(plan.kind === "menu" ? leftEdge : centre - contentW / 2 - padding)))
-    readonly property real cardY: (bar.pill ? 6 : 0) + bar.barHeight + 8
+    readonly property real cardTop: (bar.pill ? 6 : 0) + bar.barHeight + 8
+    // Steps down while a notification needs its place.
+    readonly property bool inTheWay: open && bar.alertRect.width > 0 && cardX < bar.alertRect.right + 8 && cardX + cardW > bar.alertRect.left - 8
+    readonly property real dodge: inTheWay ? Math.max(0, bar.alertRect.bottom + 8 - cardTop) : 0
+    property real stepped: dodge
+    Behavior on stepped { Glide {} }
+    readonly property real cardY: cardTop + stepped
     component Glide: NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
     Behavior on cardW { enabled: popup.switching; Glide {} }
     Behavior on cardH { enabled: popup.switching; Glide {} }
@@ -145,7 +151,7 @@ Item {
             app: popup.bar.app
             part: popup.part
             titles: popup.titles
-            maxHeight: popup.bar.height - popup.cardY - 2 * popup.padding - 8
+            maxHeight: popup.bar.height - popup.cardTop - 2 * popup.padding - 8
             // Still coming out: it just comes out bigger.
             onResizing: if (popup.grown > 0.3) popup.glide()
             onDone: popup.bar.closePopup()

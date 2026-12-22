@@ -12,6 +12,20 @@ Item {
     property bool joined: false
     property int gap: 10
     property rect islandRect: Qt.rect(0, 0, 0, 0)
+    // The island's width while it's closed, and how wide an alert may make it: what's between the
+    // blocks that show then, and beside an open popup.
+    property real closedWidth: 200
+    readonly property real alertRoom: {
+        let side = Math.max(leftSide.taken, rightSide.taken)
+        // In the corners the blocks only keep 4 from a grown island; a tall alert looks better further off.
+        if (side > 0 && place === "edges")
+            side += Math.max(0, gap - 4)
+        if (popupOpen && popup.cardX + popup.cardW < width / 2)
+            side = Math.max(side, popup.cardX + popup.cardW + gap)
+        else if (popupOpen && popup.cardX > width / 2)
+            side = Math.max(side, width - popup.cardX + gap)
+        return width - 2 * side
+    }
 
     property bool pill: false
     property int barHeight: 32
@@ -33,6 +47,9 @@ Item {
     palette.accent: accent
     property color accent: "#0a84ff"
     property bool hour12: false
+
+    // Where a notification on the island goes, at its full size; empty without one.
+    property rect alertRect: Qt.rect(0, 0, 0, 0)
 
     // Behind a full-screen app, or hidden from the island's menu.
     property bool folded: false
@@ -131,7 +148,8 @@ Item {
     Timer {
         // Long enough to cross the space between the block and the popup.
         interval: 450
-        running: bar.popupOpen && !popup.hovered && !popup.typing && !bar.popupChip.hovered
+        // Moved down for a notification, it isn't the pointer that left.
+        running: bar.popupOpen && popup.dodge === 0 && !popup.hovered && !popup.typing && !bar.popupChip.hovered
         onTriggered: bar.closePopup()
     }
 
@@ -166,6 +184,7 @@ Item {
         // They stay at this end, next to the island or in the corner.
         readonly property bool fromRight: (name === "left") === (bar.place !== "edges")
         readonly property var fit: A.fitting(pods.map(p => p.restingWidth), spacing, A.room(where), fromRight)
+        readonly property real taken: bar.folded ? 0 : A.taken(pods.map(p => p.restingWidth), spacing, where, bar.closedWidth, fromRight)
         readonly property var shapes: filled.filter(p => p.visible).map(p => Object.assign({}, p.shape, {
             rect: Qt.rect(x + p.shape.rect.x, y + p.shape.rect.y, p.shape.rect.width, p.shape.rect.height)
         }))

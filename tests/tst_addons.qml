@@ -144,6 +144,74 @@ TestCase {
         compare(A.marks([{ name: "Ana" }, { name: "Acme" }]), ["1", "2"])
     }
 
+    // --- Room for an alert ---
+
+    function test_what_a_side_takes() {
+        const o = { side: "left", place: "edges", gap: 10, ear: 8, screen: 1600 }
+        // 200 and 100 with 26 between them; 18 to the screen's edge and 20 to the island.
+        compare(A.taken([200, 100], 26, o, 200, false), 326 + 38)
+        compare(A.taken([], 26, o, 200, false), 0)
+        // One that's folded beside the closed island too doesn't count.
+        compare(A.taken([200, 900], 26, o, 200, false), 200 + 38)
+    }
+    function test_an_alert_has_the_room_between_the_blocks_data() { return [{ tag: "island" }, { tag: "edges" }] }
+    function test_an_alert_has_the_room_between_the_blocks(d) {
+        const bar = createTemporaryObject(barComp, tc, { place: d.tag, addons: on(A.parse(""), ["system", "battery", "date", "claude"]) })
+        const pods = () => ["addonPod-left0", "addonPod-left1", "addonPod-left2", "addonPod-right0", "addonPod-right1", "addonPod-right2", "addonPod-right3"]
+            .map(n => findChild(bar, n)).filter(p => p && !p.empty)
+        tryVerify(() => pods().length > 1 && pods().every(p => p.height > 30))
+        const room = bar.alertRoom
+        verify(room > 200 && room < 1600)
+        // Grown that far, every block is still there and beside the island.
+        bar.islandRect = Qt.rect((1600 - room) / 2, 0, room, 120)
+        wait(600)
+        for (const pod of pods()) {
+            verify(!pod.folded)
+            compare(pod.height, bar.barHeight)
+            const x = pod.mapToItem(bar, 0, 0).x
+            verify(x >= 0 && x + pod.width <= 1600)
+            verify(x + pod.width <= bar.islandRect.x || x >= bar.islandRect.x + room)
+        }
+    }
+    function test_an_alert_stays_clear_of_an_open_popup() {
+        const bar = createTemporaryObject(barComp, tc, { place: "edges", islandRect: Qt.rect(750, 0, 100, 32), addons: on(A.parse(""), ["date"]) })
+        const before = bar.alertRoom
+        const popup = findChild(bar, "addonPopup")
+        let pod = null
+        tryVerify(() => (pod = findChild(bar, "addonPod-right0") || findChild(bar, "addonPod-left0")) && pod.height > 30)
+        bar.togglePopup(pod.chips[0])
+        // Held open by the pointer.
+        mouseMove(bar, popup.cardX + popup.cardW / 2, popup.cardY + 40)
+        mouseMove(bar, popup.cardX + popup.cardW / 2, popup.cardY + 44)
+        tryCompare(popup, "grown", 1)
+        const right = popup.cardX > 800
+        verify(bar.alertRoom < before)
+        verify(right ? 800 + bar.alertRoom / 2 <= popup.cardX : 800 - bar.alertRoom / 2 >= popup.cardX + popup.cardW)
+    }
+
+    function test_a_popup_steps_down_for_a_notification() {
+        const bar = createTemporaryObject(barComp, tc, { place: "edges", islandRect: Qt.rect(750, 0, 100, 32), addons: on(A.parse(""), ["date"]) })
+        const popup = findChild(bar, "addonPopup")
+        let pod = null
+        tryVerify(() => (pod = findChild(bar, "addonPod-right0") || findChild(bar, "addonPod-left0")) && pod.height > 30)
+        bar.togglePopup(pod.chips[0])
+        // The pointer near its top.
+        mouseMove(bar, popup.cardX + popup.cardW / 2, popup.cardY + 10)
+        mouseMove(bar, popup.cardX + popup.cardW / 2, popup.cardY + 14)
+        tryCompare(popup, "grown", 1)
+        const y = popup.y
+        // One that ends before it changes nothing.
+        bar.alertRect = Qt.rect(popup.cardX > 800 ? popup.cardX - 300 : popup.cardX + popup.cardW + 20, 0, 280, 90)
+        compare(popup.dodge, 0)
+        bar.alertRect = Qt.rect(popup.cardX + 40, 0, 280, 90)
+        tryCompare(popup, "y", 98)
+        // The pointer isn't on it now, but it stays.
+        wait(600)
+        verify(bar.popupOpen)
+        bar.alertRect = Qt.rect(0, 0, 0, 0)
+        tryCompare(popup, "y", y)
+    }
+
     // --- Global menu ---
 
     QtObject {

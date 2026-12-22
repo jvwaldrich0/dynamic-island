@@ -57,6 +57,28 @@ TestCase {
         verify(!findChild(win.contentItem, "historyKind-apps").enabled)
     }
 
+    function test_notification_options() {
+        const { prefs, win } = make()
+        prefs.style.look = "notch"
+        const fit = findChild(win.contentItem, "notificationFit")
+        verify(fit.checked && findChild(win.contentItem, "notificationWidth").enabled)
+        mouseClick(fit)
+        compare(prefs.notification.fit, false)
+        verify(!findChild(win.contentItem, "notificationWidth").enabled)
+        const detach = findChild(win.contentItem, "notificationDetach")
+        mouseClick(detach)
+        compare(prefs.notification.detach, false)
+        let asked = 0
+        win.notificationRequested.connect(() => asked++)
+        mouseClick(findChild(win.contentItem, "notificationTry"))
+        compare(asked, 1)
+        // It floats already.
+        prefs.style.look = "pill"
+        verify(!detach.enabled)
+        prefs.reset()
+        verify(prefs.notification.fit && prefs.notification.detach)
+    }
+
     function test_urgent_app_switch() {
         const { prefs, win } = make()
         prefs.fullScreen.urgent = []

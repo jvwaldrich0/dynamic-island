@@ -5,6 +5,13 @@ import "../qml/logic.js" as L
 TestCase {
     name: "logic"
 
+    function test_button_rows() {
+        compare(L.buttonRows([], 6, 200), 0)
+        compare(L.buttonRows([100], 6, 50), 1)
+        compare(L.buttonRows([97, 97], 6, 200), 1)
+        compare(L.buttonRows([98, 97], 6, 200), 2)
+        compare(L.buttonRows([150, 150, 150], 6, 200), 3)
+    }
     function test_island_scale() {
         const uhd = "3072x1728"
         compare(L.islandScale(100, true, uhd, 3072, 1728), 1)

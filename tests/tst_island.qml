@@ -1863,6 +1863,99 @@ Item {
             compare(opened, "")
         }
 
+        readonly property string longText: "Shall we meet at the café by the station at six? I will bring the drawings, and there is still time to change the colours before we send them."
+
+        function test_a_notification_widens_to_fit() {
+            const { island } = make(null)
+            const words = { kind: "notification", title: "Rina", icon: "", desktopEntry: "" }
+            island.alertWidest = 700
+            // Off: one line, cut.
+            island.showAlert(Object.assign({ body: longText }, words), 5000)
+            tryCompare(island, "width", 400)
+            const body = findChild(island, "alertBody")
+            verify(body.truncated)
+            island.fitAlerts = true
+            tryCompare(island, "width", 700)
+            verify(!body.truncated)
+            compare(body.lineCount, 2)
+            verify(island.size.h > 64)
+            // A short one stays as it was.
+            island.showAlert(Object.assign({ body: "hi" }, words), 5000)
+            tryCompare(island, "width", 400)
+            tryCompare(island, "height", 64)
+        }
+
+        function test_a_notification_stops_before_the_addons() {
+            const { island } = make(null)
+            island.fitAlerts = true
+            island.alertRoom = 330
+            island.showAlert({ kind: "notification", title: "Rina", body: longText + " https://example.com/" + "a".repeat(90), icon: "", desktopEntry: "",
+                               serverId: 3, buttons: [{ key: "a", label: "Mark as read" }, { key: "b", label: "Reply later" }, { key: "c", label: "Mute this chat" }] }, 5000)
+            tryCompare(island, "width", 330)
+            const body = findChild(island, "alertBody")
+            verify(!body.truncated)
+            verify(body.lineCount > 4)
+            tryVerify(() => island.height === island.size.h)
+            // Everything is inside, the last button too, and below the words.
+            const at = findChild(island, "notificationButton2").mapToItem(island, 0, 0)
+            verify(at.y + 26 <= island.height - 10)
+            verify(at.x + findChild(island, "notificationButton2").width <= 330)
+            verify(findChild(island, "notificationButton0").mapToItem(island, 0, 0).y >= body.mapToItem(island, 0, body.height).y)
+        }
+
+        function test_the_time_counts_in_a_fitted_notification() {
+            const { island } = make(null)
+            island.fitAlerts = true
+            island.alwaysTime = true
+            island.alertRoom = 500
+            island.showAlert({ kind: "notification", title: "Rina", body: longText, icon: "", desktopEntry: "" }, 5000)
+            tryCompare(island, "width", 500)
+            verify(!findChild(island, "alertBody").truncated)
+        }
+
+        function test_a_notification_comes_off_the_notch() {
+            const { island } = make(null)
+            island.detachAlerts = true
+            const shape = findChild(island, "islandShape")
+            // Only a notification does.
+            island.showAlert({ kind: "volume", value: 40, muted: false }, 5000)
+            verify(!island.detached)
+            island.showAlert({ kind: "notification", title: "Rina", body: "hi", icon: "", desktopEntry: "" }, 1800)
+            verify(island.detached)
+            tryVerify(() => findChild(island, "islandNeck").visible)
+            tryCompare(island, "lift", 1)
+            verify(shape.topR > 0)
+            compare(shape.ear, 0)
+            verify(!findChild(island, "islandNeck").visible)
+            // And back into the edge.
+            tryCompare(island, "mode", "idle")
+            tryCompare(island, "drop", 0)
+            tryCompare(shape, "topR", 0)
+            tryCompare(shape, "ear", island.earSize)
+            compare(island.stretch, 0)
+        }
+
+        function test_opening_the_panel_puts_it_back_on_the_edge() {
+            const { island } = make(null)
+            island.detachAlerts = true
+            island.showAlert({ kind: "notification", title: "Rina", body: "hi", icon: "", desktopEntry: "" }, 5000)
+            tryVerify(() => island.lift > 0.2)
+            island.open = true
+            tryCompare(island, "drop", 0)
+            wait(500)
+            compare(island.drop, 0)
+        }
+
+        function test_a_floating_pill_stays_where_it_is() {
+            const { island } = make(null)
+            island.detachAlerts = true
+            island.pill = true
+            tryCompare(island, "drop", 6)
+            island.showAlert({ kind: "notification", title: "Rina", body: "hi", icon: "", desktopEntry: "" }, 5000)
+            verify(!island.detached)
+            compare(island.drop, 6)
+        }
+
         function test_notification_waits_while_hovered() {
             const { island } = make(null)
             island.showAlert({ kind: "notification", title: "t", body: "", icon: "", desktopEntry: "" }, 200)

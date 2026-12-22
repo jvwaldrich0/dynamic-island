@@ -34,6 +34,8 @@ QQC.ApplicationWindow {
     }
     // Play the notification sound, to hear it.
     signal chimeRequested()
+    // A made-up notification, to see how they look.
+    signal notificationRequested()
     property var claude: null
     signal tourRequested()
 
@@ -616,6 +618,42 @@ QQC.ApplicationWindow {
                             onMoved: win.prefs.chime.volume = Math.round(value)
                         }
                         QQC.Label { text: win.prefs.chime.volume + "%" }
+                    }
+
+                    Item { Kirigami.FormData.isSection: true }
+                    QQC.CheckBox {
+                        objectName: "notificationFit"
+                        Kirigami.FormData.label: "Notifications:"
+                        text: "Widen the island to fit the whole message"
+                        checked: win.prefs.notification.fit
+                        onToggled: win.prefs.notification.fit = checked
+                    }
+                    SliderRow {
+                        objectName: "notificationWidth"
+                        Kirigami.FormData.label: "Up to:"
+                        enabled: win.prefs.notification.fit
+                        from: 300; to: 880; suffix: " px"
+                        value: win.prefs.notification.width
+                        onMoved: v => win.prefs.notification.width = v
+                    }
+                    QQC.Label {
+                        Layout.maximumWidth: 380
+                        wrapMode: Text.WordWrap
+                        opacity: 0.7
+                        font: Kirigami.Theme.smallFont
+                        text: "It stops before your addons. A longer message gets more lines."
+                    }
+                    QQC.CheckBox {
+                        objectName: "notificationDetach"
+                        enabled: win.prefs.style.look === "notch"
+                        text: "Come off the notch as a floating island"
+                        checked: win.prefs.notification.detach
+                        onToggled: win.prefs.notification.detach = checked
+                    }
+                    QQC.Button {
+                        objectName: "notificationTry"
+                        text: "Show me one"
+                        onClicked: win.notificationRequested()
                     }
 
                     // What still comes in front of a full-screen game or film.

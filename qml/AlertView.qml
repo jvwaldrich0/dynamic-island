@@ -1,5 +1,6 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
+import "logic.js" as L
 
 // What the closed pill shows for a moment: a volume or brightness level, a notification, a device, the charger, a picked colour, or a finished job.
 Item {
@@ -10,19 +11,61 @@ Item {
     // Keeps the last alert on screen while the pill fades back.
     property var a: ({ kind: "" })
     onAlertChanged: if (alert) a = alert
+    // How big the icon is while it bounces in.
+    property real pop: 1
+    function bounce() { popping.restart() }
+    SequentialAnimation {
+        id: popping
+        PropertyAction { target: view; property: "pop"; value: 0.3 }
+        // Not before it can be seen.
+        PauseAnimation { duration: 130 }
+        NumberAnimation { target: view; property: "pop"; to: 1; duration: 560; easing.type: Easing.OutBack; easing.overshoot: 2.8 }
+    }
     // A notification's action button, by its key.
     signal buttonClicked(string key)
+    // Room for all of a notification's words: up to this wide, and then more lines. Off, it's one
+    // line each in the usual 400.
+    property bool fit: false
+    property real widest: 400
+    readonly property var showing: alert || a
+    readonly property bool fits: fit && showing.kind === "notification"
+    // Beside the words: the icon, "now" and the space around them.
+    readonly property real beside: 14 + 32 + 12 + 10 + Math.ceil(nowText.implicitWidth) + 14
+    readonly property var buttonWidths: {
+        const out = []
+        for (let i = 0; i < buttonRepeater.count; ++i)
+            if (buttonRepeater.itemAt(i))
+                out.push(buttonRepeater.itemAt(i).width)
+        return out
+    }
+    readonly property real wanted: Math.max(Math.ceil(Math.max(titleMetrics.advanceWidth, bodyMetrics.advanceWidth)) + 4 + beside,
+                                            72 + buttonWidths.reduce((sum, w) => sum + w + 6, 0))
+    readonly property real fitWidth: Math.min(widest, Math.max(400, wanted))
+    readonly property real fitHeight: {
+        const words = titleText.implicitHeight + (bodyText.text ? 2 + bodyText.implicitHeight : 0)
+        const rows = L.buttonRows(buttonWidths, 6, fitWidth - 72)
+        return Math.ceil(rows > 0 ? Math.max(100, 12 + words + 48) + (rows - 1) * 32 : Math.max(64, 12 + words + 14))
+    }
+    TextMetrics { id: titleMetrics; font: titleText.font; text: view.showing.title || "" }
+    TextMetrics { id: bodyMetrics; font: bodyText.font; text: view.showing.body || "" }
     readonly property bool hasButtons: a.kind === "notification" && !!a.buttons && a.buttons.length > 0
 
     anchors.fill: parent
-    opacity: shown ? 1 : 0
+    opacity: 0
     visible: opacity > 0
-    Behavior on opacity {
-        SequentialAnimation {
-            PauseAnimation { duration: view.shown ? 90 : 0 }
-            NumberAnimation { duration: view.shown ? 180 : 90 }
-        }
+    onShownChanged: {
+        coming.stop()
+        going.stop()
+        const next = shown ? coming : going
+        next.start()
     }
+    SequentialAnimation {
+        id: coming
+        PauseAnimation { duration: 90 }
+        NumberAnimation { target: view; property: "opacity"; to: 1; duration: 180 }
+    }
+    // Gone before the pill's own content is back in the same place.
+    NumberAnimation { id: going; target: view; property: "opacity"; to: 0; duration: 70 }
 
     Row {
         visible: view.a.kind === "volume" || view.a.kind === "brightness"
@@ -109,17 +152,19 @@ Item {
     }
 
     Item {
+        id: notification
         visible: view.a.kind === "notification"
-        anchors.fill: parent
-        anchors.margins: 14
-        anchors.topMargin: 12
-        // The buttons take the bottom row.
-        anchors.bottomMargin: view.hasButtons ? 48 : 14
+        // Laid out for the size the island is growing to, so the words don't move about on the way.
+        x: 14
+        y: 12
+        width: (view.fits ? view.fitWidth : view.width) - 28
+        height: (view.fits ? view.fitHeight : view.height) - 12 - (view.hasButtons ? buttons.height + 22 : 14)
         Kirigami.Icon {
             id: appIcon
             anchors.verticalCenter: parent.verticalCenter
             width: 32
             height: 32
+            scale: view.pop
             source: view.a.icon || "preferences-desktop-notification-symbolic"
             fallback: "preferences-desktop-notification-symbolic"
         }
@@ -131,8 +176,11 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
             Text {
+                id: titleText
                 objectName: "alertTitle"
                 width: parent.width
+                wrapMode: view.fits ? Text.Wrap : Text.NoWrap
+                maximumLineCount: view.fits ? 2 : 1
                 text: view.a.title || ""
                 color: palette.windowText
                 font.pixelSize: 13
@@ -140,8 +188,12 @@ Item {
                 elide: Text.ElideRight
             }
             Text {
+                id: bodyText
+                objectName: "alertBody"
                 visible: text !== ""
                 width: parent.width
+                wrapMode: view.fits ? Text.Wrap : Text.NoWrap
+                maximumLineCount: view.fits ? 10 : 1
                 text: view.a.body || ""
                 color: palette.placeholderText
                 font.pixelSize: 12
@@ -159,15 +211,17 @@ Item {
         }
     }
 
-    Row {
+    Flow {
+        id: buttons
         objectName: "notificationButtons"
         visible: view.hasButtons
-        anchors.left: parent.left
-        anchors.leftMargin: 58
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 12
+        x: 58
+        y: (view.fits ? view.fitHeight : view.height) - height - 12
+        width: view.fits ? view.fitWidth - 72 : view.width - 72
+        height: view.fits ? L.buttonRows(view.buttonWidths, 6, width) * 32 - 6 : 26
         spacing: 6
         Repeater {
+            id: buttonRepeater
             model: view.hasButtons ? view.a.buttons : []
             delegate: Rectangle {
                 required property var modelData

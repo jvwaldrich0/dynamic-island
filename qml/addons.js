@@ -218,10 +218,18 @@ function isOn(list, id) { return list.some(a => a.id === id && a.on) }
 
 // The room a side has for its blocks, from the island (its curves and the distance to it left out)
 // to the screen's edge, or the other way round.
-function room(o) {
+function margins(o) {
     const outer = (o.place === "edges" ? o.gap : 0) + o.ear
     const inner = (o.place === "edges" ? 4 : o.gap) + 2 * o.ear
-    return (o.side === "left" ? o.islandX : o.screen - o.islandX - o.islandWidth) - outer - inner
+    return outer + inner
+}
+function room(o) { return (o.side === "left" ? o.islandX : o.screen - o.islandX - o.islandWidth) - margins(o) }
+// What a side takes from the screen for the blocks that fit beside an island this wide in the middle:
+// up to there the island can grow without folding any of them.
+function taken(widths, spacing, o, islandWidth, fromRight) {
+    const available = (o.screen - islandWidth) / 2 - margins(o)
+    const used = available - fitting(widths, spacing, available, fromRight).spare
+    return used > 0 ? used + margins(o) : 0
 }
 // Where a side's row of blocks starts, for its current width.
 function rowX(o) {

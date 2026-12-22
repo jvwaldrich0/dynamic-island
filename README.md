@@ -43,6 +43,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 |---|---|
 | **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, Claude usage, date, and every tab of the panel. See [Addons](#addons). |
 | **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
+| **Whole notifications** | The island widens to fit the message, stops before your addons and adds lines when there's no more room. It can also come off the notch as a floating island. |
 | **Notification sounds** | Three short chimes made for it, or your own file. See [Sounds](#sounds). |
 | **X11** | Runs on Plasma 6 on X11 as well as Wayland. See [On X11](#on-x11). |
 | **Catholic prayer** | A rosary tab and the Liturgy of the Hours, each with its own switch. |
@@ -157,7 +158,7 @@ Deleting a note, clipboard item or task shows Undo for a few seconds.
 Short alerts pop up in the pill for:
 
 - Volume, brightness, and Caps Lock or Num Lock. These replace Plasma's on-screen box.
-- Notifications. These replace Plasma's popups. Click one to open its app, or use the app's own buttons (Mark as read, Accept, ...) right on the alert. Typed replies still go through Plasma's popup, because only Plasma can deliver them to the app. They make a short [sound](#sounds).
+- Notifications. These replace Plasma's popups. Click one to open its app, or use the app's own buttons (Mark as read, Accept, ...) right on the alert. Typed replies still go through Plasma's popup, because only Plasma can deliver them to the app. They make a short [sound](#sounds). The island widens until the whole message fits, up to a width you choose and never over your addons; a longer one gets more lines. In the notch look it also comes off the top edge as a floating island, and melts back into it after. Both can be turned off under Settings → Alerts.
 - Downloads and copies finishing or failing. Click a finished one to open its folder.
 - An app starting to use the microphone or camera, a Bluetooth device connecting, and the charger being plugged in or out.
 - The internet going down while Wi-Fi is on, and coming back. Once a minute the island loads Arch's small NetworkManager test page (ping.archlinux.org) to tell.

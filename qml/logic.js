@@ -1001,6 +1001,20 @@ function alertSize(kind, barHeight, radius, a) {
     return { w: 300, h: barHeight, r: radius }
 }
 
+// How many rows buttons of these widths take in this much room.
+function buttonRows(widths, spacing, room) {
+    let rows = widths.length ? 1 : 0
+    let x = 0
+    for (const w of widths) {
+        if (x > 0 && x + w > room) {
+            rows++
+            x = 0
+        }
+        x += w + spacing
+    }
+    return rows
+}
+
 // Whether an alert may come in front of a full-screen app.
 // f: { levels, jobs, privacy, devices, power, prayer, allNotifications, urgent: [keys] }
 // How much everything is enlarged: percent is the size chosen on a screen of `chosenOn` ("3072x1728",

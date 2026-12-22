@@ -21,9 +21,9 @@ Window {
     }
     onScreenSizeChanged: noteScreen()
     width: addonsOn ? Math.max(Math.ceil(900 * zoom), Screen.width) : Math.ceil(900 * zoom)
-    // An app's menu can be long.
+    // An app's menu can be long, and a popup steps down for a notification.
     readonly property bool menuOn: A.isOn(addonList, "menu")
-    height: Math.ceil(Math.max(460, menuOn ? Math.min(760, Screen.height / zoom * 0.85) : 0) * zoom)
+    height: Math.ceil(Math.max(addonsOn ? Math.min(640, Screen.height / zoom * 0.85) : 0, 460, menuOn ? Math.min(760, Screen.height / zoom * 0.85) : 0) * zoom)
     visible: false
     color: "transparent"
     flags: Qt.FramelessWindowHint
@@ -89,6 +89,12 @@ Window {
         islandScale: root.zoom
         screenSize: root.screenSize
         onChimeRequested: root.chime()
+        onNotificationRequested: {
+            island.open = false
+            root.alert({ kind: "notification", title: "Ana Reis", icon: "mail-message",
+                         body: "Shall we meet at the café by the station at six? I'll bring the drawings, and there's still time to change the colours before we send them." }, 6000)
+            root.chime()
+        }
         onTourRequested: {
             settingsWindow.close()
             island.startTour()
@@ -651,6 +657,8 @@ Window {
             joined: prefs.addons.joined
             gap: prefs.addons.gap
             islandRect: root.islandRect
+            closedWidth: island.closedWidth
+            alertRect: island.notifying ? Qt.rect((width - island.size.w) / 2, 0, island.size.w, island.size.h + (island.detached ? 12 : island.drop)) : Qt.rect(0, 0, 0, 0)
             pill: prefs.addons.look === "same" ? prefs.style.look === "pill" : prefs.addons.look === "pill"
             barHeight: prefs.shape.height
             cornerRadius: prefs.shape.radius
@@ -693,8 +701,12 @@ Window {
                 id: island
                 anchors.horizontalCenter: parent.horizontalCenter
                 // The pill floats a little below the screen edge.
-                y: 6 * island.pillAmount
+                y: island.drop
                 pill: prefs.style.look === "pill"
+                fitAlerts: prefs.notification.fit
+                alertWidest: prefs.notification.width
+                alertRoom: addonBar.alertRoom
+                detachAlerts: prefs.notification.detach
                 palette.accent: prefs.style.accent
                 player: source.player
                 playerChoices: source.choices

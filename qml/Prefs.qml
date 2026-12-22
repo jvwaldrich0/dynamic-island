@@ -21,7 +21,8 @@ QtObject {
         history: { save: true, days: 7, system: true, apps: true, others: true, off: [] },
         fullScreen: { levels: true, jobs: true, privacy: true, devices: true, power: true, allNotifications: false, urgent: [], prayer: true },
         addons: { place: "island", look: "same", joined: false, gap: 10, list: "" },
-        chime: { sound: "glass", file: "", volume: 60 }
+        chime: { sound: "glass", file: "", volume: 60 },
+        notification: { fit: true, width: 640, detach: true }
     })
 
     // look: "notch" (joined to the top edge) or "pill" (floating below it).
@@ -181,6 +182,16 @@ QtObject {
         property string sound: prefs.defaults.chime.sound
         property string file: prefs.defaults.chime.file
         property int volume: prefs.defaults.chime.volume
+    }
+
+    // Notifications on the pill. fit makes room for all their words, up to width and then in more
+    // lines; detach takes them off the top edge as a pill of their own, in the notch look.
+    property Settings notification: Settings {
+        location: prefs.location
+        category: "notification"
+        property bool fit: prefs.defaults.notification.fit
+        property int width: prefs.defaults.notification.width
+        property bool detach: prefs.defaults.notification.detach
     }
 
     // Notification history. off holds the keys of apps switched off. known is JSON text of the apps

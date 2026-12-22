@@ -121,8 +121,54 @@ FocusScope {
     property int earSize: 8
     // Floating capsule instead of a notch joined to the top edge.
     property bool pill: false
-    // Follows the notch/pill morph, so the gap from the screen edge opens with it.
-    readonly property real pillAmount: notch.p
+    // A notification comes off the top edge as a pill of its own, and goes back into it after.
+    property bool detachAlerts: false
+    readonly property bool notifying: mode === "alert" && alert.kind === "notification"
+    readonly property bool detached: detachAlerts && !pill && notifying
+    // How far below the top edge the island is; follows the notch/pill morph.
+    readonly property real drop: 6 * notch.look + 12 * lift
+    // 0 on the edge, 1 hanging free. stretch is the pull just before it lets go.
+    property real lift: 0
+    property real stretch: 0
+    onDetachedChanged: {
+        letGo.stop()
+        rejoin.stop()
+        if (detached)
+            alertView.bounce()
+        const next = detached ? letGo : rejoin
+        next.start()
+    }
+    SequentialAnimation {
+        id: letGo
+        // It grows as a notch first.
+        PauseAnimation { duration: 160 }
+        ParallelAnimation {
+            NumberAnimation { target: notch; property: "off"; to: 1; duration: 420; easing.type: Easing.InOutCubic }
+            SequentialAnimation {
+                // Its curves at the top are gone by now.
+                PauseAnimation { duration: 200 }
+                ParallelAnimation {
+                    NumberAnimation { target: island; property: "lift"; to: 0.5; duration: 300; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: island; property: "stretch"; to: 1; duration: 300; easing.type: Easing.InOutQuad }
+                }
+                ParallelAnimation {
+                    NumberAnimation { target: island; property: "lift"; to: 1; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 3.2 }
+                    NumberAnimation { target: island; property: "stretch"; to: 0; duration: 520; easing.type: Easing.OutElastic; easing.period: 0.5 }
+                }
+            }
+        }
+    }
+    ParallelAnimation {
+        id: rejoin
+        NumberAnimation { target: island; property: "lift"; to: 0; duration: 230; easing.type: Easing.InCubic }
+        NumberAnimation { target: island; property: "stretch"; to: 0; duration: 120 }
+        NumberAnimation { target: notch; property: "off"; to: 0; duration: 480; easing.type: Easing.InOutCubic }
+    }
+    transform: Scale {
+        origin.x: island.width / 2
+        xScale: 1 - 0.02 * island.stretch
+        yScale: 1 + 0.07 * island.stretch
+    }
     property bool openOnHover: false
     property var quickHidden: []
     // Running jobs as JobsModel.summary gives them: { shown, count, percent }.
@@ -191,6 +237,14 @@ FocusScope {
     }
     // A pill never wider than the window it's drawn in, the curves at its top included.
     function fitted(w) { return Math.min(w, (parent && parent.width > 0 ? parent.width : 900) - 20) }
+    // A notification as wide as its words need, up to alertWidest and what the addons leave
+    // (alertRoom); past that it gets more lines. Narrower than 280 there's no reading it.
+    property bool fitAlerts: false
+    property int alertWidest: 640
+    property real alertRoom: 900
+    readonly property real alertLimit: Math.max(280, Math.floor(Math.min(fitted(alertWidest), alertRoom))) - timeInset
+    // How wide the island is while nothing else is going on.
+    readonly property real closedWidth: activities.length > 0 ? sizes.compact.w : sizes.idle.w
     function withTime(s) { return { w: fitted(s.w + timeInset), h: s.h, r: s.r } }
     signal settingsRequested()
     // Bring the app forward (its window showing the site, for a browser), starting it if it isn't open.
@@ -351,7 +405,8 @@ FocusScope {
     property bool coveredByFullScreen: false
     property real sliverWidth: 120
     readonly property bool tucked: (coveredByFullScreen || hiddenByUser) && (mode === "idle" || mode === "compact" || mode === "peek")
-    readonly property var size: mode === "alert" ? withTime(L.alertSize(alert.kind, barHeight, cornerRadius, alert))
+    readonly property var size: mode === "alert" && alertView.fits ? { w: alertView.fitWidth + timeInset, h: alertView.fitHeight, r: alertView.fitHeight > 64 ? 24 : 22 }
+                              : mode === "alert" ? withTime(L.alertSize(alert.kind, barHeight, cornerRadius, alert))
                               : tucked ? { w: sliverWidth, h: 0, r: 6 }
                               : sizes[mode]
     // In front of the full-screen app while it has something to show, until it has folded away.
@@ -459,14 +514,42 @@ FocusScope {
         onTriggered: island.player.updatePosition()
     }
 
+    // What still holds a notification to the top edge as it lets go: it narrows from both ends to a
+    // thread in the middle, and parts.
+    Shape {
+        id: neck
+        objectName: "islandNeck"
+        readonly property real gap: 12 * island.lift
+        readonly property real held: Math.max(0, 1 - gap / 9)
+        readonly property real waist: Math.max(0, (width / 2 - notch.topR) * held * held)
+        readonly property real foot: Math.min(width / 2 - notch.topR, waist + 2.2 * gap * held)
+        visible: gap > 0.05 && held > 0
+        y: -gap
+        width: parent.width
+        height: gap
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: notch.fill
+            strokeWidth: -1
+            startX: neck.width / 2 - neck.foot; startY: 0
+            PathLine { x: neck.width / 2 + neck.foot; y: 0 }
+            PathQuad { x: neck.width / 2 + neck.foot; y: neck.gap; controlX: neck.width / 2 + 2 * neck.waist - neck.foot; controlY: neck.gap / 2 }
+            PathLine { x: neck.width / 2 - neck.foot; y: neck.gap }
+            PathQuad { x: neck.width / 2 - neck.foot; y: 0; controlX: neck.width / 2 - 2 * neck.waist + neck.foot; controlY: neck.gap / 2 }
+        }
+    }
+
     // Notch: flush with the screen top, with small curves into the panel. Pill: four rounded corners.
     // Switching shrinks the curves away first, then rounds the top corners.
     NotchShape {
         id: notch
         objectName: "islandShape"
         // 0 is notch, 1 is pill.
-        property real p: island.pill ? 1 : 0
-        Behavior on p { NumberAnimation { duration: 450; easing.type: Easing.InOutCubic } }
+        readonly property real p: Math.max(look, off)
+        // As chosen in Settings, and for a notification that came off the edge.
+        property real look: island.pill ? 1 : 0
+        property real off: 0
+        Behavior on look { NumberAnimation { duration: 450; easing.type: Easing.InOutCubic } }
         property real notchR: island.size.r
         property real pillR: Math.min(island.size.h / 2, Math.max(island.size.r, island.barHeight / 2))
         Behavior on notchR { NumberAnimation { duration: 350 } }
@@ -1363,7 +1446,12 @@ FocusScope {
     PillMenu { island: island }
 
     AlertView {
+        id: alertView
         anchors.leftMargin: island.timeInset
+        fit: island.fitAlerts
+        widest: island.alertLimit
+        // Still growing: the words wait for it at their full size.
+        clip: fits
         alert: island.alert
         shown: island.mode === "alert"
         onButtonClicked: key => {
