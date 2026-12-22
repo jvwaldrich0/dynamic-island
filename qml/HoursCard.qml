@@ -80,7 +80,6 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 text: modelData.name
                 color: isNext ? palette.accent : rowArea.containsMouse ? palette.windowText : palette.placeholderText
-                Behavior on color { ColorAnimation { duration: 150 } }
                 font.pixelSize: 13
                 font.weight: isNext ? Font.DemiBold : Font.Normal
             }

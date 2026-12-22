@@ -33,9 +33,7 @@ Item {
 
     visible: !empty && height > 0.5
     width: expanded ? Math.max(restingWidth, Math.min(detailWidth + 32, restingWidth + spare)) : restingWidth
-    // It swells a little while pointed at.
-    readonly property int swell: 4
-    height: folded || empty ? 0 : bar.barHeight + (expanded ? detail.implicitHeight + 20 : hover.hovered ? swell : 0)
+    height: folded || empty ? 0 : bar.barHeight + (expanded ? detail.implicitHeight + 20 : 0)
     // Opens out with the island's spring; the rest, like a longer number, settles quietly.
     component Move: NumberAnimation {
         duration: pod.expanded ? 420 : 260
@@ -95,8 +93,6 @@ Item {
             id: row
             objectName: "addonRow"
             x: pod.alignRight ? parent.width - width - pod.padding : pod.padding
-            // In the middle of the swollen block.
-            y: Math.max(0, Math.min(pod.swell, pod.height - pod.bar.barHeight)) / 2
             height: pod.bar.barHeight
             spacing: 18
             // Gone before the block has folded: Qt's software renderer can leave the last bit drawn.

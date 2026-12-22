@@ -37,8 +37,6 @@ Row {
                 anchors.centerIn: parent
                 width: tray.iconSize
                 height: tray.iconSize
-                scale: hop.value
-                Hop { id: hop; pointed: area.containsMouse; pressed: area.pressed; high: 1.14; low: 0.9 }
                 source: cell.modelData.iconName || cell.modelData.icon || "application-x-executable"
                 fallback: "application-x-executable"
                 // One-colour icons take the island's text colour; the others keep their own.

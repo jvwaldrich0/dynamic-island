@@ -67,9 +67,8 @@ Column {
                         height: 28
                         radius: 14
                         color: area.containsMouse ? palette.mid : palette.button
-                        Behavior on color { ColorAnimation { duration: 150 } }
-                        scale: hop.value
-                        Hop { id: hop; pointed: area.containsMouse; pressed: area.pressed; high: 1.04; low: 0.95 }
+                        scale: area.pressed ? 0.95 : 1
+                        Behavior on scale { NumberAnimation { duration: 120 } }
                         Text {
                             id: words
                             anchors.centerIn: parent

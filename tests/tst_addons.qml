@@ -589,47 +589,73 @@ TestCase {
         const popup = findChild(bar, "addonPopup")
         compare(popup.cardTop, (d.pill ? 6 : 0) + d.height + 8)
     }
-    Component { id: hopComp; Hop {} }
-    function test_blocks_answer_the_pointer() {
-        compare(A.lift(100), 1.08)
-        // At most 4 px at either end, however long.
-        compare(A.lift(400) * 400, 408)
-        compare(A.lift(0), 1)
+    function test_popups_open_under_the_pointer() {
+        const bar = make(["date", "battery"], { openOnHover: true, joined: true, height: 700 })
+        const popup = findChild(bar, "addonPopup")
+        const date = findChild(bar, "addon-date")
+        const battery = findChild(bar, "addon-battery")
+        const over = chip => { mouseMove(chip, chip.width / 2 - 2, 16); mouseMove(chip, chip.width / 2, 16) }
+        const away = () => mouseMove(bar, 5, 650)
+        away()
+        // Passing by isn't resting.
+        over(date)
+        away()
+        wait(bar.hoverMs + 100)
+        verify(!bar.popupOpen)
+        over(date)
+        tryCompare(bar, "popupAddon", "date")
+        // A click out of habit keeps it, and the next one closes it for good.
+        mouseClick(date)
+        compare(bar.popupAddon, "date")
+        wait(Qt.styleHints.mouseDoubleClickInterval + 50)
+        mouseClick(date)
+        verify(!bar.popupOpen)
+        wait(bar.hoverMs + 100)
+        verify(!bar.popupOpen)
+        // On to the next one, and closed once the pointer is gone.
+        over(battery)
+        tryCompare(bar, "popupAddon", "battery")
+        over(date)
+        tryCompare(bar, "popupAddon", "date")
+        tryCompare(popup, "grown", 1)
+        // Going into it keeps it.
+        mouseMove(popup, popup.width / 2, 60)
+        verify(!bar.peeking)
+        wait(600)
+        verify(bar.popupOpen)
+        away()
+        tryVerify(() => !bar.popupOpen)
 
-        const bar = make(["date", "battery"], { joined: true })
-        const chips = ["date", "battery"].map(id => findChild(bar, "addon-" + id))
-        const glow = chip => findChild(chip, "addonGlow")
-        const block = chips[0].block
-        mouseMove(bar, 5, 400)
-        tryCompare(block, "height", 32)
-        const at = chips.map(c => c.mapToItem(bar, 0, 0).x)
-        mouseMove(chips[0], chips[0].width / 2, 16)
-        tryCompare(glow(chips[0]), "opacity", 0.1)
-        tryCompare(block, "height", 32 + block.swell)
-        // Its content hops, and lands at its own size.
-        const hop = createTemporaryObject(hopComp, tc)
-        hop.pointed = true
-        tryVerify(() => hop.value > 1.1)
-        tryCompare(hop, "value", 1)
-        hop.pressed = true
-        tryCompare(hop, "value", 0.88)
-        hop.pressed = false
-        tryCompare(hop, "value", 1)
-        // One at a time, also halfway between two, and none is pushed aside.
-        compare(glow(chips[1]).opacity, 0)
-        const first = at[0] < at[1] ? chips[0] : chips[1]
-        for (const x of [first.width + 7, first.width + 11]) {
-            mouseMove(first, x, 16)
-            compare(chips.filter(c => c.pointed).length, 1)
-        }
-        compare(chips.map(c => c.mapToItem(bar, 0, 0).x), at)
-        // It stays lit while its popup is open.
-        bar.togglePopup(chips[1])
-        mouseMove(bar, 5, 400)
-        tryCompare(glow(chips[1]), "opacity", 0.16)
+        bar.openOnHover = false
+        over(date)
+        wait(bar.hoverMs + 100)
+        verify(!bar.popupOpen)
+    }
+    function test_a_popup_from_hovering_leaves_the_keyboard() {
+        const bar = make(["date"], { openOnHover: true, height: 700 })
+        const popup = findChild(bar, "addonPopup")
+        const chip = findChild(bar, "addon-date")
+        bar.peek(() => bar.togglePopup(chip))
+        verify(bar.popupOpen && bar.peeking)
+        bar.togglePopup(chip)
+        verify(bar.popupOpen && !bar.peeking)
         bar.closePopup()
-        tryCompare(glow(chips[1]), "visible", false)
-        tryCompare(block, "height", 32)
+        // Opened by a click, it isn't a peek.
+        bar.togglePopup(chip)
+        verify(!bar.peeking)
+    }
+    function test_a_menu_opens_under_the_pointer() {
+        const list = on(A.parse(""), ["menu"])
+        const bar = make([], { addons: list, app: fakeApp, height: 700, openOnHover: true })
+        let title
+        tryVerify(() => (title = findChild(bar, "menuTitle-app")) !== null)
+        mouseMove(bar, 5, 650)
+        mouseMove(title, 4, 10)
+        mouseMove(title, 6, 10)
+        tryCompare(bar, "popupPart", "app")
+        mouseClick(title)
+        compare(bar.popupPart, "app")
+        verify(bar.popupOpen)
     }
     function test_taller_popups() {
         compare(A.popupHeight(A.popup("notes"), 1, 900), 334)
@@ -872,6 +898,11 @@ TestCase {
             compare(bar.popupAddon, id)
             verify(!findChild(popup, "tabs").visible)
             verify(popup.y + popup.height <= bar.height, id)
+            compare(bar.wantsKeyboard, id === "notes")
+            // Opened by pointing at it, it leaves the keys alone until it's used.
+            bar.peeking = true
+            verify(!bar.wantsKeyboard)
+            bar.peeking = false
             compare(bar.wantsKeyboard, id === "notes")
             bar.closePopup()
             tryCompare(popup, "visible", false)

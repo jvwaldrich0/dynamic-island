@@ -80,8 +80,8 @@ Item {
                     x: 8
                     height: parent.height
                     spacing: 6
-                    scale: hop.value
-                    Hop { id: hop; pointed: area.containsMouse; pressed: area.pressed; high: 1.05; low: 0.94 }
+                    scale: area.pressed ? 0.94 : 1
+                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
                     Kirigami.Icon {
                         visible: title.modelData.id === "app" && titles.owner.options.icon
                         anchors.verticalCenter: parent.verticalCenter
@@ -107,8 +107,20 @@ Item {
                         titles.lit = title
                         if (titles.openKey !== "" && titles.openKey !== title.modelData.id)
                             titles.bar.openMenu(titles.owner, title, title.modelData.id, titles.all)
+                        else if (titles.openKey === "" && titles.bar.openOnHover)
+                            resting.restart()
                     }
-                    onExited: if (titles.lit === title) titles.lit = null
+                    onExited: {
+                        resting.stop()
+                        if (titles.lit === title)
+                            titles.lit = null
+                    }
+                    Timer {
+                        id: resting
+                        interval: titles.bar.hoverMs
+                        onTriggered: if (titles.openKey !== title.modelData.id) titles.bar.peek(() => titles.bar.openMenu(titles.owner, title, title.modelData.id, titles.all))
+                    }
+                    onPressed: resting.stop()
                     onClicked: titles.bar.openMenu(titles.owner, title, title.modelData.id, titles.all)
                 }
             }

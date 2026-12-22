@@ -143,6 +143,15 @@ ColumnLayout {
             }
             QQC.Label { text: page.prefs.addonHeight + " px" }
         }
+        QQC.Label { text: "Open the popups:" }
+        QQC.ComboBox {
+            objectName: "addonsOpen"
+            Layout.preferredWidth: 260
+            textRole: "label"
+            model: [{ label: "When the pointer rests on an addon" }, { label: "On click" }]
+            currentIndex: page.prefs.addons.openOnHover ? 0 : 1
+            onActivated: index => page.prefs.addons.openOnHover = index === 0
+        }
         QQC.Label { text: "Popup height:" }
         RowLayout {
             QQC.Slider {

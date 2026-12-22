@@ -22,7 +22,6 @@ Item {
         height: 32
         radius: 16
         color: lit ? palette.accent : pillArea.containsMouse ? palette.button : palette.alternateBase
-        Behavior on color { ColorAnimation { duration: 150 } }
         opacity: enabled ? 1 : 0.4
         Text {
             id: pillText
@@ -59,7 +58,6 @@ Item {
                 Text {
                     text: tab.sets[choice.key].name
                     color: choice.chosen ? palette.accent : choiceArea.containsMouse ? palette.windowText : palette.placeholderText
-                    Behavior on color { ColorAnimation { duration: 150 } }
                     font.pixelSize: 13
                     font.weight: choice.chosen ? Font.DemiBold : Font.Normal
                 }

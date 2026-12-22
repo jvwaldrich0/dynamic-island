@@ -106,6 +106,16 @@ Item {
 
     // The popup under a block: a second click on its addon or moving away closes it.
     property var popupChip: null
+    // Popups open once the pointer has rested on an addon, too.
+    property bool openOnHover: false
+    readonly property int hoverMs: 200
+    // The popup opened that way and hasn't been used yet: a click on its addon keeps it instead of
+    // closing it, and it leaves the keyboard to whoever is typing.
+    property bool peeking: false
+    function peek(open) {
+        open()
+        peeking = popupOpen
+    }
     readonly property bool popupOpen: popupChip !== null
     readonly property string popupAddon: popupOpen ? popupChip.addon.id : ""
     // Which of the Global menu's titles is open.
@@ -116,13 +126,18 @@ Item {
         if (popupChip && popupChip.block && popupChip.addon.id !== "menu")
             popup.from = popupChip.block.place(bar)
         popupChip = null
+        peeking = false
     }
     function togglePopup(chip) {
         if (popupChip === chip) {
-            closePopup()
+            if (peeking)
+                peeking = false
+            else
+                closePopup()
             return
         }
         // Set once, or it would follow the block as the island changes size.
+        peeking = false
         popup.centre = chip.mapToItem(bar, chip.width / 2, 0).x
         popup.from = chip.block.place(bar)
         popupPart = ""
@@ -134,9 +149,13 @@ Item {
     // One of the Global menu's titles, or closes it if it's the one open.
     function openMenu(chip, title, part, titles) {
         if (popupChip === chip && popupPart === part) {
-            closePopup()
+            if (peeking)
+                peeking = false
+            else
+                closePopup()
             return
         }
+        peeking = false
         const at = title.mapToItem(bar, 0, 0)
         const block = chip.block.place(bar)
         popup.leftEdge = at.x

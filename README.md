@@ -96,7 +96,8 @@ Then open **Dynamic Island** from the app menu. To start it at login, turn on Se
 | Middle-click the pill | Plays or pauses |
 | Swipe on the touchpad | Switches between music and the timer |
 | Right-click the pill | Quick menu: pause notifications for an hour, start a 5, 10 or 25 minute timer, hide the island for an hour, open Settings |
-| Click an addon | Opens its popup; click again or move away to close it |
+| Point at an addon | Opens its popup after a moment; move away to close it. In Settings → Addons you can have it open only on a click |
+| Click an addon | Opens its popup at once; click again or move away to close it |
 | Press <kbd>Meta</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> | Opens clipboard history with the search box ready |
 
 When you open the panel with <kbd>Meta</kbd>+<kbd>N</kbd>, the keyboard works too: <kbd>1</kbd> to <kbd>9</kbd> or <kbd>Tab</kbd> switch tabs, <kbd>Space</kbd> plays or pauses, and <kbd>←</kbd> and <kbd>→</kbd> seek 5 seconds.
@@ -143,7 +144,6 @@ Deleting a note, clipboard item or task shows Undo for a few seconds.
 - **Headphones:** when headphones or Bluetooth audio disconnect, music pauses instead of carrying on out of the speakers. Turn it off in Settings → Behaviour.
 - **Timer:** the countdown. When music plays too, the pill takes turns between them.
 - **Downloads and copies:** while a download, copy or extraction runs, the pill shows the file name (or "3 jobs"), the total percent and a thin line filling along the bottom. Point at it to see each job and its time left. On the music and timer turns, a small blue chip shows jobs are still running.
-- **Under the pointer:** the idle island swells and gets a shade lighter, and so does the addon block you point at, with a small hop of its content; icons and buttons hop too. An addon stays lit while its popup is open.
 - **When nothing is going on:** either a glance or an animation. A glance shows the next thing worth knowing: an event starting soon, low battery on the laptop or a Bluetooth device, your next To-Do task (with a circle to tick it off), the time, the weather, or how many system updates are waiting. The updates count is off by default; click it to see the packages and update them in a terminal. The animations are aurora, wave, fireflies, a pixel cat, or your own GIF or WebP.
 - **Battery:** point at the battery ring to see the charge, whether it's charging, and the time until full or empty.
 - **Missed notifications:** an amber bell counts the ones you haven't looked at yet. Click it to open them.

@@ -26,8 +26,8 @@ Rectangle {
         id: content
         anchors.centerIn: parent
         spacing: 8
-        scale: hop.value
-        Hop { id: hop; pointed: area.containsMouse; pressed: area.pressed; high: 1.05; low: 0.88 }
+        scale: area.pressed ? 0.88 : 1
+        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
         Kirigami.Icon {
             visible: pill.iconName !== ""
             anchors.verticalCenter: parent.verticalCenter

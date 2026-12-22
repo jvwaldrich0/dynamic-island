@@ -441,10 +441,6 @@ function pairingText(prompt) {
     return ""
 }
 
-// How high an addon hops when pointed at: a little, and no more than 4 px at either end, so a long
-// one stays on its block.
-function lift(width) { return width > 0 ? 1 + Math.min(0.08, 8 / width) : 1 }
-
 // Black or white, whichever reads better on a colour.
 function textOn(color) { return L.wantsDarkText(color) ? "#000000" : "#ffffff" }
 
