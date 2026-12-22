@@ -1,3 +1,4 @@
+#include "kdeconnect.h"
 #include "virtualdesktops.h"
 
 #include <QDBusAbstractAdaptor>
@@ -51,6 +52,79 @@ Q_SIGNALS:
 
 private:
     QString m_current = QStringLiteral("a");
+};
+
+class FakeDaemon : public QDBusAbstractAdaptor
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.daemon")
+public:
+    explicit FakeDaemon(QObject *parent) : QDBusAbstractAdaptor(parent) {}
+    QStringList ids;
+public Q_SLOTS:
+    QStringList devices(bool onlyReachable, bool onlyPaired) { return !onlyReachable && onlyPaired ? ids : QStringList(); }
+Q_SIGNALS:
+    void deviceListChanged();
+};
+class FakeDevice : public QDBusAbstractAdaptor
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device")
+    Q_PROPERTY(QString name MEMBER name)
+    Q_PROPERTY(QString type MEMBER type)
+    Q_PROPERTY(bool isReachable MEMBER reachable)
+public:
+    explicit FakeDevice(QObject *parent) : QDBusAbstractAdaptor(parent) {}
+    QString name, type = QStringLiteral("phone");
+    bool reachable = true;
+    QStringList plugins;
+public Q_SLOTS:
+    QStringList loadedPlugins() { return plugins; }
+Q_SIGNALS:
+    void reachableChanged(bool reachable);
+};
+class FakeBattery : public QDBusAbstractAdaptor
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.battery")
+    Q_PROPERTY(int charge MEMBER charge)
+    Q_PROPERTY(bool isCharging MEMBER charging)
+public:
+    explicit FakeBattery(QObject *parent) : QDBusAbstractAdaptor(parent) {}
+    int charge = 80;
+    bool charging = false;
+Q_SIGNALS:
+    void refreshed(bool isCharging, int charge);
+};
+class FakeRing : public QDBusAbstractAdaptor
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.findmyphone")
+public:
+    explicit FakeRing(QObject *parent) : QDBusAbstractAdaptor(parent) {}
+    int rings = 0;
+public Q_SLOTS:
+    void ring() { ++rings; }
+};
+class FakeClipboard : public QDBusAbstractAdaptor
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.clipboard")
+public:
+    explicit FakeClipboard(QObject *parent) : QDBusAbstractAdaptor(parent) {}
+    int sent = 0;
+public Q_SLOTS:
+    void sendClipboard() { ++sent; }
+};
+class FakeShare : public QDBusAbstractAdaptor
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.kdeconnect.device.share")
+public:
+    explicit FakeShare(QObject *parent) : QDBusAbstractAdaptor(parent) {}
+    QStringList urls;
+public Q_SLOTS:
+    void shareUrls(const QStringList &list) { urls = list; }
 };
 
 class TestServices : public QObject
@@ -113,6 +187,72 @@ private Q_SLOTS:
         Q_EMIT kwin->desktopRemoved(QStringLiteral("a"));
         QTest::qWait(50);
         QVERIFY(watched.desktops().isEmpty());
+    }
+
+    void phones()
+    {
+        KdeConnect connect;
+        connect.setEnabled(true);
+        // Nobody on the bus has that name, nor can it be started.
+        QTRY_VERIFY(!connect.available());
+
+        auto bus = QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("kdeconnect"));
+        QObject root, phone, battery, ring, clipboard, share, tablet;
+        auto *daemon = new FakeDaemon(&root);
+        daemon->ids = {QStringLiteral("p1"), QStringLiteral("t1")};
+        auto *device = new FakeDevice(&phone);
+        device->name = QStringLiteral("Phone");
+        device->plugins = {QStringLiteral("kdeconnect_battery"), QStringLiteral("kdeconnect_findmyphone"), QStringLiteral("kdeconnect_share")};
+        auto *charge = new FakeBattery(&battery);
+        auto *bell = new FakeRing(&ring);
+        auto *clip = new FakeClipboard(&clipboard);
+        auto *shared = new FakeShare(&share);
+        auto *away = new FakeDevice(&tablet);
+        away->name = QStringLiteral("Tablet");
+        away->reachable = false;
+        away->plugins = device->plugins;
+        const QString path = QStringLiteral("/modules/kdeconnect");
+        QVERIFY(bus.registerObject(path, &root));
+        QVERIFY(bus.registerObject(path + QStringLiteral("/devices/p1"), &phone));
+        QVERIFY(bus.registerObject(path + QStringLiteral("/devices/p1/battery"), &battery));
+        QVERIFY(bus.registerObject(path + QStringLiteral("/devices/p1/findmyphone"), &ring));
+        QVERIFY(bus.registerObject(path + QStringLiteral("/devices/p1/clipboard"), &clipboard));
+        QVERIFY(bus.registerObject(path + QStringLiteral("/devices/p1/share"), &share));
+        QVERIFY(bus.registerObject(path + QStringLiteral("/devices/t1"), &tablet));
+        QVERIFY(bus.registerService(QStringLiteral("org.kde.kdeconnect")));
+
+        const auto value = [&](int i, const char *key) { return connect.devices().value(i).toMap().value(QString::fromLatin1(key)); };
+        QTRY_COMPARE(connect.devices().size(), 2);
+        QVERIFY(connect.available());
+        QCOMPARE(value(0, "name").toString(), QStringLiteral("Phone"));
+        QCOMPARE(value(0, "battery").toInt(), 80);
+        // Only what the device has on.
+        QCOMPARE(value(0, "actions").toStringList(), QStringList({QStringLiteral("ring"), QStringLiteral("file")}));
+        QCOMPARE(value(1, "reachable").toBool(), false);
+        QCOMPARE(value(1, "battery").toInt(), -1);
+        QCOMPARE(value(1, "actions").toStringList(), QStringList());
+
+        charge->charge = 81;
+        charge->charging = true;
+        Q_EMIT charge->refreshed(true, 81);
+        QTRY_COMPARE(value(0, "battery").toInt(), 81);
+        QCOMPARE(value(0, "charging").toBool(), true);
+
+        connect.run(QStringLiteral("p1"), QStringLiteral("ring"));
+        QTRY_COMPARE(bell->rings, 1);
+        connect.run(QStringLiteral("p1"), QStringLiteral("clipboard"));
+        QTRY_COMPARE(clip->sent, 1);
+        connect.sendFiles(QStringLiteral("p1"), {QStringLiteral("file:///tmp/a%20b.png")});
+        QTRY_COMPARE(shared->urls, QStringList(QStringLiteral("file:///tmp/a%20b.png")));
+
+        device->reachable = false;
+        Q_EMIT device->reachableChanged(false);
+        QTRY_COMPARE(value(0, "reachable").toBool(), false);
+
+        // The daemon goes: no devices, but it's still installed.
+        QVERIFY(bus.unregisterService(QStringLiteral("org.kde.kdeconnect")));
+        QTRY_VERIFY(connect.devices().isEmpty());
+        QVERIFY(connect.available());
     }
 };
 

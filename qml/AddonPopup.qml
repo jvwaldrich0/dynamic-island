@@ -119,7 +119,7 @@ Item {
             // Built for each opening, so it starts on this month with no day picked.
             active: popup.visible
             focus: true
-            sourceComponent: !popup.addonId ? null : ({ agenda: agendaCard, gpu: gpuCard, profile: profileCard, session: sessionCard, menu: menuCard, hours: hoursCard })[popup.plan.kind] || tabCard
+            sourceComponent: !popup.addonId ? null : ({ agenda: agendaCard, gpu: gpuCard, profile: profileCard, session: sessionCard, menu: menuCard, hours: hoursCard, phone: phoneCard })[popup.plan.kind] || tabCard
         }
     }
 
@@ -154,6 +154,18 @@ Item {
             onPicked: key => {
                 popup.bar.closePopup()
                 popup.bar.linkRequested(popup.bar.hours.link(key))
+            }
+        }
+    }
+    Component {
+        id: phoneCard
+        PhoneCard {
+            devices: popup.bar.phones ? popup.bar.phones.devices : []
+            onPicked: (id, action) => {
+                // The window to choose a file takes over from here.
+                if (action === "file")
+                    popup.bar.closePopup()
+                popup.bar.phones.run(id, action)
             }
         }
     }

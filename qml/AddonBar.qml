@@ -68,9 +68,10 @@ Item {
     property var session: null
     // ActiveApp, while the Global menu is on.
     property var app: null
-    // HoursSource and VirtualDesktops.
+    // HoursSource, VirtualDesktops and KdeConnect.
     property var hours: null
     property var desktops: null
+    property var phones: null
     // For the date's popup: CalendarSource for events and for holidays.
     property var calendar: null
     property var holidays: null
