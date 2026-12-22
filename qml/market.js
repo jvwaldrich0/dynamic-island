@@ -33,7 +33,7 @@ const COINS = {
     LTC: "Litecoin", BCH: "Bitcoin Cash", ADA: "Cardano", DOT: "Polkadot", LINK: "Chainlink",
     MATIC: "Polygon", ATOM: "Cosmos", XLM: "Stellar", ETC: "Ethereum Classic", UNI: "Uniswap",
     AAVE: "Aave", ALGO: "Algorand", FIL: "Filecoin", XTZ: "Tezos", ZEC: "Zcash", DASH: "Dash",
-    USDT: "Tether", USDC: "USD Coin", DAI: "Dai", PAXG: "PAX Gold", WBTC: "Wrapped Bitcoin",
+    USDT: "Tether", USDC: "USD Coin", EURC: "Euro Coin", DAI: "Dai", PAXG: "PAX Gold", WBTC: "Wrapped Bitcoin",
     GRT: "The Graph", MANA: "Decentraland", SAND: "The Sandbox", COMP: "Compound", MKR: "Maker",
     SNX: "Synthetix", CRV: "Curve", YFI: "yearn.finance", ZRX: "0x", ENJ: "Enjin Coin",
     KNC: "Kyber", LRC: "Loopring", SC: "Siacoin", ICX: "ICON", QTUM: "Qtum", LSK: "Lisk",
