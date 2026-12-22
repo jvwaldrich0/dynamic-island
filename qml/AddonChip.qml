@@ -56,7 +56,9 @@ Item {
         property int turned: 0
         onWheel: wheel => {
             const desktops = chip.addon.id === "desktops"
-            if (!desktops && (!["music", "mixer"].includes(chip.addon.id) || !chip.bar.island)) {
+            // Those that take the steps themselves.
+            const light = chip.addon.id === "brightness" ? chip.bar.screens : chip.addon.id === "nightlight" ? chip.bar.night : null
+            if (!desktops && !light && (!["music", "mixer"].includes(chip.addon.id) || !chip.bar.island)) {
                 wheel.accepted = false
                 return
             }
@@ -65,6 +67,8 @@ Item {
             // Down goes on to the next desktop.
             if (v.steps !== 0 && desktops)
                 chip.bar.desktops.step(-v.steps)
+            else if (v.steps !== 0 && light)
+                light.step(v.steps)
             else if (v.steps !== 0)
                 chip.bar.island.volumeStep(v.steps)
         }
@@ -73,7 +77,8 @@ Item {
         id: loader
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
-                             gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices, bluetooth: bluetooth })[chip.addon.id] || tab
+                             gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices, bluetooth: bluetooth,
+                             brightness: brightness, nightlight: nightlight })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -404,6 +409,39 @@ Item {
                 visible: radio.of.more > 0
                 text: "+" + radio.of.more
                 color: palette.placeholderText
+            }
+        }
+    }
+    Component {
+        id: brightness
+        Row {
+            id: lamp
+            spacing: 6
+            readonly property var displays: chip.bar.screens ? chip.bar.screens.displays : []
+            readonly property bool empty: displays.length === 0
+            Glyph { source: "brightness-high-symbolic" }
+            Label {
+                objectName: "addonBrightness"
+                visible: chip.options.percent && text !== ""
+                text: A.brightnessText(lamp.displays)
+            }
+        }
+    }
+    Component {
+        id: nightlight
+        Row {
+            id: dusk
+            spacing: 6
+            readonly property var source: chip.bar.night
+            readonly property bool empty: !source || !source.available
+            Glyph {
+                source: "redshift-status-on"
+                opacity: dusk.source && dusk.source.tinting ? 1 : 0.55
+            }
+            Label {
+                objectName: "addonNight"
+                visible: chip.options.percent
+                text: !dusk.source ? "" : dusk.source.on ? dusk.source.warmth + "%" : "Off"
             }
         }
     }

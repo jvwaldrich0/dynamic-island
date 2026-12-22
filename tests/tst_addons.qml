@@ -1246,6 +1246,124 @@ TestCase {
         verify(!bar.popupOpen)
     }
 
+    QtObject {
+        id: fakeScreens
+        property bool needsTool: false
+        property var displays: []
+        property int refreshed: 0
+        property var calls: []
+        function refresh() { ++refreshed }
+        function setPercent(id, percent) {
+            calls = calls.concat([id + " " + percent])
+            displays = displays.map(d => d.id === id ? Object.assign({}, d, { percent: percent }) : d)
+        }
+        function step(steps) { calls = calls.concat(["step " + steps]) }
+    }
+    QtObject {
+        id: fakeNight
+        property bool available: true
+        property bool on: false
+        property int warmth: 40
+        property bool tinting: on
+        property bool paused: false
+        property real nextChange: 0
+        property var calls: []
+        function refresh() {}
+        function setOn(v) { on = v }
+        function setWarmth(w) { warmth = w; on = true }
+        function step(steps) { calls = calls.concat([steps]) }
+    }
+    function test_what_the_light_addons_say() {
+        compare(A.brightnessText([{ percent: 80 }, { percent: -1 }, { percent: 60 }]), "80% · 60%")
+        compare(A.screensMissing(null), "")
+        compare(A.screensMissing({ needsTool: false, displays: [{}] }), "")
+        verify(A.screensMissing({ needsTool: true, displays: [{}] }).includes("ddcutil"))
+        verify(A.screensMissing({ needsTool: false, displays: [] }) !== "")
+        const at = new Date(2026, 0, 1, 18, 5).getTime()
+        const state = p => A.nightState(Object.assign({ on: true, paused: false, tinting: true, nextChange: 0 }, p), false)
+        compare(state({ on: false }), "Off")
+        compare(state({}), "On")
+        compare(state({ nextChange: at }), "On until " + L.clockTime(new Date(at), false))
+        compare(state({ tinting: false, nextChange: at }), "Starts at " + L.clockTime(new Date(at), false))
+        compare(state({ tinting: false, paused: true }), "Paused")
+    }
+    function test_brightness() {
+        fakeScreens.displays = []
+        fakeScreens.calls = []
+        const bar = make(["brightness"], { screens: fakeScreens })
+        compare(bar.shapes.length, 0)
+        fakeScreens.displays = [{ id: "a", name: "Laptop", internal: true, percent: 80 }, { id: "b", name: "Desk", internal: false, percent: 60 }, { id: "c", name: "Mute", internal: false, percent: -1 }]
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        compare(findChild(block, "addonBrightness").text, "80% · 60%")
+        const chip = findChild(bar, "addon-brightness")
+        mouseWheel(chip, chip.width / 2, chip.height / 2, 0, 120)
+        compare(fakeScreens.calls, ["step 1"])
+        const before = fakeScreens.refreshed
+        press(block)
+        tryCompare(findChild(bar, "addonPopup"), "grown", 1)
+        compare(fakeScreens.refreshed, before + 1)
+        compare(findChild(findChild(bar, "screen-c"), "screenPercent").text, "No answer")
+        verify(!findChild(findChild(bar, "screen-c"), "screenSlider").enabled)
+        const slider = findChild(findChild(bar, "screen-b"), "screenSlider")
+        // The other half isn't here.
+        verify(!findChild(bar, "nightSwitch").visible)
+        fakeScreens.calls = []
+        mousePress(slider, slider.width * 0.25, slider.height / 2)
+        compare(fakeScreens.calls, ["b 25"])
+        // Still held, with the pointer far away: the popup stays, and so does the slider.
+        mouseMove(bar, 20, 440)
+        wait(700)
+        verify(bar.popupOpen)
+        compare(findChild(findChild(bar, "screen-b"), "screenSlider"), slider)
+        mouseRelease(bar, 20, 440)
+        tryVerify(() => !bar.popupOpen)
+    }
+    function test_night_light() {
+        fakeNight.available = false
+        fakeNight.on = false
+        fakeNight.warmth = 40
+        const bar = make(["nightlight"], { night: fakeNight })
+        compare(bar.shapes.length, 0)
+        fakeNight.available = true
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        compare(findChild(block, "addonNight").text, "Off")
+        press(block)
+        tryCompare(findChild(bar, "addonPopup"), "grown", 1)
+        press(findChild(bar, "nightSwitch"))
+        verify(fakeNight.on)
+        compare(findChild(block, "addonNight").text, "40%")
+        compare(findChild(bar, "nightState").text, "On")
+        fakeNight.on = false
+        const slider = findChild(bar, "nightSlider")
+        mouseClick(slider, slider.width * 0.75, slider.height / 2)
+        compare(fakeNight.warmth, 75)
+        verify(fakeNight.on)
+        compare(findChild(bar, "nightWarmth").text, "75%")
+    }
+    Component { id: homeComp; HomePanel { width: 824; height: 380; showQuickButtons: false } }
+    function test_screens_tab_of_the_panel() {
+        fakeScreens.displays = []
+        fakeNight.available = false
+        const panel = createTemporaryObject(homeComp, tc, { screens: fakeScreens, night: fakeNight })
+        verify(!panel.tabKeys.includes("screens"))
+        fakeNight.available = true
+        fakeScreens.displays = [{ id: "b", name: "Desk", internal: false, percent: 60 }]
+        verify(panel.tabKeys.includes("screens"))
+        panel.tab = "screens"
+        tryVerify(() => findChild(panel, "screen-b") !== null)
+        verify(findChild(panel, "nightSwitch").visible)
+        verify(panel.fitHeight > 100 && panel.fitHeight < 200)
+        const slider = findChild(panel, "screenSlider")
+        mouseClick(slider, slider.width / 2, slider.height / 2)
+        compare(fakeScreens.displays[0].percent, 50)
+        // Nothing left to change: back to Home.
+        fakeNight.available = false
+        fakeScreens.displays = []
+        compare(panel.tab, "home")
+    }
+
     // --- Settings ---
 
     QtObject {

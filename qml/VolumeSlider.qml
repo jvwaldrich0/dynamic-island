@@ -9,6 +9,7 @@ Item {
     property bool dimmed: false
     property color fill: palette.accent
     property color trackColor: palette.button
+    readonly property bool held: area.pressed
     signal moved(real value)
 
     implicitHeight: 22

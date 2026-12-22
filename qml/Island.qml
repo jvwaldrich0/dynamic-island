@@ -194,6 +194,9 @@ FocusScope {
     property var btDevices: []
     // BluetoothWatcher, for the panel's Bluetooth tab.
     property var bluetooth: null
+    // ScreenBrightness and NightLight, for the panel's Screens tab.
+    property var screens: null
+    property var night: null
     signal upgradeRequested()
     // A file URL, or "builtin:<name>" for one of IdleArt's animations.
     property string idleAnimation: "builtin:aurora"

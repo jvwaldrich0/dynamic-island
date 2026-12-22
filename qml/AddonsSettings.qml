@@ -20,6 +20,9 @@ ColumnLayout {
     property var prices: null
     // BluetoothWatcher.
     property var bluetooth: null
+    // ScreenBrightness and NightLight.
+    property var screens: null
+    property var night: null
     // NvidiaStats and UserSession.
     property var gpu: null
     property var session: null
@@ -75,7 +78,8 @@ ColumnLayout {
                     sourceComponent: (({ claude: claudeOptions, date: dateOptions, weather: weatherOptions, system: systemOptions, battery: batteryOptions, tray: trayOptions,
                                    gpu: gpuOptions, music: musicOptions, profile: profileOptions, menu: menuOptions, session: sessionOptions, notifications: notificationsOptions,
                                    rosary: rosaryOptions, timer: timerOptions, mixer: mixerOptions, todo: todoOptions, shelf: shelfOptions, updates: updatesOptions,
-                                   hours: hoursOptions, desktops: desktopsOptions, phone: phoneOptions, prices: pricesOptions, bluetooth: bluetoothOptions }))[chosen.addonId] || noOptions
+                                   hours: hoursOptions, desktops: desktopsOptions, phone: phoneOptions, prices: pricesOptions, bluetooth: bluetoothOptions,
+                                   brightness: brightnessOptions, nightlight: nightOptions }))[chosen.addonId] || noOptions
                 }
                 QQC.CheckBox {
                     id: joinedBox
@@ -599,6 +603,27 @@ ColumnLayout {
             Option { addon: "bluetooth"; key: "always"; text: "Also with nothing connected" }
             Option { addon: "bluetooth"; key: "name"; text: "With the device's name" }
             Option { addon: "bluetooth"; key: "percent"; text: "With the percentage" }
+        }
+    }
+    Component {
+        id: brightnessOptions
+        ColumnLayout {
+            Note {
+                objectName: "screensMissing"
+                visible: text !== ""
+                text: A.screensMissing(page.screens)
+            }
+            Option { addon: "brightness"; key: "percent"; text: "With the percentage of each screen" }
+        }
+    }
+    Component {
+        id: nightOptions
+        ColumnLayout {
+            Note {
+                visible: page.night !== null && !page.night.available
+                text: "KWin can't change this screen's colours."
+            }
+            Option { addon: "nightlight"; key: "percent"; text: "With how warm it is" }
         }
     }
     Component { id: timerOptions; Option { addon: "timer"; key: "info"; text: "With the time left" } }

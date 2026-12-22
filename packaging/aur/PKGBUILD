@@ -38,6 +38,7 @@ optdepends=(
   'networkmanager: the Wi-Fi quick button (nmcli)'
   'bluez-utils: the Bluetooth quick button (bluetoothctl)'
   'spectacle: the screenshot quick button'
+  'ddcutil: the brightness of external screens Plasma does not list'
 )
 provides=("$_pkgname")
 conflicts=("$_pkgname")
