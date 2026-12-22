@@ -50,7 +50,6 @@ HomePanel {
     timer: panel.island.timer
     weather: panel.island.weather
     calendar: panel.island.calendar
-    prayers: panel.island.prayers
     hours: panel.island.hours
     rosary: panel.island.rosary
     now: panel.island.now

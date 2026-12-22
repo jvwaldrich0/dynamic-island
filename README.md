@@ -121,7 +121,7 @@ The panel opens on Home. The other tabs are one click, or one number key, away.
 <details>
 <summary><b>The panel, tab by tab</b></summary>
 
-- **Home:** today's prayer times and Liturgy of the Hours (if turned on), music, the month calendar, weather for the next few hours, upcoming events and the timer. Click a day in the calendar to see its events; public holidays are orange and festivals have an orange dot. Click the weather for the full forecast on weather.com. Events with a Meet, Zoom or Teams link get a Join button.
+- **Home:** today's Liturgy of the Hours (if turned on), music, the month calendar, weather for the next few hours, upcoming events and the timer. Click a day in the calendar to see its events; public holidays are orange and festivals have an orange dot. Click the weather for the full forecast on weather.com. Events with a Meet, Zoom or Teams link get a Join button.
 - **Music:** the cover with a soft colour glow, seeking, shuffle, repeat and player volume. With more than one player open, pick which one the island follows. The lyrics button shows synced lyrics; click a line to jump to it. The level bars, seek bars and a thin edge on the pill can take the cover's main colour (Settings → Look).
 - **Timer:** drag the minute tape or pick a preset, or start a Pomodoro (25 minutes of focus, 5 minute breaks, a long break every fourth). The pill's countdown is red while you focus and green on a break.
 - **Sound mixer:** output and input devices, mic level, and volume for each app.
@@ -243,7 +243,7 @@ The gear button in the panel opens Settings.
 | **When idle** | The next thing worth knowing, or an animation: aurora, wave, fireflies, a pixel cat, or your own GIF or WebP. |
 | **Alerts** | Which ones show, their [sound](#sounds), which show over full-screen apps, and which apps are urgent. |
 | **Addons** | Which ones, where, in what order and with what in them. See [Addons](#addons). |
-| **Panel** | Quick buttons, quick links, calendars, weather and prayer. |
+| **Panel** | Quick buttons, quick links, calendars, weather and Catholic prayer. |
 
 ### Size
 
@@ -266,17 +266,9 @@ The gear button in the panel opens Settings.
 - Public holidays and festivals come from Google's public holiday calendar for your country. That's the country your weather location is in, or else the one from your system language (en_IN gives India, for example). Pick another country, or turn festivals or holidays off, in Settings → Calendar.
 - For your own events, paste your calendar's secret iCal address. In Google Calendar it's under Settings → your calendar → Integrate calendar → Secret address in iCal format. The address is kept in the settings file and never shown or logged.
 
-### Prayer times
-
-- Off by default. Turn them on in Settings → Prayer times.
-- They're worked out on your computer from the weather location, with no extra service.
-- The method follows your country: Kemenag in Indonesia, JAKIM in Malaysia, MUIS in Singapore, Umm al-Qura in Saudi Arabia, and so on, with Muslim World League elsewhere. You can also pick one yourself, and move each prayer a few minutes to match your mosque.
-- From half an hour before each prayer, a short reminder pops up every 5 minutes. An alert comes at the prayer time.
-- The call to prayer has its own switch, also off by default. While it plays, the alert stays; click the alert to stop the sound. The built-in recording is [Beautiful adhan](https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg) by Adam-synagda (CC0), with the voice lightly brought forward. "Use my own…" plays an MP3, OGG, Opus, FLAC or WAV file of your choice instead, and Subuh can have its own.
-
 ### Catholic prayer
 
-- Both parts are off by default, each with its own switch in Settings → Catholic prayer. They work beside the prayer times above or without them.
+- Both parts are off by default, each with its own switch in Settings → Catholic prayer.
 - **Rosary:** a tab with the five decades, one prayer at a time, with the day's mysteries already chosen (you can pick others). <kbd>Space</kbd> or <kbd>→</kbd> goes on, <kbd>←</kbd> goes back. Closing the panel keeps your place until the island is restarted.
 - **Liturgy of the Hours:** the Hours you pray, at the times you set, on Home, with an alert at each. Clicking one opens the day's text in your browser: [Universalis](https://universalis.com) in English, [Liturgia das Horas Online](https://liturgiadashoras.online) in Portuguese. The texts aren't included, since the translations are copyrighted.
 - The prayers are in English or Portuguese, following your system language and then the country of your weather location, or your own choice.
@@ -333,7 +325,6 @@ cd build && ctest
 - [Dynamic Island](https://github.com/Alnyz/dynamic-island) by Alnyz and its contributors (MIT): this project started from its code.
 - Its [Plasma 5 port](https://github.com/Alnyz/dynamic-island/tree/port/plasma5-x11) by [@viktorg1](https://github.com/viktorg1): the approach the X11 support follows.
 - Notchy and the Dynamic Island on Apple's devices: the idea.
-- The built-in call to prayer is [Beautiful adhan](https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg) by Adam-synagda (CC0).
 - The notification sounds are made from scratch by [`tools/chimes.py`](tools/chimes.py).
 
 ## License

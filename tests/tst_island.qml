@@ -1337,29 +1337,6 @@ Item {
             compare(island.open, false)
         }
 
-        function test_home_prayer_line() {
-            const { island } = make(null)
-            const at = (h, m) => new Date(2026, 0, 15, h, m).getTime()
-            const today = [{ key: "subuh", name: "Subuh", ms: at(4, 28) }, { key: "dzuhur", name: "Dzuhur", ms: at(12, 6) },
-                           { key: "ashar", name: "Ashar", ms: at(15, 30) }, { key: "maghrib", name: "Maghrib", ms: at(18, 19) },
-                           { key: "isya", name: "Isya", ms: at(19, 33) }]
-            island.now = () => new Date(2026, 0, 15, 15, 18)
-            island.prayers = { day: n => n === 0 ? today : [], next: nowMs => today.find(p => p.ms > nowMs) || null }
-            island.open = true
-            tryCompare(island, "height", island.size.h)
-            const line = findChild(island, "prayerLine")
-            tryCompare(line, "visible", true)
-            compare(line.times.map(p => p.name + " " + p.time), ["Subuh 04:28", "Dzuhur 12:06", "Ashar 15:30", "Maghrib 18:19", "Isya 19:33"])
-            compare(line.nextKey, "ashar")
-            // Under the timer, right of Up next.
-            const up = findChild(island, "upNext")
-            verify(line.mapToItem(island, 0, 0).x >= up.mapToItem(island, up.width, 0).x)
-            island.prayers = { day: n => [], next: nowMs => null }
-            tryCompare(findChild(island, "prayerNoPlace"), "visible", true)
-            island.prayers = null
-            tryCompare(findChild(island, "prayerLine"), "visible", false)
-        }
-
         function fakeHours() {
             const at = h => new Date(2026, 0, 15, h, 0).getTime()
             const today = [{ key: "lauds", name: "Laudes", ms: at(7) }, { key: "vespers", name: "Vésperas", ms: at(18) }]
@@ -1377,15 +1354,11 @@ Item {
             compare(card.visible, false)
             island.hours = fakeHours()
             tryCompare(card, "visible", true)
-            compare(card.title, "LITURGIA DAS HORAS")
+            compare(findChild(card, "hoursTitle").text, "LITURGIA DAS HORAS")
             compare(card.times.map(p => p.name + " " + p.time), ["Laudes 07:00", "Vésperas 18:00"])
             compare(card.nextKey, "vespers")
-            // Beside the five prayer times there's only room for the next hour.
-            island.prayers = { day: n => [], next: nowMs => null }
-            compare(card.times.map(p => p.key), ["vespers"])
-            island.prayers = null
             tryCompare(island, "height", island.size.h)
-            mouseClick(findChild(card, "prayerRow-vespers"))
+            mouseClick(findChild(card, "hourRow-vespers"))
             compare(opened, "https://example.com/vespers")
             compare(island.open, false)
         }
@@ -1395,8 +1368,8 @@ Item {
             let opened = ""
             island.linkRequested.connect(url => opened = url)
             island.showAlert({ kind: "hour", name: "Vésperas", time: "18:00", link: "https://example.com/vespers" }, 5000)
-            tryCompare(findChild(island, "prayerAlert"), "visible", true)
-            compare(findChild(island, "prayerAlertName").text, "Vésperas")
+            tryCompare(findChild(island, "hourAlert"), "visible", true)
+            compare(findChild(island, "hourAlertName").text, "Vésperas")
             mouseClick(island, island.width / 2, 10)
             compare(opened, "https://example.com/vespers")
             compare(island.alert, null)
@@ -1989,26 +1962,6 @@ Item {
             compare(opened, "file:///home/ana/Downloads")
             compare(island.mode, "idle")
             compare(island.open, false)
-        }
-
-        function test_prayer_alert_click_closes_it() {
-            const { island } = make(null)
-            island.showAlert({ kind: "prayer", name: "Maghrib", time: "17:58" }, 5000)
-            const row = findChild(island, "prayerAlert")
-            tryCompare(row, "visible", true)
-            compare(findChild(island, "prayerAlertName").text, "Maghrib")
-            compare(findChild(island, "prayerAlertTime").text, "17:58")
-            mouseClick(island, island.width / 2, 10)
-            compare(island.alert, null)
-            compare(island.open, false)
-        }
-
-        function test_prayer_reminder_alert() {
-            const { island } = make(null)
-            island.showAlert({ kind: "prayerSoon", name: "Dzuhur", time: "in 25 min" }, 5000)
-            tryCompare(findChild(island, "prayerAlert"), "visible", true)
-            compare(findChild(island, "prayerAlertName").text, "Dzuhur")
-            compare(findChild(island, "prayerAlertTime").text, "in 25 min")
         }
 
         function test_device_alert() {

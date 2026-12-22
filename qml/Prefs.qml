@@ -12,7 +12,6 @@ QtObject {
         shape: { alwaysTime: true, height: 32, idleWidth: 180, compactWidth: 260, radius: 12, ears: 8, scale: 100, followScreen: true, scaleScreen: "" },
         behaviour: { cycleSeconds: 6, swipeHoldSeconds: 15, pausedMinutes: 5, openOnHover: false, coverLookup: true, lyrics: true, pillLyrics: true, lyricSourcesOff: [], pauseOnUnplug: true },
         weather: { city: "", latitude: 0, longitude: 0, fahrenheit: false, country: "" },
-        prayer: { enabled: false, method: "auto", adzan: false, adjust: [0, 0, 0, 0, 0] },
         catholic: { hours: false, hourTimes: ["06:00", "07:00", "09:00", "12:00", "15:00", "18:00", "21:00"], hoursOff: ["terce", "none"], rosary: false, language: "auto" },
         quickButtons: { hidden: [] },
         panel: { time: true, date: true, hour12: false },
@@ -105,23 +104,8 @@ QtObject {
         property bool fahrenheit: prefs.defaults.weather.fahrenheit
         // ISO country code of the city picked in Settings, "" when found by IP.
         property string country: prefs.defaults.weather.country
-    }
-
-    // Off by default. method is "auto" (picked from the country) or a key of L.PRAYER_METHODS;
-    // adjust holds minutes per prayer. lastPlace is JSON { lat, lon, country } of the last known
-    // location, kept for starts without internet, so reset leaves it alone.
-    property Settings prayer: Settings {
-        location: prefs.location
-        category: "prayer"
-        property bool enabled: prefs.defaults.prayer.enabled
-        property string method: prefs.defaults.prayer.method
-        property bool adzan: prefs.defaults.prayer.adzan
-        property var adjust: prefs.defaults.prayer.adjust
-        property string lastPlace: ""
-        // file: URL of the user's own call to prayer, "" for the built-in one; kept on reset.
-        property string adzanFile: ""
-        // Subuh's own call (it adds "as-salatu khayrun minan naum"); "" uses adzanFile.
-        property string adzanSubuhFile: ""
+        // The country of the last known place, for starts without internet; reset leaves it alone.
+        property string lastCountry: ""
     }
 
     // Off by default. hourTimes and hoursOff go by C.HOUR_KEYS; language is "auto", "en" or "pt".
@@ -220,6 +204,7 @@ QtObject {
         property bool power: prefs.defaults.fullScreen.power
         property bool allNotifications: prefs.defaults.fullScreen.allNotifications
         property var urgent: prefs.defaults.fullScreen.urgent
+        // The Liturgy of the Hours.
         property bool prayer: prefs.defaults.fullScreen.prayer
     }
 

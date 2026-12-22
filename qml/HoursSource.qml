@@ -2,7 +2,7 @@ import QtQuick
 import "catholic.js" as C
 import "logic.js" as L
 
-// The Liturgy of the Hours at the times in Settings, shaped like PrayerSource.
+// The Liturgy of the Hours at the times in Settings.
 QtObject {
     id: source
 
@@ -18,6 +18,6 @@ QtObject {
         const n = now()
         return C.hoursOn(new Date(n.getFullYear(), n.getMonth(), n.getDate() + offset), times, off, language)
     }
-    function next(nowMs) { return L.nextPrayer(day(0), day(1), nowMs) }
+    function next(nowMs) { return L.nextHour(day(0), day(1), nowMs) }
     function link(key) { return C.hourLink(key, language) }
 }

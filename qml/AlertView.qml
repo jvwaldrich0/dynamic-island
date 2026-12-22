@@ -500,20 +500,20 @@ Item {
     }
 
     Row {
-        objectName: "prayerAlert"
-        visible: view.a.kind === "prayer" || view.a.kind === "prayerSoon" || view.a.kind === "hour"
+        objectName: "hourAlert"
+        visible: view.a.kind === "hour"
         anchors.centerIn: parent
         spacing: 8
         Kirigami.Icon {
             anchors.verticalCenter: parent.verticalCenter
             width: 16
             height: 16
-            source: view.a.kind === "hour" ? "qrc:/data/cross.svg" : "qrc:/data/prayer.svg"
+            source: "qrc:/data/cross.svg"
             color: palette.accent
             isMask: true
         }
         Text {
-            objectName: "prayerAlertName"
+            objectName: "hourAlertName"
             anchors.verticalCenter: parent.verticalCenter
             text: view.a.name || ""
             color: palette.windowText
@@ -521,7 +521,7 @@ Item {
             font.weight: Font.DemiBold
         }
         Text {
-            objectName: "prayerAlertTime"
+            objectName: "hourAlertTime"
             anchors.verticalCenter: parent.verticalCenter
             text: view.a.time || ""
             color: palette.placeholderText
