@@ -37,6 +37,8 @@ private Q_SLOTS:
 private:
     explicit X11Window(QWindow *window);
     void askCompositing();
+    // Just after the window has shown.
+    void shown();
     void place();
     void applyType();
     void applyAcceptsFocus();

@@ -78,12 +78,25 @@ void X11Window::show()
     connect(m_window, &QWindow::xChanged, this, &X11Window::place, Qt::QueuedConnection);
     connect(m_window, &QWindow::yChanged, this, &X11Window::place, Qt::QueuedConnection);
 
-    // The type must be set before KWin first sees the window; Qt writes its own states while
-    // showing it, so they are set again after.
+    // KWin forgets a window's desktop and states when it's hidden, as it is during Plasma's edit
+    // mode, so they are set each time it shows: before KWin sees it, for the type, and again after
+    // Qt has written its own states. Without them the island would stay on one desktop.
+    connect(m_window, &QWindow::visibleChanged, this, [this](bool visible) {
+        if (!visible)
+            return;
+        applyType();
+        QMetaObject::invokeMethod(this, &X11Window::shown, Qt::QueuedConnection);
+    });
     m_window->create();
-    applyType();
     m_window->show();
+}
+
+void X11Window::shown()
+{
+    if (!m_window->isVisible())
+        return;
     applyType();
+    applyAcceptsFocus();
     applyInput();
     place();
 }
