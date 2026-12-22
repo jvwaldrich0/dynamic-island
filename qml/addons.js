@@ -13,6 +13,7 @@ const CATALOG = [
     { id: "battery", name: "Battery", side: "right", options: { percent: true } },
     { id: "tray", name: "System tray", side: "right", options: { size: 18, passive: false, hidden: [] } },
     { id: "music", name: "Music and lyrics", side: "left", options: { cover: true, artist: true, lyrics: true, buttons: true, bars: false, width: 220 } },
+    { id: "menu", name: "Global menu", side: "left", options: { icon: true, name: true, width: 420 } },
     // Empty texts take the system account's name and picture.
     { id: "profile", name: "Profile", side: "right", options: { photo: true, name: true, nick: false, shownName: "", nickname: "", note: "", picture: "" } },
     { id: "session", name: "Session: lock, log out, turn off", side: "right", options: { hidden: ["hibernate"], confirm: true } },
@@ -31,7 +32,8 @@ const CATALOG = [
 ]
 
 // What a click opens below the block: { kind, w, h }, or null. The kinds are AddonPopup's own cards
-// and, for the rest, the panel's tabs. h is 0 for a card as tall as what's in it.
+// and, for the rest, the panel's tabs. w and h are 0 for a card as big as what's in it.
+// pad and corner are for one with other than the usual space around it and corners.
 const POPUPS = {
     date: { kind: "agenda", w: 550, h: 0 }, weather: { kind: "agenda", w: 550, h: 0 },
     system: { kind: "system", w: 824, h: 334 }, battery: { kind: "system", w: 824, h: 334 },
@@ -40,10 +42,10 @@ const POPUPS = {
     notifications: { kind: "notifications", w: 520, h: 334 }, todo: { kind: "todo", w: 420, h: 334 },
     clipboard: { kind: "clipboard", w: 620, h: 334 }, notes: { kind: "notes", w: 720, h: 334 }, shelf: { kind: "shelf", w: 520, h: 260 },
     links: { kind: "links", w: 520, h: 260 }, color: { kind: "color", w: 620, h: 300 }, rosary: { kind: "rosary", w: 760, h: 334 },
-    updates: { kind: "updates", w: 520, h: 334 }
+    updates: { kind: "updates", w: 520, h: 334 }, menu: { kind: "menu", w: 0, h: 0, pad: 6, corner: 14 }
 }
 function popup(id) { return POPUPS[id] || null }
-const OWN_CARDS = ["agenda", "gpu", "profile", "session"]
+const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu"]
 function isTab(kind) { return !OWN_CARDS.includes(kind) }
 
 // The Session popup's choices, of the ones this computer has: { key, label, icon, asks }. asks is the
@@ -60,6 +62,46 @@ const ACTIONS = [
 function sessionActions(can, options) {
     return ACTIONS.filter(a => can.includes(a.key) && !options.hidden.includes(a.key))
         .map(a => ({ key: a.key, label: a.label, icon: a.icon, asks: options.confirm && a.asks || "" }))
+}
+
+// --- Global menu ---
+
+// What the block shows, of { id, text, enabled }: the app ("app"), then its menus, and "more" for the
+// ones past the width chosen in Settings. measure gives a title's own width.
+function menuTitles(app, options, measure) {
+    if (!app)
+        return []
+    const size = t => measure(t) + 16
+    const first = options.icon || options.name ? [{ id: "app", text: options.name ? app.name : "", enabled: true }] : []
+    const menus = (app.menus || []).filter(m => !m.separator).map(m => ({ id: String(m.id), text: m.text, enabled: m.enabled }))
+    // An app without menus still has its name, for what its window can do.
+    if (!menus.length)
+        return first.length ? first : [{ id: "app", text: app.name, enabled: true }]
+    const more = { id: "more", text: "»", enabled: true }
+    let used = first.reduce((sum, t) => sum + size(t) + (options.icon ? 16 : 0), 0)
+    const widths = menus.map(size)
+    const total = widths.reduce((a, b) => a + b, used)
+    if (total <= options.width)
+        return first.concat(menus)
+    const out = []
+    for (let i = 0; i < menus.length && used + widths[i] + size(more) <= options.width; ++i) {
+        out.push(menus[i])
+        used += widths[i]
+    }
+    return first.concat(out, [more])
+}
+// The menus behind "more", as entries that open.
+function moreMenus(menus, titles) {
+    return menus.filter(m => !m.separator && !titles.some(t => t.id === String(m.id))).map(m => Object.assign({}, m, { submenu: true }))
+}
+// The menu under the app's name: what can be done with its window.
+function windowEntries(can) {
+    const entry = (id, text) => ({ id: id, text: text, enabled: true, separator: false, submenu: false, toggle: "", on: false, icon: "", shortcut: "" })
+    const top = can.fresh ? [entry("new", "New window")] : []
+    const middle = [can.minimize && entry("minimize", "Minimise"), can.maximize && entry("maximize", can.maximized ? "Restore" : "Maximise"),
+                    can.fullScreen && entry("fullscreen", "Full screen")].filter(e => e)
+    const end = can.close ? [entry("close", "Close")] : []
+    return [top, middle, end].filter(g => g.length).reduce((all, g) => all.length ? all.concat([{ id: -1, separator: true }], g) : g, [])
 }
 
 function share(part, whole) { return part >= 0 && whole > 0 ? Math.round(100 * part / whole) : -1 }

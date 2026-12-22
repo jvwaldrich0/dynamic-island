@@ -25,7 +25,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 - **One place for alerts.** Volume, brightness, notifications, downloads, meetings about to start.
 - **Music at a glance.** Cover, level meter and synced lyrics, with a seek bar when you point at it.
-- **Your own bar around it.** Twenty-one addons, from the system tray to your graphics card, most with a popup of their own.
+- **Your own bar around it.** Twenty-two addons, from the system tray to your graphics card, most with a popup of their own.
 - **Your day in one click.** Calendar, weather, next events, timer and to-dos.
 - **Works where you are.** The same build runs on Wayland and on X11.
 - **Yours to shape.** Notch or floating pill, any colour, any size, and every alert can be turned off.
@@ -41,7 +41,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 | | |
 |---|---|
-| **Addons** | Blocks beside the island: system tray, music and lyrics, NVIDIA card, profile, session, Claude usage, date, and every tab of the panel. See [Addons](#addons). |
+| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, Claude usage, date, and every tab of the panel. See [Addons](#addons). |
 | **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
 | **Notification sounds** | Three short chimes made for it, or your own file. See [Sounds](#sounds). |
 | **X11** | Runs on Plasma 6 on X11 as well as Wayland. See [On X11](#on-x11). |
@@ -188,6 +188,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 
 <div align="center">
 <img src="docs/addons-date.webp" alt="The date's popup: clock, month, forecast and next events" width="820">
+<img src="docs/addons-menu.webp" alt="The global menu: Dolphin's File menu open below its title, with the shortcuts on the right" width="820">
 <img src="docs/addons-music.webp" alt="The song in its own block, with the player open below it" width="820">
 <img src="docs/addons-gpu.webp" alt="The NVIDIA popup: use, memory, temperature, power and clock" width="49%">
 <img src="docs/addons-claude.webp" alt="Pointing at the Claude block lists each account's session and weekly limits and when they reset" width="49%">
@@ -207,6 +208,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **NVIDIA graphics** | Any of: use, temperature, memory, power and speed. Needs `nvidia-smi`, and never wakes a sleeping card. | The card in full |
 | **Battery** | The level, on computers that have one | The System tab |
 | **Music and lyrics** | The song or the line being sung, with the cover, the buttons and level bars. The island leaves the music to it; switched off, the music goes back to the middle. | The player. Middle click pauses, scrolling changes the volume |
+| **Global menu** | The app in front and its menus: File, Edit, View and the rest. The ones past the width you choose go behind ». | Opens that menu, and pointing at the next one moves to it. The app's name has what its window can do. |
 | **Profile** | Your photo, name and nickname, from your account or your own | A card with all of it, plus a line about you |
 | **Session** | A power button | Lock, sleep, hibernate, log in as someone else, log out, restart and shut down: the ones you keep. The last three ask first. |
 | **The panel's tabs** | Timer, sound mixer, notifications, to-do, clipboard, notes, shelf, quick links, colours, rosary and updates, each as an icon with its number | That tab on its own |
@@ -214,6 +216,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 - **Place:** each addon goes left or right of the island, in the order you choose, next to it or in the screen's corners.
 - **Style:** notch or pill, the same as the island or not. Every addon can have its own block, share one with the addon before it, or each side can be a single block.
 - They move aside when the island grows. When there's no room left, the ones furthest from where their side starts fold away until there is. They also hide over full-screen apps.
+- The global menu shows what apps share with Plasma, which Qt, KDE and most Electron apps do. Apps that were already open may need to be opened again. Firefox, Spotify and others that don't share theirs show their name and what their window can do. Some apps hide their own menu bar while the addon is on.
 - Claude usage needs the [Usage for Claude](https://github.com/jvwaldrich0/plasmoid-usage-for-claude) widget and Claude Code installed, since it uses that widget's reader. The widget doesn't have to be on a panel.
 
 <div align="center">

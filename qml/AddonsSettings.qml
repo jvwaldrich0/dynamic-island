@@ -245,6 +245,15 @@ ColumnLayout {
         }
     }
     Component {
+        id: menuOptions
+        ColumnLayout {
+            Note { text: "The menus of the app in front. Apps that were already open may need to be opened again. Those that don't share their menus with Plasma, like Firefox and Spotify, show their name and what their window can do." }
+            Option { addon: "menu"; key: "icon"; text: "The app's icon" }
+            Option { addon: "menu"; key: "name"; text: "The app's name" }
+            Measure { addon: "menu"; key: "width"; label: "Widest:"; from: 160; to: 900 }
+        }
+    }
+    Component {
         id: sessionOptions
         ColumnLayout {
             Picks {
@@ -407,7 +416,7 @@ ColumnLayout {
                         active: row.addon.on
                         visible: active
                         sourceComponent: ({ claude: claudeOptions, date: dateOptions, weather: weatherOptions, system: systemOptions, battery: batteryOptions, tray: trayOptions,
-                                           gpu: gpuOptions, music: musicOptions, profile: profileOptions, session: sessionOptions, notifications: notificationsOptions,
+                                           gpu: gpuOptions, music: musicOptions, profile: profileOptions, menu: menuOptions, session: sessionOptions, notifications: notificationsOptions,
                                            rosary: rosaryOptions, timer: timerOptions, mixer: mixerOptions, todo: todoOptions, shelf: shelfOptions, updates: updatesOptions })[row.addonId] || noOptions
                     }
                     QQC.CheckBox {

@@ -21,7 +21,9 @@ Window {
     }
     onScreenSizeChanged: noteScreen()
     width: addonsOn ? Math.max(Math.ceil(900 * zoom), Screen.width) : Math.ceil(900 * zoom)
-    height: Math.ceil(460 * zoom)
+    // An app's menu can be long.
+    readonly property bool menuOn: A.isOn(addonList, "menu")
+    height: Math.ceil(Math.max(460, menuOn ? Math.min(760, Screen.height / zoom * 0.85) : 0) * zoom)
     visible: false
     color: "transparent"
     flags: Qt.FramelessWindowHint
@@ -624,6 +626,12 @@ Window {
         enabled: A.isOn(root.addonList, "gpu") && !addonBar.asleep
     }
     UserSession { id: userSession }
+    Loader {
+        id: activeApp
+        // Follows every window, so only while the addon is on.
+        active: root.menuOn
+        sourceComponent: ActiveApp { held: root.active }
+    }
     // Everything on screen, drawn at the size chosen in Settings.
     Item {
         id: world
@@ -636,6 +644,7 @@ Window {
             island: island
             gpu: nvidiaStats
             session: userSession
+            app: activeApp.item
             anchors.fill: parent
             addons: root.addonList
             place: prefs.addons.place

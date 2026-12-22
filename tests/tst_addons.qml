@@ -52,7 +52,7 @@ TestCase {
         compare(after[at - 1], "battery")
         compare(after[at], before[at - 1])
         compare(after.length, before.length)
-        compare(A.onSide(A.move(list, "date", -1), "left").map(a => a.id), ["date", "claude", "music"])
+        compare(A.onSide(A.move(list, "date", -1), "left").map(a => a.id), ["date", "claude", "music", "menu"])
         // The first one can't go further, nor swap with the other side.
         compare(A.move(list, "weather", -1), list)
         compare(A.move(list, "updates", 1), list)
@@ -142,6 +142,146 @@ TestCase {
         compare(A.marks([{ name: "Work" }]), [""])
         compare(A.marks([{ name: "work" }, { name: "Personal" }]), ["W", "P"])
         compare(A.marks([{ name: "Ana" }, { name: "Acme" }]), ["1", "2"])
+    }
+
+    // --- Global menu ---
+
+    QtObject {
+        id: fakeApp
+        property string name: "Editor"
+        property string icon: "folder"
+        property string key: "1"
+        property var can: ({ minimize: true, maximize: true, maximized: false, close: true })
+        property var menus: [{ id: 1, text: "File", enabled: true }, { id: 2, text: "Edit", enabled: true }, { id: 3, text: "Help", enabled: true }]
+        property var calls: []
+        property var inside: ({
+            1: [{ id: 11, text: "Open", enabled: true, shortcut: "Ctrl+O" }, { id: -1, separator: true }, { id: 12, text: "Recent", enabled: true, submenu: true }, { id: 13, text: "Save", enabled: false }],
+            2: [{ id: 21, text: "Wrap", enabled: true, toggle: "checkmark", on: true }],
+            3: [{ id: 31, text: "About", enabled: true }],
+            12: [{ id: 121, text: "notes.txt", enabled: true }]
+        })
+        signal loaded(int id, var entries)
+        signal stale()
+        function load(id, opening) { calls = calls.concat([(opening ? "load " : "again ") + id]); Qt.callLater(() => loaded(id, inside[id])) }
+        function pick(id) { calls = calls.concat(["pick " + id]) }
+        function shut(id) { calls = calls.concat(["shut " + id]) }
+        function run(what) { calls = calls.concat(["run " + what]) }
+    }
+    function menuBar(options) {
+        fakeApp.calls = []
+        fakeApp.key = "1"
+        mouseMove(tc, 1500, 455)
+        const list = on(A.parse(""), ["menu"]).map(a => a.id === "menu" ? Object.assign({}, a, { options: Object.assign({}, a.options, options || {}) }) : a)
+        const bar = make([], { addons: list, app: fakeApp, height: 700 })
+        const block = settled(pod(bar, "left0"))
+        tryVerify(() => block.width === block.restingWidth)
+        return bar
+    }
+    // A real pointer gets there before it clicks.
+    function press(item) {
+        mouseMove(item, item.width / 2 - 2, item.height / 2)
+        mouseMove(item, item.width / 2, item.height / 2)
+        mouseClick(item)
+    }
+    function test_titles_past_the_width_go_behind_more() {
+        const app = { name: "Editor", menus: [{ id: 1, text: "File" }, { id: 2, text: "Edit" }, { id: 3, text: "Help" }] }
+        const wide = () => 34   // 50 with its space
+        const ids = (options) => A.menuTitles(app, options, wide).map(t => t.id)
+        compare(ids({ icon: false, name: true, width: 200 }), ["app", "1", "2", "3"])
+        compare(ids({ icon: false, name: true, width: 199 }), ["app", "1", "more"])
+        compare(ids({ icon: false, name: false, width: 150 }), ["1", "2", "3"])
+        compare(A.moreMenus(app.menus, A.menuTitles(app, { icon: false, name: true, width: 199 }, wide)).map(m => m.text), ["Edit", "Help"])
+        // Without menus there is still the app itself, even with its name switched off.
+        compare(A.menuTitles({ name: "Browser", menus: [] }, { icon: false, name: false, width: 200 }, wide).map(t => t.text), ["Browser"])
+    }
+    function test_what_a_window_can_do() {
+        compare(A.windowEntries({ minimize: true, maximize: true, maximized: true, close: true }).map(e => e.text || "-"), ["Minimise", "Restore", "-", "Close"])
+        compare(A.windowEntries({}), [])
+    }
+    function test_a_title_opens_its_menu_and_pointing_opens_the_next() {
+        const bar = menuBar()
+        const file = findChild(bar, "menuTitle-1"), edit = findChild(bar, "menuTitle-2")
+        press(file)
+        tryVerify(() => findChild(bar, "menuCard"))
+        const card = findChild(bar, "menuCard")
+        compare(fakeApp.calls, ["load 1"])
+        tryVerify(() => findChild(card, "menuEntry-11"))
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        compare(Math.round(popup.x), Math.round(file.mapToItem(bar, 0, 0).x))
+        mouseMove(edit, 10, 10)
+        tryCompare(bar, "popupPart", "2")
+        compare(fakeApp.calls, ["load 1", "shut 1", "load 2"])
+        tryVerify(() => findChild(card, "menuEntry-21"))
+        tryVerify(() => Math.round(popup.x) === Math.round(edit.mapToItem(bar, 0, 0).x))
+        // A second click closes it, and the app is told.
+        press(edit)
+        verify(!bar.popupOpen)
+        tryVerify(() => fakeApp.calls.includes("shut 2"))
+    }
+    function test_an_entry_is_picked_once_and_a_greyed_one_never() {
+        const bar = menuBar()
+        press(findChild(bar, "menuTitle-1"))
+        tryCompare(findChild(bar, "addonPopup"), "grown", 1)
+        const card = findChild(bar, "menuCard")
+        tryVerify(() => findChild(card, "menuEntry-11"))
+        const glow = findChild(card, "menuGlow"), open = findChild(card, "menuEntry-11")
+        mouseMove(open, 20, 10)
+        tryCompare(glow, "opacity", 1)
+        compare(glow.y, open.y)
+        mouseMove(findChild(card, "menuEntry-12"), 20, 10)
+        tryVerify(() => glow.y === findChild(card, "menuEntry-12").y)
+        press(findChild(card, "menuEntry-13"))
+        tryCompare(glow, "opacity", 0)
+        wait(200)
+        verify(!fakeApp.calls.some(c => c.startsWith("pick")))
+        press(findChild(card, "menuEntry-11"))
+        press(findChild(card, "menuEntry-11"))
+        tryVerify(() => !bar.popupOpen)
+        compare(fakeApp.calls.filter(c => c.startsWith("pick")), ["pick 11"])
+    }
+    function test_into_a_submenu_and_back() {
+        const bar = menuBar()
+        press(findChild(bar, "menuTitle-1"))
+        tryCompare(findChild(bar, "addonPopup"), "grown", 1)
+        const card = findChild(bar, "menuCard")
+        press(findChild(card, "menuEntry-12"))
+        tryVerify(() => findChild(card, "menuEntry-121"))
+        const back = findChild(card, "menuBack")
+        verify(back.visible)
+        press(back)
+        tryVerify(() => findChild(card, "menuEntry-11"))
+        verify(!back.visible)
+        compare(fakeApp.calls, ["load 1", "load 12", "shut 12", "load 1"])
+    }
+    function test_an_open_menu_follows_the_app() {
+        const bar = menuBar()
+        press(findChild(bar, "menuTitle-2"))
+        tryVerify(() => findChild(bar, "menuCard"))
+        const card = findChild(bar, "menuCard")
+        tryVerify(() => findChild(card, "menuEntry-21"))
+        const before = fakeApp.inside
+        fakeApp.inside = Object.assign({}, before, { 2: [{ id: 22, text: "Undo", enabled: true }] })
+        fakeApp.stale()
+        // Read again without telling the app it opens, which would make it change again.
+        compare(fakeApp.calls, ["load 2", "again 2"])
+        tryVerify(() => findChild(card, "menuEntry-22"))
+        fakeApp.inside = before
+        // Another window in front: its menus aren't these.
+        fakeApp.key = "2"
+        verify(!bar.popupOpen)
+    }
+    function test_the_app_name_opens_what_its_window_can_do() {
+        const bar = menuBar()
+        press(findChild(bar, "menuTitle-app"))
+        tryCompare(findChild(bar, "addonPopup"), "grown", 1)
+        press(findChild(findChild(bar, "menuCard"), "menuEntry-minimize"))
+        tryVerify(() => fakeApp.calls.includes("run minimize"))
+    }
+    function test_no_app_in_front_no_block() {
+        const bar = menuBar()
+        fakeApp.key = ""
+        tryCompare(pod(bar, "left0"), "visible", false)
     }
 
     // --- On screen ---
@@ -631,10 +771,10 @@ TestCase {
         const ids = side => A.onSide(A.parse(prefs.addons.list), side).map(a => a.id)
         verify(!findChild(item, "addonUp-claude").enabled)
         findChild(item, "addonDown-claude").clicked()
-        compare(ids("left"), ["date", "claude", "music"])
+        compare(ids("left"), ["date", "claude", "music", "menu"])
         verify(findChild(item, "addonUp-claude").enabled)
         findChild(item, "addonSide-claude").clicked()
-        compare(ids("left"), ["date", "music"])
+        compare(ids("left"), ["date", "music", "menu"])
         verify(ids("right").includes("claude"))
     }
 }

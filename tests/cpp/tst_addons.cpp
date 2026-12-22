@@ -2,6 +2,7 @@
 #include "inputregion.h"
 #include "nvidiastats.h"
 #include "trayhost.h"
+#include "appmenu.h"
 #include "traymenu.h"
 #include "usersession.h"
 
@@ -181,6 +182,31 @@ private Q_SLOTS:
         QCOMPARE(picked.size(), 2);
         QCOMPARE(picked.at(0).at(0).toInt(), 1);
         QCOMPARE(picked.at(1).at(0).toInt(), 7);
+    }
+
+    void globalMenuEntries()
+    {
+        const QString label = QStringLiteral("label"), type = QStringLiteral("type"), line = QStringLiteral("separator");
+        const auto entry = [](int id, const QVariantMap &props) { return TrayMenuItem{id, props, {}}; };
+        TrayMenuItem root;
+        root.children = {
+            entry(1, {{type, line}}),
+            entry(2, {{label, QStringLiteral("_Open my__file")}, {QStringLiteral("shortcut"), QVariant::fromValue(QList<QStringList>{{QStringLiteral("Control"), QStringLiteral("o")}})}}),
+            entry(3, {{type, line}}),
+            entry(4, {{label, QStringLiteral("Hidden")}, {QStringLiteral("visible"), false}}),
+            entry(5, {{type, line}}),
+            entry(6, {{label, QStringLiteral("Recent")}, {QStringLiteral("children-display"), QStringLiteral("submenu")}, {QStringLiteral("enabled"), false}}),
+            entry(7, {{type, line}}),
+        };
+        const QVariantList found = AppMenu::entries(root);
+        // One line between the two that show, none at the ends.
+        QCOMPARE(found.size(), 3);
+        QCOMPARE(found.at(0).toMap().value(QStringLiteral("text")).toString(), QStringLiteral("Open my_file"));
+        QCOMPARE(found.at(0).toMap().value(QStringLiteral("shortcut")).toString(), QStringLiteral("Ctrl+O"));
+        QVERIFY(found.at(1).toMap().value(QStringLiteral("separator")).toBool());
+        QVERIFY(found.at(2).toMap().value(QStringLiteral("submenu")).toBool());
+        QVERIFY(!found.at(2).toMap().value(QStringLiteral("enabled")).toBool());
+        QCOMPARE(AppMenu::shortcut({}), QString());
     }
 
     void claudeAnswers()

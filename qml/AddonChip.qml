@@ -28,12 +28,12 @@ Item {
     visible: !empty
     implicitWidth: empty ? 0 : loader.item.implicitWidth
 
-    // A click opens the popup, except on the tray, whose icons take their own.
+    // A click opens the popup, except on the tray and the Global menu, whose icons and titles take their own.
     MouseArea {
         anchors.fill: parent
         anchors.leftMargin: -chip.reachLeft
         anchors.rightMargin: -chip.reachRight
-        enabled: chip.addon.id !== "tray"
+        enabled: !["tray", "menu"].includes(chip.addon.id)
         acceptedButtons: chip.addon.id === "music" ? Qt.LeftButton | Qt.MiddleButton : Qt.LeftButton
         onClicked: mouse => {
             if (chip.addon.id === "claude")
@@ -59,7 +59,7 @@ Item {
         id: loader
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
-                             gpu: gpu, music: music, profile: profile, session: session })[chip.addon.id] || tab
+                             gpu: gpu, music: music, profile: profile, session: session, menu: menu })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -294,6 +294,10 @@ Item {
     Component {
         id: session
         Glyph { source: "system-shutdown" }
+    }
+    Component {
+        id: menu
+        MenuTitles { owner: chip }
     }
     // One of the panel's tabs: its icon, and a number when there's one to tell.
     Component {

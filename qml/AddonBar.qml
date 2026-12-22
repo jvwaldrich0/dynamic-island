@@ -49,6 +49,8 @@ Item {
     property var island: null
     property var gpu: null
     property var session: null
+    // ActiveApp, while the Global menu is on.
+    property var app: null
     // For the date's popup: CalendarSource for events and for holidays.
     property var calendar: null
     property var holidays: null
@@ -79,9 +81,12 @@ Item {
     property var popupChip: null
     readonly property bool popupOpen: popupChip !== null
     readonly property string popupAddon: popupOpen ? popupChip.addon.id : ""
+    // Which of the Global menu's titles is open.
+    property string popupPart: ""
     readonly property bool wantsKeyboard: popup.wantsKeyboard
     function closePopup() {
-        if (popupChip && popupChip.block)
+        // A menu goes back under its own title.
+        if (popupChip && popupChip.block && popupChip.addon.id !== "menu")
             popup.from = popupChip.block.place(bar)
         popupChip = null
     }
@@ -93,10 +98,32 @@ Item {
         // Set once, or it would follow the block as the island changes size.
         popup.centre = chip.mapToItem(bar, chip.width / 2, 0).x
         popup.from = chip.block.place(bar)
+        popupPart = ""
         popup.addonId = chip.addon.id
         now = new Date()
         popupOpened(chip.addon.id)
         popupChip = chip
+    }
+    // One of the Global menu's titles, or closes it if it's the one open.
+    function openMenu(chip, title, part, titles) {
+        if (popupChip === chip && popupPart === part) {
+            closePopup()
+            return
+        }
+        const at = title.mapToItem(bar, 0, 0)
+        const block = chip.block.place(bar)
+        popup.leftEdge = at.x
+        popup.from = { x: at.x, y: block.y, w: title.width, h: block.h }
+        popup.titles = titles
+        popup.part = popupPart = part
+        popup.addonId = chip.addon.id
+        popupOpened(chip.addon.id)
+        popupChip = chip
+    }
+    Connections {
+        target: bar.app
+        // Its menus are gone with it.
+        function onKeyChanged() { if (bar.popupAddon === "menu") bar.closePopup() }
     }
     onFoldedChanged: closePopup()
     onPanelOpenChanged: closePopup()

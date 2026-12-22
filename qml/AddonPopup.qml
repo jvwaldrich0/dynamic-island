@@ -21,15 +21,20 @@ Item {
     property var from: ({ x: 0, y: 0, w: 0, h: 0 })
     // The middle of what was clicked.
     property real centre: 0
+    // For the Global menu: which title it is, and where that starts.
+    property string part: ""
+    property real leftEdge: 0
+    property var titles: []
     readonly property bool hovered: hover.hovered
-    readonly property int padding: 20
+    readonly property int padding: plan.pad || 20
+    readonly property real contentW: plan.w > 0 ? plan.w : content.item ? content.item.implicitWidth : 0
 
     // Its place once open. These glide only from one addon's popup to another's: a card that grows by
     // itself is already animated.
     property bool switching: false
-    property real cardW: plan.w + 2 * padding
+    property real cardW: contentW + 2 * padding
     property real cardH: (plan.h > 0 ? plan.h : content.item ? content.item.implicitHeight : 0) + 2 * padding
-    property real cardX: Math.max(8, Math.min(bar.width - (plan.w + 2 * padding) - 8, Math.round(centre - plan.w / 2 - padding)))
+    property real cardX: Math.max(8, Math.min(bar.width - (contentW + 2 * padding) - 8, Math.round(plan.kind === "menu" ? leftEdge : centre - contentW / 2 - padding)))
     readonly property real cardY: (bar.pill ? 6 : 0) + bar.barHeight + 8
     component Glide: NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
     Behavior on cardW { enabled: popup.switching; Glide {} }
@@ -60,18 +65,22 @@ Item {
         if (open)
             fade.restart()
     }
-    onAddonIdChanged: if (open) {
+    function glide() {
         switching = true
         switchEnd.restart()
+    }
+    onAddonIdChanged: if (open) {
+        glide()
         fade.restart()
     }
+    onPartChanged: if (open) glide()
     function between(a, b) { return a + (b - a) * grown }
 
     x: between(from.x, cardX)
     y: between(from.y, cardY)
     width: Math.max(0, between(from.w, cardW))
     height: Math.max(0, between(from.h, cardH))
-    readonly property real corner: Math.min(height / 2, between(Math.min(from.h / 2, 12), 22))
+    readonly property real corner: Math.min(height / 2, between(Math.min(from.h / 2, 12), plan.corner || 22))
     readonly property var shape: ({ rect: Qt.rect(x, y, width, height), radius: corner, topRadius: corner, ear: 0 })
     visible: grown > 0
     // Behind the blocks, so it comes out from under its own.
@@ -96,7 +105,7 @@ Item {
             // In place from the start, uncovered as the popup grows over it.
             x: (popup.width - width) / 2
             y: popup.padding
-            width: popup.plan.w
+            width: popup.contentW
             // On the way out it's gone before the popup has folded.
             opacity: popup.open ? shown : Math.max(0, 2 * popup.grown - 1)
             property real shown: 1
@@ -104,7 +113,7 @@ Item {
             // Built for each opening, so it starts on this month with no day picked.
             active: popup.visible
             focus: true
-            sourceComponent: !popup.addonId ? null : ({ agenda: agendaCard, gpu: gpuCard, profile: profileCard, session: sessionCard })[popup.plan.kind] || tabCard
+            sourceComponent: !popup.addonId ? null : ({ agenda: agendaCard, gpu: gpuCard, profile: profileCard, session: sessionCard, menu: menuCard })[popup.plan.kind] || tabCard
         }
     }
 
@@ -127,6 +136,19 @@ Item {
         ProfileCard {
             person: A.profile(popup.options, popup.bar.session)
             uptime: popup.bar.stats ? popup.bar.stats.extras().uptime : 0
+        }
+    }
+    Component {
+        id: menuCard
+        MenuCard {
+            objectName: "menuCard"
+            app: popup.bar.app
+            part: popup.part
+            titles: popup.titles
+            maxHeight: popup.bar.height - popup.cardY - 2 * popup.padding - 8
+            // Still coming out: it just comes out bigger.
+            onResizing: if (popup.grown > 0.3) popup.glide()
+            onDone: popup.bar.closePopup()
         }
     }
     Component {
