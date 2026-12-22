@@ -40,7 +40,7 @@ TestCase {
 
     function test_finished_job() {
         const m = make()
-        m.update(":1.65 /jobs/1", { title: "Downloading", descriptionValue2: "/home/alnyz/Downloads/a.iso", percent: 40 })
+        m.update(":1.65 /jobs/1", { title: "Downloading", descriptionValue2: "/home/ana/Downloads/a.iso", percent: 40 })
         t = 3000
         m.tick()
         compare(m.summary.count, 1)
@@ -49,13 +49,13 @@ TestCase {
         const job = finishedSpy.signalArguments[0][0]
         compare(job.name, "a.iso")
         compare(job.title, "Downloading")
-        compare(job.folder, "file:///home/alnyz/Downloads")
+        compare(job.folder, "file:///home/ana/Downloads")
         compare(m.summary.count, 0)
     }
 
     function test_failed_job() {
         const m = make()
-        m.update(":1.131 /jobs/2", { title: "Copying", descriptionValue2: "/run/media/alnyz/Backup/Photos 2026" })
+        m.update(":1.131 /jobs/2", { title: "Copying", descriptionValue2: "/run/media/ana/Backup/Photos 2026" })
         t = 3000
         m.end(":1.131 /jobs/2", 129, "Not enough free space")
         compare(finishedSpy.count, 0)
@@ -67,7 +67,7 @@ TestCase {
     // KDE reports a job the user cancelled with error code 1.
     function test_cancelled_job_is_silent() {
         const m = make()
-        m.update(":1.131 /jobs/3", { title: "Copying", descriptionValue2: "/run/media/alnyz/Backup/a.bin" })
+        m.update(":1.131 /jobs/3", { title: "Copying", descriptionValue2: "/run/media/ana/Backup/a.bin" })
         t = 3000
         m.end(":1.131 /jobs/3", 1, "Cancelled")
         compare(finishedSpy.count, 0)
@@ -77,10 +77,10 @@ TestCase {
 
     function test_folder_of() {
         const m = make()
-        compare(m.folderOf({ destUrl: "file:///run/media/alnyz/Backup" }), "file:///run/media/alnyz/Backup")
-        compare(m.folderOf({ title: "Downloading", descriptionValue2: "/home/alnyz/Downloads/a.iso" }), "file:///home/alnyz/Downloads")
-        compare(m.folderOf({ title: "Extracting Files", descriptionValue2: "/home/alnyz/Github" }), "file:///home/alnyz/Github")
-        compare(m.folderOf({ title: "Downloading", descriptionValue2: "/home/alnyz/My #1 50%/a.iso" }), "file:///home/alnyz/My%20%231%2050%25")
+        compare(m.folderOf({ destUrl: "file:///run/media/ana/Backup" }), "file:///run/media/ana/Backup")
+        compare(m.folderOf({ title: "Downloading", descriptionValue2: "/home/ana/Downloads/a.iso" }), "file:///home/ana/Downloads")
+        compare(m.folderOf({ title: "Extracting Files", descriptionValue2: "/home/ana/Github" }), "file:///home/ana/Github")
+        compare(m.folderOf({ title: "Downloading", descriptionValue2: "/home/ana/My #1 50%/a.iso" }), "file:///home/ana/My%20%231%2050%25")
         compare(m.folderOf({ title: "Downloading", descriptionValue2: "https://x.org/a.iso" }), "")
     }
 

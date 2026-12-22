@@ -1,12 +1,12 @@
-# Maintainer: Alnyz <https://github.com/Alnyz>
+# Maintainer: Joao V. Waldrich <https://github.com/jvwaldrich0>
 
 pkgname=dynamic-island-git
 _pkgname=dynamic-island
 pkgver=r118.5d38570
 pkgrel=1
-pkgdesc='Music, alerts and quick tools in a notch at the top of the screen, for KDE Plasma 6 on Wayland'
+pkgdesc='Music, alerts and quick tools in a notch at the top of the screen, for KDE Plasma 6 on Wayland and X11'
 arch=('x86_64' 'aarch64')
-url='https://github.com/Alnyz/dynamic-island'
+url='https://github.com/jvwaldrich0/dynamic-island'
 license=('MIT')
 depends=(
   'dbus'
@@ -21,6 +21,7 @@ depends=(
   'layer-shell-qt'
   'libgcc'
   'libstdc++'
+  'libxcb'
   'plasma-pa'         # the volume meter and mixer (org.kde.plasma.private.volume)
   'plasma-workspace'  # the music player list (org.kde.plasma.private.mpris)
   'qt6-base'

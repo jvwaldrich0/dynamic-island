@@ -9,7 +9,7 @@
 class FullScreenWatcher : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "io.github.alnyz.DynamicIsland.FullScreen")
+    Q_CLASSINFO("D-Bus Interface", "io.github.jvwaldrich0.DynamicIsland.FullScreen")
     QML_ELEMENT
 
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged)

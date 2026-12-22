@@ -101,7 +101,7 @@ QString WindowActivator::hintFromOrigin(const QString &origin)
 QString WindowActivator::script(const QString &desktopEntry, const QString &titleHint, const QString &replyTo)
 {
     const QString miss = replyTo.isEmpty() ? QString()
-        : QStringLiteral("else {\n    callDBus(%1, %2, \"io.github.alnyz.DynamicIsland.WindowActivator\", \"noWindow\", %3);\n}\n")
+        : QStringLiteral("else {\n    callDBus(%1, %2, \"io.github.jvwaldrich0.DynamicIsland.WindowActivator\", \"noWindow\", %3);\n}\n")
               .arg(quoted(replyTo), quoted(kPath), quoted(desktopEntry));
     return QStringLiteral(
                "const entry = %1.toLowerCase();\n"

@@ -9,8 +9,6 @@
 
 **A notch at the top of your screen that shows what's playing, takes over Plasma's popups<br>opens into a panel with your music, calendar, weather and tools,<br>and keeps the addons you pick beside it.**
 
-<sub>A fork of <a href="https://github.com/Alnyz/dynamic-island">Alnyz's Dynamic Island</a>, with addons, X11 support, a size that follows your screen, a rosary and the Liturgy of the Hours.</sub>
-
 [Install](#install) · [Using it](#using-it) · [What it does](#what-it-does) · [Addons](#addons) · [Make it yours](#make-it-yours) · [Privacy](#privacy)
 
 <a href="docs/demo.mp4"><img src="docs/demo.webp" alt="The island with addons on both sides: a song starts, a message arrives, then the date, graphics card, profile and session popups open one after another, and the panel goes through Home, Music and To-Do" width="820"></a>
@@ -37,7 +35,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 <img src="docs/pill-alert.webp" alt="A message shown in the pill" width="49%">
 </div>
 
-## What this fork adds
+## Highlights
 
 | | |
 |---|---|
@@ -86,8 +84,6 @@ Then open **Dynamic Island** from the app menu. To start it at login, turn on Se
 
 > [!NOTE]
 > The island uses Plasma's private music and volume modules. A Plasma update can change those and break the music or mixer parts.
-
-For Plasma 5 on X11, see the [`port/plasma5-x11`](https://github.com/Alnyz/dynamic-island/tree/port/plasma5-x11) branch, maintained by [@viktorg1](https://github.com/viktorg1).
 
 ## Using it
 
@@ -287,7 +283,7 @@ The gear button in the panel opens Settings.
 
 ## On X11
 
-The same build runs on both; it picks the right way when it starts. X11 has no layer shell, so there the island is a borderless window that KWin treats as an on-screen display, centred at the top of the primary screen. The approach comes from [@viktorg1](https://github.com/viktorg1)'s Plasma 5 port. What differs:
+The same build runs on both; it picks the right way when it starts. X11 has no layer shell, so there the island is a borderless window that KWin treats as an on-screen display, centred at the top of the primary screen. What differs:
 
 - A tab you type in (clipboard history, notes, To-Do) takes the keyboard as soon as it shows, and closing the panel gives it back to the window you were in.
 - While KWin's compositing is off (Alt+Shift+F12), nothing can be see-through, so the island is clipped to its shape and its edges look rougher.
@@ -332,10 +328,11 @@ Bug reports, ideas and pull requests are welcome; [CONTRIBUTING.md](CONTRIBUTING
 cd build && ctest
 ```
 
-## Credits
+## References
 
-- [Alnyz](https://github.com/Alnyz) made the [original Dynamic Island](https://github.com/Alnyz/dynamic-island), inspired by Notchy and the Dynamic Island on macOS, with Claude as a coding assistant.
-- [@viktorg1](https://github.com/viktorg1) wrote the Plasma 5 port that the X11 support here follows.
+- [Dynamic Island](https://github.com/Alnyz/dynamic-island) by Alnyz and its contributors (MIT): this project started from its code.
+- Its [Plasma 5 port](https://github.com/Alnyz/dynamic-island/tree/port/plasma5-x11) by [@viktorg1](https://github.com/viktorg1): the approach the X11 support follows.
+- Notchy and the Dynamic Island on Apple's devices: the idea.
 - The built-in call to prayer is [Beautiful adhan](https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg) by Adam-synagda (CC0).
 - The notification sounds are made from scratch by [`tools/chimes.py`](tools/chimes.py).
 

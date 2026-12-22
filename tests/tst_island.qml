@@ -83,7 +83,7 @@ Item {
         function jobsOf(n, extra) {
             const shown = []
             for (let i = 0; i < n; ++i)
-                shown.push(Object.assign({ startMs: 0, title: "Copying", descriptionValue2: "/home/alnyz/Downloads/file" + i + ".bin", percent: 50 }, extra || {}))
+                shown.push(Object.assign({ startMs: 0, title: "Copying", descriptionValue2: "/home/ana/Downloads/file" + i + ".bin", percent: 50 }, extra || {}))
             return { shown: shown, count: n, percent: 57 }
         }
 
@@ -1982,11 +1982,11 @@ Item {
             const { island } = make(null)
             let opened = ""
             island.linkRequested.connect(u => opened = u)
-            island.showAlert({ kind: "job", ok: true, title: "Downloaded", body: "a.iso", folder: "file:///home/alnyz/Downloads" }, 4000)
+            island.showAlert({ kind: "job", ok: true, title: "Downloaded", body: "a.iso", folder: "file:///home/ana/Downloads" }, 4000)
             tryCompare(island, "height", 64)
             compare(findChild(island, "jobAlertTitle").color, Qt.color("#ffffff"))
             mouseClick(island, 40, 30)
-            compare(opened, "file:///home/alnyz/Downloads")
+            compare(opened, "file:///home/ana/Downloads")
             compare(island.mode, "idle")
             compare(island.open, false)
         }

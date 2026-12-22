@@ -391,19 +391,19 @@ TestCase {
     }
 
     function test_job_name() {
-        compare(L.jobName({ descriptionValue2: "/home/alnyz/Downloads/ubuntu-26.04.1-desktop-amd64.iso" }), "ubuntu-26.04.1-desktop-amd64.iso")
+        compare(L.jobName({ descriptionValue2: "/home/ana/Downloads/ubuntu-26.04.1-desktop-amd64.iso" }), "ubuntu-26.04.1-desktop-amd64.iso")
         compare(L.jobName({ descriptionValue1: "https://x.org/a/b.zip?t=1" }), "b.zip")
         compare(L.jobName({ title: "Copying" }), "Copying")
         compare(L.jobName({}), "File")
-        compare(L.jobName({ title: "Extracting Files", descriptionValue1: "/home/alnyz/test-extract-3gb.zip", descriptionValue2: "/home/alnyz" }), "test-extract-3gb.zip")
-        compare(L.jobName({ descriptionValue2: "/home/alnyz/Downloads/50% off.pdf" }), "50% off.pdf")
-        compare(L.jobName({ descriptionValue2: "/home/alnyz/Music/Track #1.flac" }), "Track #1.flac")
+        compare(L.jobName({ title: "Extracting Files", descriptionValue1: "/home/ana/test-extract-3gb.zip", descriptionValue2: "/home/ana" }), "test-extract-3gb.zip")
+        compare(L.jobName({ descriptionValue2: "/home/ana/Downloads/50% off.pdf" }), "50% off.pdf")
+        compare(L.jobName({ descriptionValue2: "/home/ana/Music/Track #1.flac" }), "Track #1.flac")
         compare(L.jobName({ descriptionValue1: "https://x.org/a%20b.zip#top" }), "a b.zip")
         compare(L.jobName({ descriptionValue1: "https://x.org/100%.zip" }), "100%.zip")
     }
 
     function test_job_verb() {
-        compare(L.jobVerb({ title: "Copying", destUrl: "file:///run/media/alnyz/Backup" }), "Copying to Backup")
+        compare(L.jobVerb({ title: "Copying", destUrl: "file:///run/media/ana/Backup" }), "Copying to Backup")
         compare(L.jobVerb({ title: "Extracting Files" }), "Extracting Files")
     }
 

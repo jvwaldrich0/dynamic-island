@@ -11,7 +11,7 @@
 class WindowActivator : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "io.github.alnyz.DynamicIsland.WindowActivator")
+    Q_CLASSINFO("D-Bus Interface", "io.github.jvwaldrich0.DynamicIsland.WindowActivator")
     QML_ELEMENT
     QML_SINGLETON
 

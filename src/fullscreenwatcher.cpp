@@ -9,7 +9,7 @@
 
 namespace
 {
-const QString kService = QStringLiteral("io.github.alnyz.DynamicIsland");
+const QString kService = QStringLiteral("io.github.jvwaldrich0.DynamicIsland");
 const QString kPath = QStringLiteral("/FullScreen");
 const QString kScriptName = QStringLiteral("dynamic-island-fullscreen");
 

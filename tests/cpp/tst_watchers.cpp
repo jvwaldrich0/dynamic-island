@@ -36,7 +36,7 @@ DBusMessage *jobUpdate()
         dbus_message_iter_close_container(&dict, &entry);
     };
     const char *title = "Copying";
-    const char *dest = "/home/alnyz/Downloads/big.bin";
+    const char *dest = "/home/ana/Downloads/big.bin";
     const dbus_uint32_t percent = 64;
     const dbus_uint64_t total = 2147483648ULL;
     add("title", DBUS_TYPE_STRING, "s", &title);
@@ -327,14 +327,14 @@ private Q_SLOTS:
         // If a real island is running it already owns the name, which tests the same thing.
         auto other = QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("tst_watchers_other"));
         QVERIFY(other.isConnected());
-        const bool mine = other.registerService(QStringLiteral("io.github.alnyz.DynamicIsland"));
+        const bool mine = other.registerService(QStringLiteral("io.github.jvwaldrich0.DynamicIsland"));
         {
             FullScreenWatcher w;
             w.setEnabled(true);
             QVERIFY(!w.loaded());
         }
         if (mine)
-            other.unregisterService(QStringLiteral("io.github.alnyz.DynamicIsland"));
+            other.unregisterService(QStringLiteral("io.github.jvwaldrich0.DynamicIsland"));
         QDBusConnection::disconnectFromBus(QStringLiteral("tst_watchers_other"));
     }
 
@@ -389,7 +389,7 @@ private Q_SLOTS:
         QCOMPARE(p.value(QStringLiteral("title")).toString(), QStringLiteral("Copying"));
         QCOMPARE(p.value(QStringLiteral("percent")).toLongLong(), 64);
         QCOMPARE(p.value(QStringLiteral("totalBytes")).toLongLong(), 2147483648LL);
-        QCOMPARE(p.value(QStringLiteral("descriptionValue2")).toString(), QStringLiteral("/home/alnyz/Downloads/big.bin"));
+        QCOMPARE(p.value(QStringLiteral("descriptionValue2")).toString(), QStringLiteral("/home/ana/Downloads/big.bin"));
         dbus_message_unref(m);
     }
 

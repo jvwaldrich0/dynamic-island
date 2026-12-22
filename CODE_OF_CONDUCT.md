@@ -36,7 +36,7 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement by opening an issue in this repository or through the maintainer's GitHub profile, [Alnyz](https://github.com/Alnyz). If a report shouldn't be public, open an issue asking for a private way to talk, without the details, and the maintainer will reply with one. All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement by opening an issue in this repository or through the maintainer's GitHub profile, [jvwaldrich0](https://github.com/jvwaldrich0). If a report shouldn't be public, open an issue asking for a private way to talk, without the details, and the maintainer will reply with one. All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 

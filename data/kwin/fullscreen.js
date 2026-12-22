@@ -1,9 +1,9 @@
 // Loaded into KWin by the island (src/fullscreenwatcher.cpp). Reports the active window's
 // screen and full-screen state, so the island knows when a game or film covers it, and keeps the
 // island above Plasma's panels.
-const SERVICE = "io.github.alnyz.DynamicIsland";
+const SERVICE = "io.github.jvwaldrich0.DynamicIsland";
 const PATH = "/FullScreen";
-const IFACE = "io.github.alnyz.DynamicIsland.FullScreen";
+const IFACE = "io.github.jvwaldrich0.DynamicIsland.FullScreen";
 
 let watched = null;
 
