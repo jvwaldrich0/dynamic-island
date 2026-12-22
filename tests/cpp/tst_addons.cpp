@@ -59,7 +59,28 @@ private Q_SLOTS:
         const QVariantMap plain = TrayItem::describe(QStringLiteral("k"), {{QStringLiteral("Id"), QStringLiteral("app")}});
         QCOMPARE(plain.value(QStringLiteral("title")).toString(), QStringLiteral("app"));
         QCOMPARE(plain.value(QStringLiteral("status")).toString(), QStringLiteral("Active"));
+        // An icon the theme doesn't have by that exact name still leaves something to show.
+        const QVariantMap unknown = TrayItem::describe(QStringLiteral("k"), {{QStringLiteral("IconName"), QStringLiteral("no-such-icon")}});
+        QCOMPARE(unknown.value(QStringLiteral("iconName")).toString(), QStringLiteral("no-such-icon"));
         QCOMPARE(plain.value(QStringLiteral("menuOnly")).toBool(), false);
+    }
+
+    void oneColourIconsAreGlyphs()
+    {
+        QImage p(4, 4, QImage::Format_ARGB32);
+        p.fill(Qt::transparent);
+        QVERIFY(!TrayItem::isGlyph(p));
+        QVERIFY(!TrayItem::isGlyph({}));
+        // Breeze's text colour, with a soft edge.
+        p.setPixelColor(1, 1, QColor(0x23, 0x26, 0x29));
+        p.setPixelColor(2, 1, QColor(0x23, 0x26, 0x29, 90));
+        QVERIFY(TrayItem::isGlyph(p));
+        // A second shade, or a real colour, is a picture.
+        QImage shades = p;
+        shades.setPixelColor(2, 2, QColor(230, 230, 230));
+        QVERIFY(!TrayItem::isGlyph(shades));
+        p.setPixelColor(2, 2, QColor(0, 120, 215));
+        QVERIFY(!TrayItem::isGlyph(p));
     }
 
     void menuLabels()

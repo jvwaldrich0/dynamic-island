@@ -37,6 +37,9 @@ public:
     // The file for an icon an app ships in a folder of its own, "" when there is none.
     static QString iconFile(const QString &themePath, const QString &name);
     // { key, id, title, status, iconName, icon, menuOnly } from the item's own properties.
+    // Whether a picture is drawn in one grey, black or white: a sign made for a bar of the other
+    // brightness, which would vanish on the island if it kept its colour.
+    static bool isGlyph(const QImage &picture);
     static QVariantMap describe(const QString &address, const QVariantMap &props);
 
     QString address() const { return m_address; }

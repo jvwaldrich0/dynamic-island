@@ -104,6 +104,27 @@ QString TrayItem::iconFile(const QString &themePath, const QString &name)
     return best;
 }
 
+bool TrayItem::isGlyph(const QImage &picture)
+{
+    const QImage image = picture.convertToFormat(QImage::Format_ARGB32);
+    int darkest = 255, lightest = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        const auto *line = reinterpret_cast<const QRgb *>(image.constScanLine(y));
+        for (int x = 0; x < image.width(); ++x) {
+            const QRgb c = line[x];
+            // The faint edges are too rounded to tell their colour.
+            if (qAlpha(c) < 64)
+                continue;
+            const auto [low, high] = std::minmax({qRed(c), qGreen(c), qBlue(c)});
+            if (high - low > 24)
+                return false;
+            darkest = std::min(darkest, low);
+            lightest = std::max(lightest, high);
+        }
+    }
+    return lightest >= darkest && lightest - darkest <= 48;
+}
+
 QVariantMap TrayItem::describe(const QString &address, const QVariantMap &props)
 {
     const QString status = text(props, "Status");
@@ -112,15 +133,19 @@ QVariantMap TrayItem::describe(const QString &address, const QVariantMap &props)
     const QString name = text(props, attention ? "AttentionIconName" : "IconName");
     QString iconName;
     QIcon icon;
+    const auto pixmaps = qdbus_cast<TrayPixmaps>(props.value(attention ? QStringLiteral("AttentionIconPixmap") : QStringLiteral("IconPixmap")));
     const QString own = iconFile(text(props, "IconThemePath"), name);
     if (!own.isEmpty())
         icon = QIcon(own);
     else if (name.startsWith(QLatin1Char('/')))
         icon = QIcon(name);
-    else if (!name.isEmpty() && QIcon::hasThemeIcon(name))
+    // hasThemeIcon() wants the exact name. Without a picture to use instead, the name still goes on:
+    // the theme may have a close one (video for video-card-inactive), and the island a stand-in.
+    else if (!name.isEmpty() && (pixmaps.isEmpty() || QIcon::hasThemeIcon(name)))
         iconName = name;
     else
-        icon = iconFrom(qdbus_cast<TrayPixmaps>(props.value(attention ? QStringLiteral("AttentionIconPixmap") : QStringLiteral("IconPixmap"))));
+        icon = iconFrom(pixmaps);
+    const QImage picture = (iconName.isEmpty() ? icon : QIcon::fromTheme(iconName)).pixmap(22, 22).toImage();
     const QString id = text(props, "Id");
     const QString title = text(props, "Title");
     return {{QStringLiteral("key"), address},
@@ -129,6 +154,7 @@ QVariantMap TrayItem::describe(const QString &address, const QVariantMap &props)
             {QStringLiteral("status"), status.isEmpty() ? QStringLiteral("Active") : status},
             {QStringLiteral("iconName"), iconName},
             {QStringLiteral("icon"), iconName.isEmpty() && !icon.isNull() ? QVariant::fromValue(icon) : QVariant()},
+            {QStringLiteral("glyph"), isGlyph(picture)},
             {QStringLiteral("menuOnly"), props.value(QStringLiteral("ItemIsMenu")).toBool()}};
 }
 

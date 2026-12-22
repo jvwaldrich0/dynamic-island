@@ -35,10 +35,10 @@ Row {
                 anchors.centerIn: parent
                 width: tray.options.size
                 height: tray.options.size
-                source: cell.modelData.iconName || cell.modelData.icon || ""
+                source: cell.modelData.iconName || cell.modelData.icon || "application-x-executable"
                 fallback: "application-x-executable"
                 // One-colour icons take the island's text colour; the others keep their own.
-                isMask: /-symbolic$/.test(cell.modelData.iconName || "")
+                isMask: cell.modelData.glyph === true || /-symbolic$/.test(cell.modelData.iconName || "")
                 color: palette.windowText
             }
             // The app wants attention.
