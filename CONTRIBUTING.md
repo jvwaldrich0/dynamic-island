@@ -1,12 +1,12 @@
 # Contributing
 
-Thanks for helping with the island. Fixes and ideas are welcome as pull requests; this repository has no issue tracker.
+Thanks for helping with the island. Bug reports, ideas and pull requests are all welcome.
 
 By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-## Fixing a bug
+## Reporting a bug
 
-In the pull request, say:
+Open an issue with:
 
 - what you did, what you expected and what happened instead
 - your Plasma, Qt and distribution versions
@@ -15,7 +15,7 @@ In the pull request, say:
 
 ## Before you start on a change
 
-For anything bigger than a small fix, open a draft pull request early and say what you plan to do. It saves you from building something that clashes with work already under way.
+For anything bigger than a small fix, open an issue first and say what you plan to do. It saves you from building something that clashes with work already under way.
 
 ## Building and testing
 
