@@ -322,7 +322,7 @@ Lyrics, each lyrics source and cover lookups can be turned off in Settings → B
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome; [CONTRIBUTING.md](CONTRIBUTING.md) has the details. Run the tests with:
+Pull requests are welcome; [CONTRIBUTING.md](CONTRIBUTING.md) has the details. Run the tests with:
 
 ```sh
 cd build && ctest
