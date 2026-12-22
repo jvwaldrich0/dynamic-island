@@ -113,6 +113,19 @@ void X11Window::followPrimaryScreen()
     place();
 }
 
+void X11Window::makeOverlay(QWindow *window)
+{
+    // Again each time it shows, as for the island: before KWin sees it, and after Qt's own writes.
+    const auto apply = [window] {
+        if (!window->isVisible())
+            return;
+        KX11Extras::setType(window->winId(), NET::Dock);
+        KX11Extras::setOnAllDesktops(window->winId(), true);
+    };
+    connect(window, &QWindow::visibleChanged, window, apply);
+    connect(window, &QWindow::visibleChanged, window, apply, Qt::QueuedConnection);
+}
+
 QPoint X11Window::topCentre(const QRect &screen, int width)
 {
     return {screen.x() + (screen.width() - width) / 2, screen.y()};

@@ -26,6 +26,10 @@ public:
     // Takes the keyboard, or gives it back to the window that had it.
     void setKeyboard(bool on);
 
+    // For InputRegion::setOverlay: a dock with no space of its own, which KWin leaves where it's put,
+    // above normal windows. The island's own type is in a layer above that.
+    static void makeOverlay(QWindow *window);
+
     // Where a window this wide goes on a screen with this geometry.
     static QPoint topCentre(const QRect &screen, int width);
     // rect in device pixels, rounded outwards so a scaled screen never loses the pill's edge.

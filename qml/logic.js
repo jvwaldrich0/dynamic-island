@@ -167,7 +167,10 @@ function pickPlayer(entries, nowMs, timeoutMs) {
     return best >= 0 ? best : bestPaused
 }
 
-function islandState(hasPlayer, hovered, open, hasAlert, menu, tour) {
+function islandState(hasPlayer, hovered, open, hasAlert, menu, tour, tiles) {
+    // A window held over the island: its layouts come before anything else.
+    if (tiles)
+        return "tiles"
     if (open)
         return "open"
     if (tour)
