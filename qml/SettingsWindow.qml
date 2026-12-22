@@ -6,6 +6,7 @@ import QtCore
 import org.kde.kirigami as Kirigami
 import Island
 import "logic.js" as L
+import "catholic.js" as C
 
 QQC.ApplicationWindow {
     id: win
@@ -107,6 +108,7 @@ QQC.ApplicationWindow {
             { label: "Calendar", icon: "view-calendar" },
             { label: "Weather", icon: "weather-few-clouds" },
             { label: "Prayer times", icon: "chronometer" },
+            { label: "Catholic prayer", source: "qrc:/data/cross.svg" },
             { label: "Quick buttons", icon: "view-grid" },
             { label: "Quick links", icon: "link" },
             { label: "General", icon: "preferences-system" }
@@ -183,7 +185,8 @@ QQC.ApplicationWindow {
                     required property int index
                     width: ListView.view.width
                     text: modelData.label
-                    icon.name: modelData.icon
+                    icon.name: modelData.icon || ""
+                    icon.source: modelData.source || ""
                     highlighted: win.page === index
                     onClicked: win.page = index
                 }
@@ -527,7 +530,7 @@ QQC.ApplicationWindow {
                             { key: "privacy", label: "Microphone and camera in use" },
                             { key: "devices", label: "Bluetooth devices connecting" },
                             { key: "power", label: "Charger plugged in or out" },
-                            { key: "prayer", label: "Prayer times" },
+                            { key: "prayer", label: "Prayer times and the Hours" },
                             { key: "allNotifications", label: "Show all notifications" }
                         ]
                         delegate: QQC.CheckBox {
@@ -1031,6 +1034,80 @@ QQC.ApplicationWindow {
                 }
             }
             Page {
+                title: "Catholic prayer"
+                Kirigami.FormLayout {
+                    id: catholicForm
+                    Layout.fillWidth: true
+                    readonly property bool on: win.prefs.catholic.hours
+                    readonly property string language: C.language(win.prefs.catholic.language, Qt.locale().name, win.prayerPlace ? win.prayerPlace.country : "")
+                    QQC.ComboBox {
+                        objectName: "catholicLanguage"
+                        Kirigami.FormData.label: "Prayers in:"
+                        textRole: "label"
+                        valueRole: "key"
+                        readonly property var choices: [
+                            { key: "auto", label: "Automatic (" + (C.language("auto", Qt.locale().name, win.prayerPlace ? win.prayerPlace.country : "") === "pt" ? "Português" : "English") + ")" },
+                            { key: "en", label: "English" },
+                            { key: "pt", label: "Português" }
+                        ]
+                        model: choices
+                        currentIndex: Math.max(0, choices.findIndex(c => c.key === win.prefs.catholic.language))
+                        onActivated: win.prefs.catholic.language = currentValue
+                    }
+                    QQC.CheckBox {
+                        objectName: "rosaryEnabled"
+                        Kirigami.FormData.label: "Rosary:"
+                        text: "Show the Rosary tab"
+                        checked: win.prefs.catholic.rosary
+                        onToggled: win.prefs.catholic.rosary = checked
+                    }
+                    QQC.Label {
+                        text: "Five decades with the day's mysteries, one prayer at a time. Space or → goes on, ← goes back."
+                        wrapMode: Text.Wrap
+                        Layout.maximumWidth: 380
+                        opacity: 0.7
+                    }
+                    QQC.CheckBox {
+                        objectName: "hoursEnabled"
+                        Kirigami.FormData.label: "Liturgy of the Hours:"
+                        text: "Show the Hours on Home, with an alert at each"
+                        checked: win.prefs.catholic.hours
+                        onToggled: win.prefs.catholic.hours = checked
+                    }
+                    QQC.Label {
+                        text: "Click an hour or its alert to open the day's text in the browser: " + (catholicForm.language === "pt" ? "liturgiadashoras.online" : "universalis.com") + "."
+                        wrapMode: Text.Wrap
+                        Layout.maximumWidth: 380
+                        opacity: 0.7
+                    }
+                    Repeater {
+                        model: C.HOUR_KEYS.length
+                        delegate: RowLayout {
+                            id: hourRow
+                            required property int index
+                            readonly property string key: C.HOUR_KEYS[index]
+                            Kirigami.FormData.label: C.HOUR_NAMES[catholicForm.language][index] + ":"
+                            enabled: catholicForm.on
+                            QQC.CheckBox {
+                                id: hourOn
+                                objectName: "hourOn-" + hourRow.key
+                                checked: !L.toList(win.prefs.catholic.hoursOff).includes(hourRow.key)
+                                onToggled: win.setHourOn(hourRow.key, checked)
+                            }
+                            QQC.TextField {
+                                objectName: "hourTime-" + hourRow.key
+                                enabled: hourOn.checked
+                                Layout.preferredWidth: 80
+                                horizontalAlignment: Text.AlignHCenter
+                                text: L.toList(win.prefs.catholic.hourTimes)[hourRow.index] || C.HOUR_DEFAULTS[hourRow.index]
+                                validator: RegularExpressionValidator { regularExpression: /([01]?\d|2[0-3]):[0-5]\d/ }
+                                onEditingFinished: win.setHourTime(hourRow.index, text)
+                            }
+                        }
+                    }
+                }
+            }
+            Page {
                 title: "Quick buttons"
                 Kirigami.FormLayout {
                     Layout.fillWidth: true
@@ -1163,6 +1240,16 @@ QQC.ApplicationWindow {
                 }
             }
         }
+    }
+
+    function setHourOn(key, on) {
+        const off = L.toList(win.prefs.catholic.hoursOff).filter(k => k !== key)
+        win.prefs.catholic.hoursOff = on ? off : off.concat([key])
+    }
+    function setHourTime(index, text) {
+        const list = C.HOUR_DEFAULTS.map((d, i) => L.toList(win.prefs.catholic.hourTimes)[i] || d)
+        list[index] = text.padStart(5, "0")
+        win.prefs.catholic.hourTimes = list
     }
 
     function setPrayerAdjust(index, value) {

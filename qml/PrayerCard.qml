@@ -1,8 +1,8 @@
 import QtQuick
 import "logic.js" as L
 
-// Today's five prayer times as a list under the timer, the next one in the accent colour;
-// after Isya, tomorrow's.
+// Today's prayer times as a list under the timer, the next one in the accent colour; after the
+// last one, tomorrow's. Used for the Islamic prayers and the Liturgy of the Hours.
 Column {
     id: card
 
@@ -11,6 +11,13 @@ Column {
     // { day(offset), next(nowMs) } or null while prayer times are off.
     property var prayers: null
     property var now: () => new Date()
+    property string title: "PRAYER TIMES"
+    property string emptyText: "Set a city in Settings → Weather for prayer times"
+    // Only the next one, when there's no room for the whole list.
+    property bool onlyNext: false
+    // The times can be clicked, to read that prayer.
+    property bool clickable: false
+    signal picked(string key)
 
     visible: prayers !== null
     spacing: 4
@@ -28,7 +35,7 @@ Column {
         return list.map(p => {
             const d = new Date(p.ms)
             return { key: p.key, name: p.name, time: L.clockTime(d, card.hour12) }
-        })
+        }).filter(p => !card.onlyNext || p.key === card.nextKey)
     }
 
     Timer {
@@ -39,7 +46,7 @@ Column {
     }
 
     Text {
-        text: "PRAYER TIMES"
+        text: card.title
         bottomPadding: 4
         color: palette.placeholderText
         font.pixelSize: 12
@@ -52,7 +59,7 @@ Column {
         visible: card.times.length === 0
         width: card.width
         wrapMode: Text.Wrap
-        text: "Set a city in Settings → Weather for prayer times"
+        text: card.emptyText
         color: palette.placeholderText
         font.pixelSize: 12
     }
@@ -62,12 +69,21 @@ Column {
         delegate: Item {
             required property var modelData
             readonly property bool isNext: modelData.key === card.nextKey
+            objectName: "prayerRow-" + modelData.key
             width: card.width
             height: 18
+            MouseArea {
+                id: rowArea
+                anchors.fill: parent
+                enabled: card.clickable
+                hoverEnabled: enabled
+                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onClicked: card.picked(modelData.key)
+            }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: modelData.name
-                color: isNext ? palette.accent : palette.placeholderText
+                color: isNext ? palette.accent : rowArea.containsMouse ? palette.windowText : palette.placeholderText
                 font.pixelSize: 13
                 font.weight: isNext ? Font.DemiBold : Font.Normal
             }

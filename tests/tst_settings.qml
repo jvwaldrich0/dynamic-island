@@ -104,7 +104,7 @@ TestCase {
         const row = findChild(win.contentItem, "searchResult" + win.results.indexOf(hit))
         verify(row)
         mouseClick(row)
-        compare(win.page, 9)
+        compare(win.pages[win.page].label, "General")
         compare(win.query, "")
     }
 
@@ -223,6 +223,36 @@ TestCase {
         compare(L.toList(prefs.prayer.adjust).map(Number), [0, 0, 0, 2, 0])
         prefs.prayer.enabled = false
         prefs.prayer.adjust = [0, 0, 0, 0, 0]
+    }
+
+    function test_catholic_settings() {
+        const { prefs, win } = make()
+        win.prayerPlace = { lat: -26.9, lon: -49.1, country: "BR" }
+        win.page = 7
+        compare(win.pages[win.page].label, "Catholic prayer")
+        const find = name => findChild(win.contentItem, name)
+        compare(find("catholicLanguage").currentText, "Automatic (Português)")
+        verify(!find("rosaryEnabled").checked)
+        verify(!find("hourOn-lauds").enabled)
+        mouseClick(find("rosaryEnabled"))
+        mouseClick(find("hoursEnabled"))
+        verify(prefs.catholic.rosary)
+        verify(prefs.catholic.hours)
+        verify(find("hourOn-lauds").enabled)
+        verify(!find("hourOn-terce").checked)
+        mouseClick(find("hourOn-terce"))
+        mouseClick(find("hourOn-lauds"))
+        compare(L.toList(prefs.catholic.hoursOff), ["none", "lauds"])
+        const vespers = find("hourTime-vespers")
+        compare(vespers.text, "18:00")
+        vespers.forceActiveFocus()
+        vespers.text = "7:45"
+        keyClick(Qt.Key_Return)
+        compare(L.toList(prefs.catholic.hourTimes)[5], "07:45")
+        compare(L.toList(prefs.catholic.hourTimes)[6], "21:00")
+        prefs.reset()
+        verify(!prefs.catholic.hours)
+        compare(L.toList(prefs.catholic.hoursOff), ["terce", "none"])
     }
 
     function test_own_adzan_recording() {

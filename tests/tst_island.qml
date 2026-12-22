@@ -1290,6 +1290,98 @@ Item {
             tryCompare(findChild(island, "prayerLine"), "visible", false)
         }
 
+        function fakeHours() {
+            const at = h => new Date(2026, 0, 15, h, 0).getTime()
+            const today = [{ key: "lauds", name: "Laudes", ms: at(7) }, { key: "vespers", name: "Vésperas", ms: at(18) }]
+            return { language: "pt", day: n => n === 0 ? today : [], next: nowMs => today.find(p => p.ms > nowMs) || null,
+                     link: key => "https://example.com/" + key }
+        }
+
+        function test_home_hours() {
+            const { island } = make(null)
+            let opened = ""
+            island.linkRequested.connect(url => opened = url)
+            island.now = () => new Date(2026, 0, 15, 15, 18)
+            island.open = true
+            const card = findChild(island, "hoursCard")
+            compare(card.visible, false)
+            island.hours = fakeHours()
+            tryCompare(card, "visible", true)
+            compare(card.title, "LITURGIA DAS HORAS")
+            compare(card.times.map(p => p.name + " " + p.time), ["Laudes 07:00", "Vésperas 18:00"])
+            compare(card.nextKey, "vespers")
+            // Beside the five prayer times there's only room for the next hour.
+            island.prayers = { day: n => [], next: nowMs => null }
+            compare(card.times.map(p => p.key), ["vespers"])
+            island.prayers = null
+            tryCompare(island, "height", island.size.h)
+            mouseClick(findChild(card, "prayerRow-vespers"))
+            compare(opened, "https://example.com/vespers")
+            compare(island.open, false)
+        }
+
+        function test_hour_alert_opens_its_text() {
+            const { island } = make(null)
+            let opened = ""
+            island.linkRequested.connect(url => opened = url)
+            island.showAlert({ kind: "hour", name: "Vésperas", time: "18:00", link: "https://example.com/vespers" }, 5000)
+            tryCompare(findChild(island, "prayerAlert"), "visible", true)
+            compare(findChild(island, "prayerAlertName").text, "Vésperas")
+            mouseClick(island, island.width / 2, 10)
+            compare(opened, "https://example.com/vespers")
+            compare(island.alert, null)
+        }
+
+        Component { id: rosaryComp; RosaryModel { language: "pt"; now: () => new Date(2026, 0, 15, 9, 0) } }
+
+        function test_rosary_tab() {
+            const { island } = make(null)
+            island.open = true
+            verify(!findChild(island, "homePanel").tabKeys.includes("rosary"))
+            const rosary = createTemporaryObject(rosaryComp, stage)
+            island.rosary = rosary
+            const panel = openTab(island, "rosary")
+            verify(panel.tabKeys.includes("rosary"))
+            verify(panel.wantsKeyboard)
+            compare(findChild(island, "rosaryPrayer").text, "Sinal da Cruz")
+            compare(findChild(island, "rosaryMystery").text, "Mistérios Luminosos")
+            compare(findChild(island, "rosaryBack").enabled, false)
+            verify(!panel.typing)
+            mouseClick(findChild(island, "rosaryNext"))
+            compare(findChild(island, "rosaryPrayer").text, "Creio")
+            // Held open while praying.
+            verify(panel.typing)
+            panel.forceActiveFocus()
+            keyClick(Qt.Key_Space)
+            keyClick(Qt.Key_Right)
+            compare(findChild(island, "rosaryPrayer").text, "Ave-Maria")
+            compare(findChild(island, "rosaryCount").text, "1 / 3")
+            keyClick(Qt.Key_Left)
+            compare(findChild(island, "rosaryPrayer").text, "Pai-Nosso")
+            mouseClick(findChild(island, "rosarySet-joyful"))
+            rosary.step = 7
+            compare(findChild(island, "rosaryMystery").text, "1. A Anunciação do Anjo a Maria")
+            // Closing the panel keeps the bead.
+            island.open = false
+            openTab(island, "rosary")
+            compare(rosary.step, 7)
+        }
+
+        function test_rosary_texts_fit_data() {
+            return [{ tag: "en" }, { tag: "pt" }]
+        }
+        function test_rosary_texts_fit(data) {
+            const { island } = make(null)
+            const rosary = createTemporaryObject(rosaryComp, stage, { language: data.tag })
+            island.rosary = rosary
+            openTab(island, "rosary")
+            const text = findChild(island, "rosaryText")
+            for (let i = 0; i < rosary.count; ++i) {
+                rosary.step = i
+                verify(text.contentHeight <= text.height, "step " + i + ": " + text.contentHeight + " > " + text.height)
+            }
+        }
+
         function test_peek_shows_current_activity() {
             const { island, timer } = make(null, true)
             mouseMove(island, 10, 10)

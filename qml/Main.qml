@@ -2,6 +2,7 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import Island
 import "logic.js" as L
+import "catholic.js" as C
 
 Window {
     id: root
@@ -423,6 +424,32 @@ Window {
         weather: weatherSource
     }
 
+    readonly property string catholicLanguage: C.language(prefs.catholic.language, Qt.locale().name, prayerTimes.place.country)
+    HoursSource {
+        id: hoursSource
+        prefs: prefs
+        language: root.catholicLanguage
+    }
+    RosaryModel {
+        id: rosaryModel
+        language: root.catholicLanguage
+    }
+    // An alert when it's time for one of the Hours; a click opens its text.
+    property var firedHours: []
+    Timer {
+        interval: 15000
+        repeat: true
+        running: prefs.catholic.hours
+        onTriggered: {
+            const due = L.prayerDue(hoursSource.day(0), Date.now(), root.firedHours)
+            if (!due)
+                return
+            root.firedHours = root.firedHours.concat([L.dayKeyOf(due.ms) + due.key]).slice(-20)
+            if (!SystemStatus.dndActive(fullScreen.active))
+                root.queueAlert({ kind: "hour", name: due.name, time: L.clockTime(new Date(due.ms), prefs.panel.hour12), link: hoursSource.link(due.key) }, 8000)
+        }
+    }
+
     // An alert at each prayer time. With the call to prayer on, the alert stays while it plays;
     // the sound starts on time even if the alert has to wait for the panel or another alert.
     property var firedPrayers: []
@@ -632,6 +659,8 @@ Window {
         idleMode: prefs.idle.mode
         glances: ({ events: prefs.idle.events, battery: prefs.idle.battery, time: prefs.idle.time, weather: prefs.idle.weather, updates: prefs.idle.updates, todo: prefs.idle.todo, meetings: prefs.show.meetings })
         prayers: prefs.prayer.enabled ? prayerTimes : null
+        hours: prefs.catholic.hours ? hoursSource : null
+        rosary: prefs.catholic.rosary ? rosaryModel : null
         updates: updatesWatcher.count
         updatePackages: updatesWatcher.packages
         btDevices: btWatcher.devices

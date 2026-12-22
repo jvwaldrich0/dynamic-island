@@ -1014,6 +1014,7 @@ function fullScreenAllowed(a, f) {
     case "device": return !!f.devices
     case "power": return !!f.power
     case "prayer":
+    case "hour":
     case "prayerSoon": return !!f.prayer
     case "notification": return !!f.allNotifications || a.urgency === 2 || toList(f.urgent).includes(notifKey(a))
     default: return true

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls as QQC
 import org.kde.kirigami as Kirigami
 import "logic.js" as L
+import "catholic.js" as C
 
 Item {
     id: panel
@@ -45,6 +46,9 @@ Item {
     property var weather: null
     property var calendar: null
     property var prayers: null
+    // HoursSource for the Liturgy of the Hours and RosaryModel for the Rosary tab, or null while they're off.
+    property var hours: null
+    property var rosary: null
     property bool hour12: false
     property string tab: "home"
     // Esc closes the panel. A focused search box handles its own Esc first.
@@ -63,6 +67,12 @@ Item {
         } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
             const back = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier)
             panel.tab = keys[(Math.max(0, at) + (back ? keys.length - 1 : 1)) % keys.length]
+            event.accepted = true
+        } else if (panel.tab === "rosary" && panel.rosary && [Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter, Qt.Key_Right].includes(event.key)) {
+            panel.rosary.forward()
+            event.accepted = true
+        } else if (panel.tab === "rosary" && panel.rosary && (event.key === Qt.Key_Left || event.key === Qt.Key_Backspace)) {
+            panel.rosary.back()
             event.accepted = true
         } else if (event.key === Qt.Key_Space && panel.player) {
             panel.player.PlayPause()
@@ -134,6 +144,7 @@ Item {
         { key: "timer", label: "Timer", icon: "chronometer" },
         { key: "mixer", label: "Sound Mixer", icon: "view-media-equalizer" },
         ...(history && history.settings.save ? [{ key: "notifications", label: "Notifications", icon: "notifications" }] : []),
+        ...(rosary ? [{ key: "rosary", label: (C.LABELS[rosary.language] || C.LABELS.en).rosary, icon: "qrc:/data/rosary.svg" }] : []),
         { divider: true },
         { key: "todo", label: "To-Do", icon: "view-list-symbolic" },
         { key: "system", label: "System", icon: "utilities-system-monitor-symbolic" },
@@ -142,11 +153,13 @@ Item {
     ]
     // The tabs the keyboard steps through, in order (the ⋯ menu isn't one).
     readonly property var tabKeys: tabList.filter(t => !t.divider && t.key !== "more").map(t => t.key)
-    readonly property bool wantsKeyboard: tab === "clipboard" || tab === "notes" || tab === "todo"
+    readonly property bool wantsKeyboard: tab === "clipboard" || tab === "notes" || tab === "todo" || tab === "rosary"
     // Home is shorter than the other tabs; the island shrinks to it. 0 means use the full height.
     readonly property real fitHeight: tab === "home" ? tabContent.y + homeTab.implicitHeight : 0
     readonly property bool typing: (clipboardTab.item && clipboardTab.item.typing) || (notesTab.item && notesTab.item.typing)
-                                   || (todoTab.item && todoTab.item.typing) || false
+                                   || (todoTab.item && todoTab.item.typing)
+                                   // Praying the rosary keeps the panel open with the pointer elsewhere, too.
+                                   || (tab === "rosary" && rosary !== null && rosary.praying) || false
 
     // "Deleted · Undo" for a few seconds after removing a note, clipboard item or task.
     // undo() puts it back; expire(), if given, runs once undo is no longer offered.
@@ -471,6 +484,19 @@ Item {
                     now: panel.now
                     hour12: panel.hour12
                 }
+                PrayerCard {
+                    objectName: "hoursCard"
+                    width: 200
+                    prayers: panel.hours
+                    now: panel.now
+                    hour12: panel.hour12
+                    readonly property var words: C.LABELS[panel.hours ? panel.hours.language : "en"] || C.LABELS.en
+                    title: words.hours
+                    emptyText: words.noHours
+                    onlyNext: panel.prayers !== null
+                    clickable: true
+                    onPicked: key => panel.linkRequested(panel.hours.link(key))
+                }
             }
         }
         MusicPlayer {
@@ -607,6 +633,12 @@ Item {
             anchors.fill: parent
             active: panel.tab === "system"
             sourceComponent: SystemTab { stats: SystemStats }
+        }
+        Loader {
+            objectName: "rosaryTab"
+            anchors.fill: parent
+            active: panel.tab === "rosary" && panel.rosary !== null
+            sourceComponent: RosaryTab { rosary: panel.rosary }
         }
         Loader {
             id: todoTab

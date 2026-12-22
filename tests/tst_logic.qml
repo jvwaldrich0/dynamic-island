@@ -990,6 +990,8 @@ TestCase {
     function test_prayer_alert_full_screen() {
         verify(L.fullScreenAllowed({ kind: "prayer" }, { prayer: true }))
         verify(!L.fullScreenAllowed({ kind: "prayer" }, { prayer: false }))
+        verify(L.fullScreenAllowed({ kind: "hour" }, { prayer: true }))
+        verify(!L.fullScreenAllowed({ kind: "hour" }, { prayer: false }))
     }
 
     function test_prayer_times_skip_what_the_sun_never_reaches() {

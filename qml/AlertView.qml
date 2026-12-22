@@ -447,14 +447,14 @@ Item {
 
     Row {
         objectName: "prayerAlert"
-        visible: view.a.kind === "prayer" || view.a.kind === "prayerSoon"
+        visible: view.a.kind === "prayer" || view.a.kind === "prayerSoon" || view.a.kind === "hour"
         anchors.centerIn: parent
         spacing: 8
         Kirigami.Icon {
             anchors.verticalCenter: parent.verticalCenter
             width: 16
             height: 16
-            source: "qrc:/data/prayer.svg"
+            source: view.a.kind === "hour" ? "qrc:/data/cross.svg" : "qrc:/data/prayer.svg"
             color: palette.accent
             isMask: true
         }

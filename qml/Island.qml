@@ -150,6 +150,9 @@ FocusScope {
     property bool userIdle: false
     // { day(offset), next(nowMs) } for the Home tab's prayer times, or null while they're off.
     property var prayers: null
+    // HoursSource and RosaryModel, or null while they're off.
+    property var hours: null
+    property var rosary: null
     property int glanceTick: 0
     readonly property var glance: {
         // Read only so refreshGlance() re-evaluates this binding.
@@ -505,7 +508,7 @@ FocusScope {
                 island.alert = null
                 return
             }
-            if (island.mode === "alert" && (island.alert.kind === "event" || island.alert.kind === "quake") && island.alert.link) {
+            if (island.mode === "alert" && (island.alert.kind === "event" || island.alert.kind === "quake" || island.alert.kind === "hour") && island.alert.link) {
                 island.linkRequested(island.alert.link)
                 island.alert = null
                 return
@@ -1496,6 +1499,8 @@ FocusScope {
             weather: island.weather
             calendar: island.calendar
             prayers: island.prayers
+            hours: island.hours
+            rosary: island.rosary
             now: island.now
             showQuickButtons: island.systemControls
             quickHidden: island.quickHidden

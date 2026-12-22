@@ -13,6 +13,7 @@ QtObject {
         behaviour: { cycleSeconds: 6, swipeHoldSeconds: 15, pausedMinutes: 5, openOnHover: false, coverLookup: true, lyrics: true, pillLyrics: true, lyricSourcesOff: [], pauseOnUnplug: true },
         weather: { city: "", latitude: 0, longitude: 0, fahrenheit: false, country: "" },
         prayer: { enabled: false, method: "auto", adzan: false, adjust: [0, 0, 0, 0, 0] },
+        catholic: { hours: false, hourTimes: ["06:00", "07:00", "09:00", "12:00", "15:00", "18:00", "21:00"], hoursOff: ["terce", "none"], rosary: false, language: "auto" },
         quickButtons: { hidden: [] },
         panel: { time: true, date: true, hour12: false },
         show: { levels: true, notifications: true, privacy: true, devices: true, meetings: true, power: true, jobs: true, internet: true, disk: true, events: true, quakes: true, vpn: true, memory: true, heat: true },
@@ -110,6 +111,17 @@ QtObject {
         property string adzanFile: ""
         // Subuh's own call (it adds "as-salatu khayrun minan naum"); "" uses adzanFile.
         property string adzanSubuhFile: ""
+    }
+
+    // Off by default. hourTimes and hoursOff go by C.HOUR_KEYS; language is "auto", "en" or "pt".
+    property Settings catholic: Settings {
+        location: prefs.location
+        category: "catholic"
+        property bool hours: prefs.defaults.catholic.hours
+        property var hourTimes: prefs.defaults.catholic.hourTimes
+        property var hoursOff: prefs.defaults.catholic.hoursOff
+        property bool rosary: prefs.defaults.catholic.rosary
+        property string language: prefs.defaults.catholic.language
     }
 
     property Settings quickButtons: Settings {

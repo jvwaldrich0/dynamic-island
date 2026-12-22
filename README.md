@@ -107,7 +107,7 @@ Over a full-screen game or film, alerts still show for a moment. Notifications o
 
 ### Panel tabs
 
-- **Home:** today's prayer times (if turned on), music, the month calendar, weather for the next few hours, upcoming events and the timer. Click a day in the calendar to see its events; public holidays are orange and festivals have an orange dot. Click the weather for the full forecast on weather.com. Events with a Meet, Zoom or Teams link get a Join button.
+- **Home:** today's prayer times and Liturgy of the Hours (if turned on), music, the month calendar, weather for the next few hours, upcoming events and the timer. Click a day in the calendar to see its events; public holidays are orange and festivals have an orange dot. Click the weather for the full forecast on weather.com. Events with a Meet, Zoom or Teams link get a Join button.
 - **Music:** the cover with a soft colour glow, seeking, shuffle, repeat and player volume. With more than one player open, pick which one the island follows. The lyrics button shows synced lyrics; click a line to jump to it. The level bars, seek bars and a thin edge on the pill can take the cover's main colour (Settings → Look).
 - **Timer:** drag the minute tape or pick a preset, or start a Pomodoro (25 minutes of focus, 5 minute breaks, a long break every fourth). The pill's countdown is red while you focus and green on a break.
 - **Sound mixer:** output and input devices, mic level, and volume for each app.
@@ -148,6 +148,13 @@ Weather comes from [Open-Meteo](https://open-meteo.com). Your location is found 
 - The method follows your country: Kemenag in Indonesia, JAKIM in Malaysia, MUIS in Singapore, Umm al-Qura in Saudi Arabia, and so on, with Muslim World League elsewhere. You can also pick one yourself, and move each prayer a few minutes to match your mosque.
 - From half an hour before each prayer, a short reminder pops up every 5 minutes. An alert comes at the prayer time.
 - The call to prayer has its own switch, also off by default. While it plays, the alert stays; click the alert to stop the sound. The built-in recording is [Beautiful adhan](https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg) by Adam-synagda (CC0), with the voice lightly brought forward. "Use my own…" plays an MP3, OGG, Opus, FLAC or WAV file of your choice instead, and Subuh can have its own.
+
+### Catholic prayer
+
+- Both parts are off by default, each with its own switch in Settings → Catholic prayer. They work beside the prayer times above or without them.
+- **Rosary:** a tab with the five decades, one prayer at a time, with the day's mysteries already chosen (you can pick others). Space or → goes on, ← goes back. Closing the panel keeps your place until the island is restarted.
+- **Liturgy of the Hours:** the Hours you pray, at the times you set, on Home, with an alert at each. Clicking one opens the day's text in your browser: [Universalis](https://universalis.com) in English, [Liturgia das Horas Online](https://liturgiadashoras.online) in Portuguese. The texts aren't included, since the translations are copyrighted. Nothing is sent until you click.
+- The prayers are in English or Portuguese, following your system language and then the country of your weather location, or your own choice.
 
 ### Lyrics and missing covers
 
