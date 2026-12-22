@@ -63,6 +63,11 @@ Rectangle {
             onAvailableChanged: load()
             onUrlChanged: load()
             onImageLoaded: requestPaint()
+            // The picture above loads on its own and may finish last; painting needs its size.
+            Connections {
+                target: cover
+                function onStatusChanged() { painted.load() }
+            }
             onWidthChanged: requestPaint()
             onHeightChanged: requestPaint()
             onPaint: {
