@@ -1,0 +1,69 @@
+#pragma once
+
+#include <QObject>
+#include <QString>
+#include <QTimer>
+#include <QVariantList>
+#include <qqmlintegration.h>
+
+namespace KRunner
+{
+class ResultsModel;
+}
+
+// What the island's search finds. It asks KRunner's own runners, so it knows the same things (apps,
+// sums, files, settings, windows) and follows what's chosen in System Settings → Search. Nothing is
+// loaded until prepare() is called for the first time.
+class AppSearch : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+
+    Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
+    // Still looking: results may yet change.
+    Q_PROPERTY(bool querying READ querying NOTIFY queryingChanged)
+    // Best first: { key, runner, title, subtitle, category, icon, actions: [{ text, icon }] }.
+    Q_PROPERTY(QVariantList results READ results NOTIFY resultsChanged)
+    // The apps used most, as Plasma keeps count: { key, title, icon }.
+    Q_PROPERTY(QVariantList frequent READ frequent NOTIFY frequentChanged)
+
+public:
+    explicit AppSearch(QObject *parent = nullptr);
+    ~AppSearch() override;
+
+    QString query() const { return m_query; }
+    void setQuery(const QString &query);
+    bool querying() const;
+    QVariantList results() const { return m_results; }
+    QVariantList frequent() const { return m_frequent; }
+
+    // Before each use: loads the runners and reads which apps are used most.
+    Q_INVOKABLE void prepare();
+    // Runs a result, or one of its actions when action isn't negative.
+    Q_INVOKABLE void run(const QString &key, int action = -1);
+    // Starts an app from frequent.
+    Q_INVOKABLE void launch(const QString &key);
+    // Forgets the last search, so the runners can let go of what they hold.
+    Q_INVOKABLE void clear();
+    Q_INVOKABLE void openSettings();
+
+    // The apps with these ids ("org.kde.dolphin.desktop") that still exist and belong in a menu.
+    static QVariantList apps(const QStringList &ids, int most);
+
+Q_SIGNALS:
+    void queryChanged();
+    void queryingChanged();
+    void resultsChanged();
+    void frequentChanged();
+    // A result that completes what's typed instead of opening something.
+    void queryRequested(const QString &query);
+
+private:
+    void read();
+
+    KRunner::ResultsModel *m_model = nullptr;
+    QTimer m_reading;
+    QString m_query;
+    QVariantList m_results;
+    QVariantList m_frequent;
+};

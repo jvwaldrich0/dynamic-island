@@ -1,0 +1,63 @@
+.pragma library
+// The search's list and how the keys move through it.
+
+// Sums and conversions: the title is what was asked for, not something to open.
+const ANSWERS = ["calculator", "unitconverter"]
+function isAnswer(result) { return ANSWERS.includes(result.runner) }
+
+// Results by kind, in the order their first one came: [{ header }, { result }, ...]. One kind alone
+// has no header and may be longer.
+function rows(results, most, alone) {
+    const kinds = []
+    for (const r of results) {
+        let kind = kinds.find(k => k.name === r.category)
+        if (!kind)
+            kinds.push(kind = { name: r.category, results: [] })
+        kind.results.push(r)
+    }
+    const out = []
+    for (const kind of kinds) {
+        if (kinds.length > 1)
+            out.push({ header: kind.name })
+        for (const r of kind.results.slice(0, kinds.length > 1 ? most : alone))
+            out.push({ result: r })
+    }
+    return out
+}
+
+function height(row) { return row.header !== undefined ? 26 : isAnswer(row.result) ? 60 : 46 }
+
+// The next row that can be picked, going round at the ends; -1 with none.
+function next(rows, from, dir) {
+    for (let step = 1; step <= rows.length; ++step) {
+        const i = ((from + dir * step) % rows.length + rows.length) % rows.length
+        if (rows[i].result)
+            return i
+    }
+    return -1
+}
+function first(rows) { return next(rows, -1, 1) }
+// Where a result is now, after the list changed.
+function find(rows, key) { return rows.findIndex(r => r.result && r.result.key === key) }
+
+// Tab goes through a row's actions before the next row. -1 is the row itself.
+function nextStop(rows, at, action, dir) {
+    if (at < 0)
+        return { at: first(rows), action: -1 }
+    const count = i => rows[i].result.actions.length
+    const to = action + dir
+    if (to >= -1 && to < count(at))
+        return { at: at, action: to }
+    const row = next(rows, at, dir)
+    return { at: row, action: dir > 0 ? -1 : count(row) - 1 }
+}
+
+// The grid of apps: left and right go on to the next line, up and down stay in it.
+function gridMove(count, columns, at, dx, dy) {
+    if (count === 0)
+        return -1
+    if (dx !== 0)
+        return (at + dx + count) % count
+    const to = at + dy * columns
+    return to < 0 || to >= count ? at : to
+}

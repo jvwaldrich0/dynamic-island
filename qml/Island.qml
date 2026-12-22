@@ -103,7 +103,7 @@ FocusScope {
     signal notificationsLeft()
     property string extraTool: "clipboard"
     // The clipboard and notes tabs need typing; the rest of the time the island never takes the keyboard.
-    readonly property bool wantsKeyboard: open && panelLoader.item !== null && (panelLoader.item.wantsKeyboard || openedByKeyboard)
+    readonly property bool wantsKeyboard: searching || open && panelLoader.item !== null && (panelLoader.item.wantsKeyboard || openedByKeyboard)
     property bool systemControls: true
     property bool open: false
     readonly property bool hovered: hover.hovered
@@ -320,6 +320,54 @@ FocusScope {
         alertTimer.interval = ms
         alertTimer.restart()
     }
+    // AppSearch, and whether the island is its search box now.
+    property var search: null
+    property bool searching: false
+    function toggleSearch() {
+        if (!search || searching) {
+            searching = false
+            return
+        }
+        runChosen()
+        open = false
+        menuOpen = false
+        alert = null
+        search.prepare()
+        searching = true
+    }
+    onSearchingChanged: {
+        if (searching) {
+            // Over the panel's own focus, which it gets back after.
+            searchLoader.forceActiveFocus()
+        } else {
+            panelLoader.focus = true
+            if (!chosen)
+                search.clear()
+        }
+    }
+    // Closing gives the keyboard back to the window that had it. That has to be over before another
+    // window is asked for, or the old one ends up in front of it.
+    property var chosen: null
+    function choose(what) {
+        chosen = what
+        searching = false
+        chosenTimer.restart()
+    }
+    function runChosen() {
+        if (!chosen)
+            return
+        const it = chosen
+        chosen = null
+        chosenTimer.stop()
+        if (it.app)
+            search.launch(it.key)
+        else
+            search.run(it.key, it.action)
+        search.clear()
+    }
+    Timer { id: chosenTimer; interval: 80; onTriggered: island.runChosen() }
+    onTourActiveChanged: if (tourActive) searching = false
+
     // Opened with Meta+N: the pointer is usually elsewhere, so hover-out only closes it once
     // the pointer has been on the panel (touched).
     property bool openedByKeyboard: false
@@ -355,6 +403,7 @@ FocusScope {
         if (open) {
             alert = null
             menuOpen = false
+            searching = false
         } else {
             requestedTab = ""
             if (flyer.visible)
@@ -391,7 +440,7 @@ FocusScope {
     readonly property bool cyclePaused: swipePause.running
     property int wheelAccum: 0
     property bool swipeUsed: false
-    readonly property string mode: L.islandState(activities.length > 0, hovered, open, alert !== null, menuOpen, tourActive, tiling !== null && tiling.choosing)
+    readonly property string mode: L.islandState(activities.length > 0, hovered, open, alert !== null, menuOpen, tourActive, tiling !== null && tiling.choosing, searching)
     readonly property bool playing: player !== null && player.playbackStatus === L.Status.Playing
 
     // The music peek is taller when the song has a length, to fit its seek bar.
@@ -413,6 +462,7 @@ FocusScope {
         // 14 + 18: panelLoader's top and bottom margins.
         tour: { w: 420, h: 116, r: 26 },
         tiles: tiling ? { w: tiling.grid.w, h: tiling.grid.h, r: 26 } : { w: idleWidth, h: barHeight, r: cornerRadius },
+        search: { w: fitted(660), h: searchLoader.item ? searchLoader.item.fitHeight : 64, r: 26 },
         menu: { w: 290, h: 16 + menuRows.length * 36, r: 22 },
         open: { w: 860, h: panelLoader.item && panelLoader.item.fitHeight > 0 ? panelLoader.item.fitHeight + 14 + 18 : 420, r: 30 }
     })
@@ -426,7 +476,7 @@ FocusScope {
                               : sizes[mode]
     // In front of the full-screen app while it has something to show, until it has folded away, and
     // of the tiles drawn over the screen.
-    readonly property bool wantsFront: (coveredByFullScreen && (open || alert !== null || height > 0.5)) || (tiling !== null && (tiling.dragging || tiling.flashing))
+    readonly property bool wantsFront: (coveredByFullScreen && (open || searching || alert !== null || height > 0.5)) || (tiling !== null && (tiling.dragging || tiling.flashing))
     // Where the island sits in its parent; the window's input region must track position too, not just size.
     readonly property rect inputRect: Qt.rect(x, y, width, height)
 
@@ -444,7 +494,9 @@ FocusScope {
             easing.overshoot: 1.2
         }
     }
-    Behavior on height { NumberAnimation { duration: island.tucked ? 260 : 420; easing.type: island.tucked ? Easing.InCubic : Easing.OutBack; easing.overshoot: 1.2 } }
+    // A list that changes with every letter shouldn't bounce each time.
+    readonly property bool calmHeight: tucked || (searchLoader.item !== null && searchLoader.item.settled)
+    Behavior on height { NumberAnimation { duration: island.calmHeight ? 260 : 420; easing.type: island.tucked ? Easing.InCubic : island.calmHeight ? Easing.OutCubic : Easing.OutBack; easing.overshoot: 1.2 } }
 
     // The position timer only runs while playing, so fetch once on open.
     onModeChanged: {
@@ -588,7 +640,7 @@ FocusScope {
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         onPressed: island.pressedForTrace()
         onClicked: mouse => {
-            if (island.mode === "tiles")
+            if (island.mode === "tiles" || island.mode === "search")
                 return
             if (island.mode === "tour")
                 return
@@ -635,7 +687,7 @@ FocusScope {
             island.open = true
         }
         onWheel: wheel => {
-            if (island.open) {
+            if (island.open || island.searching) {
                 wheel.accepted = false
                 return
             }
@@ -1574,6 +1626,21 @@ FocusScope {
         const target = panelLoader.item.coverTarget()
         if (target)
             flyer.fly(art, target, panelLoader.item)
+    }
+
+    Loader {
+        id: searchLoader
+        objectName: "searchLoader"
+        active: island.searching
+        anchors.fill: parent
+        clip: true
+        sourceComponent: SearchBox {
+            search: island.search
+            mostHeight: 430
+            onCloseRequested: island.searching = false
+            onRunRequested: (key, action) => island.choose({ key: key, action: action, app: false })
+            onLaunchRequested: key => island.choose({ key: key, action: -1, app: true })
+        }
     }
 
     Loader {

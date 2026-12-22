@@ -46,9 +46,9 @@ Window {
     }
 
     function updateKeyboard() {
-        InputRegion.setKeyboard(root, island.wantsKeyboard || addonBar.wantsKeyboard, island.openedByKeyboard)
+        InputRegion.setKeyboard(root, island.wantsKeyboard || addonBar.wantsKeyboard, island.openedByKeyboard || island.searching)
         // Back to the island, whose panel expects the keys.
-        if (!addonBar.wantsKeyboard)
+        if (!addonBar.wantsKeyboard && !island.searching)
             island.forceActiveFocus()
     }
     // The window's regions are in its own units; what's in the world is measured before the zoom.
@@ -82,6 +82,8 @@ Window {
         calendar: calendarSource
         country: root.country
         appConfig: AppConfig
+        shortcuts: shortcuts
+        search: appSearch
         blur: blurSettings
         tray: trayHost
         assistants: [claudeUsage, codexUsage]
@@ -226,7 +228,12 @@ Window {
         accent: prefs.style.accent
         Component.onCompleted: InputRegion.setOverlay(this)
     }
+    AppSearch { id: appSearch }
+    // Another window has been picked: like a menu, the search goes away.
+    onActiveChanged: if (!active) island.searching = false
     PanelShortcut {
+        id: shortcuts
+        onSearchActivated: island.toggleSearch()
         onActivated: island.toggleFromKeyboard()
         onClipboardActivated: island.openTabFromKeyboard("clipboard")
     }
@@ -253,7 +260,7 @@ Window {
         flushAlerts()
     }
     function flushAlerts() {
-        if (!queuedAlerts.length || island.open || island.alert !== null)
+        if (!queuedAlerts.length || island.open || island.searching || island.alert !== null)
             return
         const next = queuedAlerts[0]
         queuedAlerts = queuedAlerts.slice(1)
@@ -264,6 +271,10 @@ Window {
     Connections {
         target: island
         function onOpenChanged() { root.flushAlerts() }
+        function onSearchingChanged() {
+            root.updateKeyboard()
+            root.flushAlerts()
+        }
         function onAlertChanged() { root.flushAlerts() }
     }
 
@@ -697,7 +708,7 @@ Window {
             calendar: calendarSource
             holidays: holidaySource
             observances: prefs.calendar.observances
-            panelOpen: island.open || tiles.choosing
+            panelOpen: island.open || island.searching || tiles.choosing
             onPopupOpened: id => {
                 if (id === "date" || id === "weather")
                     calendarSource.refreshIfStale()
@@ -785,6 +796,7 @@ Window {
                 colors: L.toList(prefs.tools.colors)
                 onColorPickRequested: SystemStatus.pickColor()
                 onCopyRequested: text => clipboardHistory.copyText(text)
+                search: appSearch
                 tiling: prefs.tiling.enabled ? tiles : null
                 extraTool: prefs.panel.extraTool
                 onExtraToolChanged: prefs.panel.extraTool = extraTool

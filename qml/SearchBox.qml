@@ -1,0 +1,445 @@
+import QtQuick
+import QtQuick.Controls as QQC
+import org.kde.kirigami as Kirigami
+import "search.js" as S
+
+// The island as a search box: the apps used most until something is typed, then what AppSearch finds.
+FocusScope {
+    id: box
+    property var search: null
+    // The tallest it may get; past that the list scrolls.
+    property real mostHeight: 430
+    signal closeRequested()
+    // Something was chosen: a result by its key and action, or an app from the grid.
+    signal runRequested(string key, int action)
+    signal launchRequested(string key)
+
+    readonly property bool typed: input.text.trim() !== ""
+    readonly property var apps: search ? search.frequent : []
+    readonly property var rows: typed && search ? S.rows(search.results, 5, 8) : []
+    // The picked row, or app while nothing is typed, and which of the row's actions (-1 for itself).
+    property int at: typed ? -1 : 0
+    property int action: -1
+    // Moved there by hand: it stays on that result while more come in.
+    property bool moved: false
+    readonly property var picked: typed && rows[at] ? rows[at].result || null : null
+    // Only once it has looked for what's typed now.
+    readonly property bool nothing: typed && rows.length === 0 && search !== null && search.query === input.text && !search.querying
+
+    readonly property int columns: 6
+    readonly property int head: 58
+    readonly property real listHeight: rows.reduce((sum, r) => sum + S.height(r), 0)
+    readonly property real wanted: nothing || (!typed && apps.length === 0) ? 48
+                                 : typed ? listHeight : Math.ceil(apps.length / columns) * cellHeight
+    readonly property int cellHeight: 92
+    // Keeps its height until the first results are in, instead of folding up for a moment.
+    property real lastWanted: 0
+    readonly property bool waiting: typed && rows.length === 0 && !nothing
+    onWantedChanged: if (!typed || rows.length > 0 || nothing) lastWanted = wanted
+    Component.onCompleted: {
+        lastWanted = wanted
+        input.forceActiveFocus()
+    }
+    readonly property real fitHeight: Math.min(mostHeight, head + (waiting ? lastWanted : wanted) + 12)
+    // Done growing out of the pill.
+    property bool settled: false
+    Timer { interval: 450; running: true; onTriggered: box.settled = true }
+
+    onRowsChanged: {
+        const kept = moved && lastKey ? S.find(rows, lastKey) : -1
+        if (kept < 0) {
+            moved = false
+            action = -1
+        }
+        at = typed ? (kept >= 0 ? kept : S.first(rows)) : 0
+        if (typed)
+            list.positionViewAtIndex(moved ? Math.max(0, at) : 0, moved ? ListView.Contain : ListView.Beginning)
+    }
+    // What `at` points to by name, as the rows change under it.
+    property string lastKey: ""
+    onPickedChanged: if (picked) lastKey = picked.key
+
+    function pick(row, withAction, byHand) {
+        at = row
+        action = withAction
+        if (byHand)
+            moved = true
+        if (typed)
+            // With the first row its heading comes into view too.
+            list.positionViewAtIndex(row === S.first(rows) ? 0 : row, ListView.Contain)
+    }
+    function step(dx, dy) {
+        if (!typed)
+            pick(S.gridMove(apps.length, columns, at, dx, dy), -1, true)
+        else if (rows.length)
+            pick(S.next(rows, at, dx || dy), -1, true)
+    }
+    function tab(dir) {
+        if (!typed) {
+            step(dir, 0)
+        } else if (rows.length) {
+            const stop = S.nextStop(rows, at, action, dir)
+            pick(stop.at, stop.action, true)
+        }
+    }
+
+    // Enter right after the last letter waits for that letter's results; what shows is from before it.
+    property bool eager: false
+    function accept() {
+        if (typed && !moved && search.querying) {
+            eager = true
+            patience.restart()
+            return
+        }
+        runPicked()
+    }
+    Timer { id: patience; interval: 400; onTriggered: box.finishEager() }
+    Connections {
+        target: box.search
+        ignoreUnknownSignals: true
+        function onQueryingChanged() { if (!box.search.querying) box.finishEager() }
+        function onQueryRequested(query) {
+            input.text = query
+            input.cursorPosition = query.length
+        }
+    }
+    function finishEager() {
+        if (!eager)
+            return
+        // Nothing yet from the slow ones: go on waiting.
+        if (!picked && search.querying)
+            return patience.restart()
+        eager = false
+        runPicked()
+    }
+    function runPicked() {
+        if (!typed) {
+            if (apps[at])
+                launchRequested(apps[at].key)
+            return
+        }
+        if (!picked)
+            return
+        // These only fill in the search box.
+        if (picked.runner === "helprunner")
+            search.run(picked.key, action)
+        else
+            // Enter on a sum copies the answer.
+            runRequested(picked.key, action < 0 && S.isAnswer(picked) && picked.actions.length ? 0 : action)
+    }
+
+    // The pointer picks only when it moves, not when a list appears or scrolls under it.
+    property point pointer: Qt.point(-1, -1)
+    function pointed(item, x, y) {
+        const p = item.mapToItem(box, x, y)
+        const really = pointer.x >= 0 && (Math.abs(p.x - pointer.x) > 1 || Math.abs(p.y - pointer.y) > 1)
+        pointer = p
+        return really
+    }
+
+    Item {
+        id: header
+        width: parent.width
+        height: box.head
+        Kirigami.Icon {
+            id: glass
+            x: 22
+            anchors.verticalCenter: parent.verticalCenter
+            width: 20
+            height: 20
+            source: "search-symbolic"
+            fallback: "search"
+            color: palette.placeholderText
+            isMask: true
+        }
+        TextInput {
+            id: input
+            objectName: "searchInput"
+            anchors.left: glass.right
+            anchors.leftMargin: 14
+            anchors.right: parent.right
+            anchors.rightMargin: 22
+            anchors.verticalCenter: parent.verticalCenter
+            focus: true
+            clip: true
+            color: palette.windowText
+            selectionColor: palette.accent
+            selectedTextColor: "#ffffff"
+            font.pixelSize: 20
+            onTextChanged: {
+                box.moved = false
+                box.eager = false
+                box.action = -1
+                if (box.search)
+                    box.search.query = text
+            }
+            Text {
+                visible: !input.text && !input.preeditText
+                text: "Search apps, files and settings"
+                color: palette.placeholderText
+                font: input.font
+            }
+            Keys.onPressed: event => {
+                const ctrl = event.modifiers & Qt.ControlModifier
+                event.accepted = true
+                if (event.key === Qt.Key_Escape)
+                    box.closeRequested()
+                else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                    box.accept()
+                else if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_N))
+                    box.step(0, 1)
+                else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_P))
+                    box.step(0, -1)
+                else if (event.key === Qt.Key_Tab)
+                    box.tab(1)
+                else if (event.key === Qt.Key_Backtab)
+                    box.tab(-1)
+                // The arrows move in the text once there is some.
+                else if (!input.text && event.key === Qt.Key_Right)
+                    box.step(1, 0)
+                else if (!input.text && event.key === Qt.Key_Left)
+                    box.step(-1, 0)
+                else
+                    event.accepted = false
+            }
+        }
+        Rectangle {
+            x: 16
+            width: parent.width - 32
+            height: 1
+            anchors.bottom: parent.bottom
+            color: Qt.alpha(palette.windowText, 0.1)
+        }
+    }
+
+    Text {
+        objectName: "searchNothing"
+        visible: box.nothing || (!box.typed && box.apps.length === 0)
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: box.head + 18
+        text: box.nothing ? "Nothing found" : "Start typing to search"
+        color: palette.placeholderText
+        font.pixelSize: 13
+    }
+
+    // The apps used most.
+    Grid {
+        id: grid
+        objectName: "searchApps"
+        visible: !box.typed
+        x: 12
+        y: box.head + 6
+        columns: box.columns
+        Repeater {
+            model: box.typed ? 0 : box.apps.length
+            Item {
+                id: cell
+                required property int index
+                objectName: "searchApp" + index
+                readonly property var app: box.apps[index] || { key: "", title: "", icon: "" }
+                readonly property bool current: box.at === index
+                width: (box.width - 24) / box.columns
+                height: box.cellHeight
+
+                // One after the other, as the island opens around them.
+                property real arrived: 0
+                opacity: arrived
+                transform: Translate { y: -10 * (1 - cell.arrived) }
+                SequentialAnimation {
+                    running: true
+                    PauseAnimation { duration: 70 + 14 * cell.index }
+                    NumberAnimation { target: cell; property: "arrived"; to: 1; duration: 220; easing.type: Easing.OutCubic }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    radius: 14
+                    color: Qt.alpha(palette.windowText, cell.current ? 0.12 : 0)
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                }
+                Kirigami.Icon {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 13
+                    width: 42
+                    height: 42
+                    source: cell.app.icon
+                    // Only for one-colour icons, which would follow Plasma's theme and not the island's.
+                    color: palette.windowText
+                    fallback: "application-x-executable"
+                    scale: cell.current ? 1.08 : 1
+                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                }
+                Text {
+                    x: 8
+                    y: 62
+                    width: parent.width - 16
+                    horizontalAlignment: Text.AlignHCenter
+                    text: cell.app.title
+                    textFormat: Text.PlainText
+                    color: palette.windowText
+                    font.pixelSize: 12
+                    elide: Text.ElideRight
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onPositionChanged: mouse => { if (box.pointed(this, mouse.x, mouse.y)) box.pick(cell.index, -1, true) }
+                    onClicked: {
+                        box.pick(cell.index, -1, true)
+                        box.runPicked()
+                    }
+                }
+            }
+        }
+    }
+
+    ListView {
+        id: list
+        objectName: "searchList"
+        visible: box.typed
+        x: 10
+        y: box.head + 4
+        width: parent.width - 20
+        height: Math.max(0, box.fitHeight - y - 8)
+        clip: true
+        model: box.rows
+        boundsBehavior: Flickable.StopAtBounds
+        interactive: box.listHeight > height
+        QQC.ScrollBar.vertical: QQC.ScrollBar { policy: list.interactive ? QQC.ScrollBar.AsNeeded : QQC.ScrollBar.AlwaysOff }
+
+        delegate: Item {
+            id: row
+            required property var modelData
+            required property int index
+            readonly property var result: modelData.result || null
+            readonly property bool current: result !== null && box.at === index
+            readonly property bool answer: result !== null && S.isAnswer(result)
+            objectName: result ? "searchRow" + index : "searchHeader" + index
+            width: list.width
+            height: S.height(modelData)
+
+            Text {
+                visible: row.result === null
+                x: 12
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 5
+                text: row.modelData.header || ""
+                color: palette.mid
+                font.pixelSize: 12
+            }
+            Rectangle {
+                visible: row.result !== null
+                anchors.fill: parent
+                anchors.topMargin: 1
+                anchors.bottomMargin: 1
+                radius: 12
+                color: Qt.alpha(palette.windowText, row.current ? 0.12 : 0)
+            }
+            MouseArea {
+                anchors.fill: parent
+                enabled: row.result !== null
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onPositionChanged: mouse => { if (box.pointed(this, mouse.x, mouse.y)) box.pick(row.index, -1, true) }
+                onClicked: {
+                    box.pick(row.index, -1, true)
+                    box.runPicked()
+                }
+            }
+            Kirigami.Icon {
+                id: icon
+                visible: row.result !== null
+                x: 12
+                anchors.verticalCenter: parent.verticalCenter
+                width: 30
+                height: 30
+                source: row.result ? row.result.icon : ""
+                color: palette.windowText
+                fallback: "application-x-executable"
+            }
+            Column {
+                visible: row.result !== null
+                anchors.left: icon.right
+                anchors.leftMargin: 12
+                anchors.right: ends.left
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                Text {
+                    objectName: "searchTitle"
+                    width: parent.width
+                    text: row.result ? row.result.title : ""
+                    textFormat: Text.PlainText
+                    color: palette.windowText
+                    font.pixelSize: row.answer ? 22 : 14
+                    font.weight: row.answer ? Font.DemiBold : Font.Medium
+                    maximumLineCount: 1
+                    elide: Text.ElideRight
+                }
+                Text {
+                    width: parent.width
+                    visible: text !== ""
+                    text: row.result ? row.result.subtitle : ""
+                    textFormat: Text.PlainText
+                    color: palette.placeholderText
+                    font.pixelSize: 12
+                    maximumLineCount: 1
+                    elide: Text.ElideMiddle
+                }
+            }
+            // What else can be done with the picked one, and what Enter does.
+            Row {
+                id: ends
+                visible: row.current
+                width: visible ? implicitWidth : 0
+                anchors.right: parent.right
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+                Repeater {
+                    model: row.current ? row.result.actions : []
+                    Rectangle {
+                        id: button
+                        required property var modelData
+                        required property int index
+                        objectName: "searchAction" + index
+                        readonly property bool on: box.action === index || buttonArea.containsMouse
+                        width: 30
+                        height: 30
+                        radius: 9
+                        color: box.action === index ? palette.accent : Qt.alpha(palette.windowText, buttonArea.containsMouse ? 0.16 : 0)
+                        Kirigami.Icon {
+                            anchors.centerIn: parent
+                            width: 16
+                            height: 16
+                            source: button.modelData.icon
+                            color: box.action === button.index ? "#ffffff" : palette.windowText
+                            isMask: true
+                        }
+                        QQC.ToolTip.visible: on
+                        QQC.ToolTip.text: button.modelData.text
+                        QQC.ToolTip.delay: 300
+                        MouseArea {
+                            id: buttonArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                box.pick(row.index, button.index, true)
+                                box.runPicked()
+                            }
+                        }
+                    }
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    leftPadding: 6
+                    text: row.answer ? "Copy ↵" : "↵"
+                    color: palette.placeholderText
+                    font.pixelSize: 13
+                }
+            }
+        }
+    }
+}

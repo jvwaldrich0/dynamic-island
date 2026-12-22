@@ -1,12 +1,19 @@
 #include "panelshortcut.h"
 
 #include <KGlobalAccel>
+#include <KGlobalShortcutInfo>
 #include <QAction>
+#include <QCoreApplication>
+#include <QTimer>
+#include <algorithm>
+
+static const QList<QKeySequence> kSearchKeys{QKeySequence(Qt::ALT | Qt::Key_Space)};
 
 PanelShortcut::PanelShortcut(QObject *parent)
     : QObject(parent)
     , m_action(new QAction(this))
     , m_clipboard(new QAction(this))
+    , m_search(new QAction(this))
 {
     m_action->setObjectName(QStringLiteral("toggle-panel"));
     m_action->setText(QStringLiteral("Open or close the panel"));
@@ -22,4 +29,48 @@ PanelShortcut::PanelShortcut(QObject *parent)
     KGlobalAccel::self()->setDefaultShortcut(m_clipboard, clipKeys);
     KGlobalAccel::self()->setShortcut(m_clipboard, clipKeys, KGlobalAccel::Autoloading);
     connect(m_clipboard, &QAction::triggered, this, &PanelShortcut::clipboardActivated);
+
+    m_search->setObjectName(QStringLiteral("search"));
+    m_search->setText(QStringLiteral("Search apps, files and settings"));
+    KGlobalAccel::self()->setDefaultShortcut(m_search, kSearchKeys);
+    KGlobalAccel::self()->setShortcut(m_search, kSearchKeys, KGlobalAccel::Autoloading);
+    connect(m_search, &QAction::triggered, this, &PanelShortcut::searchActivated);
+    connect(KGlobalAccel::self(), &KGlobalAccel::globalShortcutChanged, this, [this](QAction *action) {
+        if (action == m_search)
+            Q_EMIT searchKeysChanged();
+    });
+}
+
+QStringList PanelShortcut::searchKeys() const
+{
+    QStringList mine;
+    const auto keys = KGlobalAccel::self()->shortcut(m_search);
+    for (const QKeySequence &key : keys) {
+        if (key.isEmpty())
+            continue;
+        // Plasma lets two programs hold the same keys, and the one that asked first gets them.
+        const auto holders = KGlobalAccel::globalShortcutsByKey(key);
+        const bool taken = std::any_of(holders.begin(), holders.end(), [this](const KGlobalShortcutInfo &holder) {
+            return holder.uniqueName() != m_search->objectName() || holder.componentUniqueName() != QCoreApplication::applicationName();
+        });
+        if (!taken)
+            mine << key.toString(QKeySequence::PortableText);
+    }
+    return mine;
+}
+
+void PanelShortcut::takeSearchKey(const QString &key)
+{
+    // As text "Meta" is only a modifier; as a key it's the one pressed on its own.
+    const QKeySequence keys = key == QLatin1String("Meta") ? QKeySequence(Qt::Key_Meta) : QKeySequence::fromString(key, QKeySequence::PortableText);
+    QList<QKeySequence> all = KGlobalAccel::self()->shortcut(m_search);
+    if (!all.contains(keys))
+        all << keys;
+    KGlobalAccel::stealShortcutSystemwide(keys);
+    // That takes them from everyone, the island too, and word of it comes back a moment later;
+    // asked for any sooner, they would be lost again.
+    QTimer::singleShot(300, this, [this, all] {
+        KGlobalAccel::self()->setShortcut(m_search, all, KGlobalAccel::NoAutoloading);
+        Q_EMIT searchKeysChanged();
+    });
 }
