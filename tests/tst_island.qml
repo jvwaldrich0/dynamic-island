@@ -161,6 +161,76 @@ Item {
             tryCompare(island, "width", 300)
         }
 
+        function test_time_always_shown() {
+            const { island, fake } = make({})
+            island.now = () => new Date(2026, 0, 15, 15, 18)
+            const time = findChild(island, "pinnedTime")
+            tryCompare(island, "width", 260)
+            compare(time.visible, false)
+            island.alwaysTime = true
+            tryCompare(time, "opacity", 1)
+            compare(time.text, "15:18")
+            // The pill grows for it, so the song keeps its room and starts after it.
+            tryCompare(island, "width", 260 + island.timeInset)
+            const title = findChild(island, "compactTitle")
+            verify(title.mapToItem(island, 0, 0).x > time.x + time.width)
+            // On hover and in an alert too.
+            mouseMove(island, 20, 10)
+            tryCompare(island, "mode", "peek")
+            compare(island.showPinnedTime, true)
+            mouseMove(stage, 1090, 510)
+            island.showAlert({ kind: "hour", name: "Laudes", time: "07:00" }, 5000)
+            compare(island.showPinnedTime, true)
+            tryCompare(island, "width", 300 + island.timeInset)
+            island.alert = null
+            // Not in the open panel, which has its own clock.
+            island.open = true
+            tryCompare(time, "visible", false)
+        }
+
+        function test_time_shown_once_when_idle() {
+            const { island } = make(null)
+            island.now = () => new Date(2026, 0, 15, 15, 18)
+            island.alwaysTime = true
+            const time = findChild(island, "pinnedTime")
+            const glance = (o) => Object.assign({ events: false, battery: false, time: true, weather: false, updates: false, todo: false }, o)
+            island.glances = glance({})
+            tryCompare(time, "visible", false)
+            compare(findChild(island, "glanceTime").text, "15:18")
+            // The glance's own clock off, and an empty pill: in the middle.
+            island.glances = glance({ time: false })
+            tryCompare(time, "opacity", 1)
+            compare(island.timeInset, 0)
+            tryVerify(() => Math.abs(time.x + time.width / 2 - island.width / 2) < 2)
+            island.idleMode = "nothing"
+            compare(island.showPinnedTime, true)
+            island.idleMode = "animation"
+            verify(island.timeInset > 0)
+        }
+
+        function test_time_follows_the_minute() {
+            const { island } = make({})
+            let ms = new Date(2026, 0, 15, 15, 18, 59, 800).getTime()
+            island.now = () => new Date(ms)
+            island.alwaysTime = true
+            compare(findChild(island, "pinnedTime").text, "15:18")
+            ms += 260
+            tryCompare(findChild(island, "pinnedTime"), "text", "15:19", 2000)
+        }
+
+        function test_wide_pill() {
+            const { island } = make({})
+            island.compactWidth = 700
+            tryCompare(island, "width", 700)
+            // Hovering never makes it narrower: it would shrink away from the pointer.
+            mouseMove(island, 20, 10)
+            tryCompare(island, "mode", "peek")
+            verify(island.size.w >= 700)
+            // Nor wider than the window.
+            island.compactWidth = 5000
+            tryCompare(island, "width", stage.width - 20)
+        }
+
         function test_open_on_hover() {
             const { island } = make()
             island.openOnHover = true

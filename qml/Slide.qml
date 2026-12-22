@@ -4,7 +4,10 @@ import QtQuick
 Item {
     id: slide
     property bool shown
+    // Room kept free at the left, for the time that stays there.
+    property real inset: 0
     anchors.fill: parent
+    anchors.leftMargin: inset
     opacity: shown ? 1 : 0
     visible: opacity > 0
     // Old content leaves fast and the new one fades in after it, so they never overlap visibly.

@@ -641,6 +641,7 @@ Window {
         onWantsKeyboardChanged: InputRegion.setKeyboard(root, wantsKeyboard, openedByKeyboard)
         onOpenedByKeyboardChanged: InputRegion.setKeyboard(root, wantsKeyboard, openedByKeyboard)
         barHeight: prefs.shape.height
+        alwaysTime: prefs.shape.alwaysTime
         idleWidth: prefs.shape.idleWidth
         compactWidth: prefs.shape.compactWidth
         cornerRadius: prefs.shape.radius

@@ -367,15 +367,24 @@ QQC.ApplicationWindow {
                         value: win.prefs.shape.height
                         onMoved: v => win.prefs.shape.height = v
                     }
+                    QQC.CheckBox {
+                        objectName: "alwaysTime"
+                        Kirigami.FormData.label: "Time:"
+                        text: "Always show it, also with music, timers and alerts"
+                        checked: win.prefs.shape.alwaysTime
+                        onToggled: win.prefs.shape.alwaysTime = checked
+                    }
                     SliderRow {
-                        Kirigami.FormData.label: "Width when empty:"
-                        from: 100; to: 320; suffix: " px"
+                        objectName: "idleWidth"
+                        Kirigami.FormData.label: "Width when idle:"
+                        from: 100; to: 760; suffix: " px"
                         value: win.prefs.shape.idleWidth
                         onMoved: v => win.prefs.shape.idleWidth = v
                     }
                     SliderRow {
+                        objectName: "compactWidth"
                         Kirigami.FormData.label: "Width with music or timer:"
-                        from: 160; to: 420; suffix: " px"
+                        from: 160; to: 760; suffix: " px"
                         value: win.prefs.shape.compactWidth
                         onMoved: v => win.prefs.shape.compactWidth = v
                     }

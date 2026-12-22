@@ -70,7 +70,7 @@ FocusScope {
         if (room <= compactWidth)
             return compactWidth
         // A line that needs a wider pill gets a little air on either side of it.
-        const most = Math.max(compactWidth, (parent ? parent.width : 900) - 20 - indicatorWidth)
+        const most = Math.max(compactWidth, (parent ? parent.width : 900) - 20 - indicatorWidth - timeInset)
         return Math.min(room + 24, most)
     }
     property bool coverTinted: false
@@ -166,6 +166,28 @@ FocusScope {
         })
     }
     function refreshGlance() { glanceTick++ }
+
+    // The time at the left end of the closed pill whatever else it shows. The idle pill's own
+    // clock already does that job, so the two never show together.
+    property bool alwaysTime: false
+    readonly property bool idleClock: idleMode === "glances" && glance.kind === "clock" && glance.showTime
+    readonly property bool showPinnedTime: alwaysTime && (mode === "compact" || mode === "peek" || mode === "alert" || (mode === "idle" && !idleClock))
+    // An idle pill with nothing else in it has the time in the middle.
+    readonly property bool pinnedTimeAlone: mode === "idle" && (idleMode === "nothing" || (idleMode === "glances" && glance.kind === "none"))
+    readonly property real timeInset: showPinnedTime && !pinnedTimeAlone ? Math.ceil(pinnedTime.implicitWidth) + 14 : 0
+    Timer {
+        // Fires just after each minute starts, so the time is never behind.
+        interval: 60050 - island.now().getTime() % 60000
+        running: island.alwaysTime
+        onTriggered: {
+            island.refreshGlance()
+            interval = 60050 - island.now().getTime() % 60000
+            restart()
+        }
+    }
+    // A pill never wider than the window it's drawn in, the curves at its top included.
+    function fitted(w) { return Math.min(w, (parent && parent.width > 0 ? parent.width : 900) - 20) }
+    function withTime(s) { return { w: fitted(s.w + timeInset), h: s.h, r: s.r } }
     signal settingsRequested()
     // Bring the app forward (its window showing the site, for a browser), starting it if it isn't open.
     signal notificationClicked(string desktopEntry, string origin)
@@ -304,16 +326,18 @@ FocusScope {
     readonly property bool peekHasBar: activity === "music" && player !== null && player.length > 0
 
     readonly property var sizes: ({
-        idle: { w: (idleMode !== "glances" ? idleWidth
+        idle: { w: fitted((idleMode !== "glances" ? idleWidth
                     : glance.kind === "event" ? Math.max(idleWidth, glance.link ? 290 : 230)
                     : glance.kind === "todo" ? Math.max(idleWidth, 250)
                     : glance.kind === "deviceLow" ? Math.max(idleWidth, 230)
                     : glance.kind === "clock" && glance.showBattery && glance.showTime && glance.showWeather ? Math.max(idleWidth, 200) + (glance.updates > 0 ? 44 : 0)
                     : glance.kind === "clock" && glance.updates > 0 ? idleWidth + 44
-                    : idleWidth) + indicatorWidth + historyChipWidth, h: barHeight, r: cornerRadius },
-        compact: { w: compactPillWidth + indicatorWidth, h: barHeight, r: cornerRadius },
-        // Music is wider for its previous / play-pause / next buttons.
-        peek: activity === "jobs" ? { w: 360, h: 22 + jobRows * 42, r: 20 } : { w: activity === "music" ? 390 : 330, h: peekHasBar ? 78 : 60, r: peekHasBar ? 24 : 20 },
+                    : idleWidth) + indicatorWidth + historyChipWidth + timeInset), h: barHeight, r: cornerRadius },
+        compact: { w: fitted(compactPillWidth + indicatorWidth + timeInset), h: barHeight, r: cornerRadius },
+        // Music is wider for its previous / play-pause / next buttons. Never narrower than the pill
+        // it grows from, or it would shrink away from the pointer.
+        peek: activity === "jobs" ? { w: fitted(Math.max(360, compactWidth) + timeInset), h: 22 + jobRows * 42, r: 20 }
+            : { w: fitted(Math.max(activity === "music" ? 390 : 330, compactWidth) + timeInset), h: peekHasBar ? 78 : 60, r: peekHasBar ? 24 : 20 },
         // 14 + 18: panelLoader's top and bottom margins.
         tour: { w: 420, h: 116, r: 26 },
         menu: { w: 290, h: 16 + menuRows.length * 36, r: 22 },
@@ -323,7 +347,7 @@ FocusScope {
     property bool coveredByFullScreen: false
     property real sliverWidth: 120
     readonly property bool tucked: (coveredByFullScreen || hiddenByUser) && (mode === "idle" || mode === "compact" || mode === "peek")
-    readonly property var size: mode === "alert" ? L.alertSize(alert.kind, barHeight, cornerRadius, alert)
+    readonly property var size: mode === "alert" ? withTime(L.alertSize(alert.kind, barHeight, cornerRadius, alert))
                               : tucked ? { w: sliverWidth, h: 0, r: 6 }
                               : sizes[mode]
     // In front of the full-screen app while it has something to show, until it has folded away.
@@ -561,6 +585,7 @@ FocusScope {
     }
 
     Slide {
+        inset: island.timeInset
         shown: island.mode === "idle" && island.idleMode !== "nothing"
 
         Row {
@@ -613,7 +638,7 @@ FocusScope {
             Text {
                 objectName: "glanceTitle"
                 visible: parent.kind !== "clock"
-                width: Math.min(implicitWidth, island.width - 110 - island.historyChipWidth)
+                width: Math.min(implicitWidth, island.width - 110 - island.historyChipWidth - island.timeInset)
                 anchors.verticalCenter: parent.verticalCenter
                 text: island.glance.title || ""
                 color: parent.kind === "batteryLow" || parent.kind === "deviceLow" ? "#ff8a8a" : palette.windowText
@@ -849,7 +874,7 @@ FocusScope {
             objectName: "idleAnimation"
             visible: island.idleMode === "animation" && !island.idleAnimation.startsWith("builtin:")
             anchors.centerIn: parent
-            width: island.width - 24
+            width: parent.width - 24
             height: island.height - 8
             fillMode: Image.PreserveAspectFit
             source: visible ? island.idleAnimation : ""
@@ -919,6 +944,7 @@ FocusScope {
 
 
     Slide {
+        inset: island.timeInset
         shown: island.showMusic
 
         CoverArt {
@@ -1124,6 +1150,7 @@ FocusScope {
     }
 
     Slide {
+        inset: island.timeInset
         shown: island.showTimer
 
         Kirigami.Icon {
@@ -1189,6 +1216,7 @@ FocusScope {
     }
 
     Slide {
+        inset: island.timeInset
         shown: island.showJobs
 
         JobTile {
@@ -1348,6 +1376,7 @@ FocusScope {
     PillMenu { island: island }
 
     AlertView {
+        anchors.leftMargin: island.timeInset
         alert: island.alert
         shown: island.mode === "alert"
         onButtonClicked: key => {
@@ -1355,6 +1384,24 @@ FocusScope {
                 island.notificationAction(island.alert.serverId, key, island.alert.desktopEntry || "", island.alert.origin || "")
             island.alert = null
         }
+    }
+
+    Text {
+        id: pinnedTime
+        objectName: "pinnedTime"
+        opacity: island.showPinnedTime && !island.tucked ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 150 } }
+        x: island.pinnedTimeAlone ? (island.width - island.indicatorWidth - width) / 2 : 12
+        anchors.verticalCenter: parent.verticalCenter
+        text: {
+            island.glanceTick
+            return L.clockTime(island.now(), island.hour12)
+        }
+        color: palette.windowText
+        font.pixelSize: 12
+        font.weight: Font.DemiBold
+        font.features: { "tnum": 1 }
     }
 
     // Mic and camera dots, plus the shelf count; they sit at the right end of the closed pill.

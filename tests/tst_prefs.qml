@@ -39,6 +39,40 @@ TestCase {
         compare(L.toList(p.fullScreen.urgent), [])
     }
 
+    Component {
+        id: oldShapeComp
+        Settings {
+            category: "shape"
+            property int height
+            property int idleWidth
+            property int compactWidth
+            property int radius
+            property int ears
+        }
+    }
+
+    // Sizes saved by a version without alwaysTime stay as they were, in the file too.
+    function test_new_key_keeps_saved_sizes() {
+        const location = tc.file + "-old-shape"
+        const saved = { height: 33, idleWidth: 113, compactWidth: 420, radius: 13, ears: 7 }
+        const old = oldShapeComp.createObject(tc, { location: location })
+        for (const key in saved)
+            old[key] = saved[key]
+        old.sync()
+        old.destroy()
+        wait(50)
+        const p = prefsComp.createObject(tc, { location: location })
+        compare(p.shape.alwaysTime, true)
+        for (const key in saved)
+            compare(p.shape[key], saved[key])
+        // The next start is what shows what was written.
+        p.destroy()
+        wait(700)
+        const again = createTemporaryObject(prefsComp, tc, { location: location })
+        for (const key in saved)
+            compare(again.shape[key], saved[key], key)
+    }
+
     function test_prayer_defaults_off() {
         const p = createTemporaryObject(prefsComp, tc, { location: tc.file + "-prayer" })
         compare(p.prayer.enabled, false)

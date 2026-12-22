@@ -130,6 +130,8 @@ The panel has buttons for battery, volume, Wi-Fi, Bluetooth (with a badge for a 
 
 ## Settings
 
+The time stays on the closed pill whatever it shows, and the pill can be made up to 760 px wide, separately when idle and with music or a timer (Settings → Look).
+
 Open Settings with the gear button in the panel. It covers style and accent colour, sizes, a 12-hour clock, behaviour, which alerts to show, the idle pill, calendars, weather, quick buttons and quick links.
 
 ### Calendar

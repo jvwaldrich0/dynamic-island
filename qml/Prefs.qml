@@ -9,7 +9,7 @@ QtObject {
 
     readonly property var defaults: ({
         style: { look: "notch", accent: "#0a84ff", coverTint: true, liveBars: true, theme: "dark", translucent: false, color: "", opacity: -1 },
-        shape: { height: 32, idleWidth: 180, compactWidth: 260, radius: 12, ears: 8 },
+        shape: { alwaysTime: true, height: 32, idleWidth: 180, compactWidth: 260, radius: 12, ears: 8 },
         behaviour: { cycleSeconds: 6, swipeHoldSeconds: 15, pausedMinutes: 5, openOnHover: false, coverLookup: true, lyrics: true, pillLyrics: true, lyricSourcesOff: [], pauseOnUnplug: true },
         weather: { city: "", latitude: 0, longitude: 0, fahrenheit: false, country: "" },
         prayer: { enabled: false, method: "auto", adzan: false, adjust: [0, 0, 0, 0, 0] },
@@ -50,6 +50,10 @@ QtObject {
         property int compactWidth: prefs.defaults.shape.compactWidth
         property int radius: prefs.defaults.shape.radius
         property int ears: prefs.defaults.shape.ears
+        // The time on the closed pill at all times, also beside music, timers and alerts.
+        // New settings go last in a group: Settings saves a missing key as it loads, along with
+        // the defaults of every property after it, over what the user had.
+        property bool alwaysTime: prefs.defaults.shape.alwaysTime
     }
 
     property Settings behaviour: Settings {

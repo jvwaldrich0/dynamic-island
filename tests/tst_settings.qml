@@ -225,6 +225,24 @@ TestCase {
         prefs.prayer.adjust = [0, 0, 0, 0, 0]
     }
 
+    function test_time_and_width_settings() {
+        const { prefs, win } = make()
+        win.page = 0
+        const always = findChild(win.contentItem, "alwaysTime")
+        verify(always.checked)
+        always.toggle()
+        always.toggled()
+        verify(!prefs.shape.alwaysTime)
+        for (const key of ["idleWidth", "compactWidth"]) {
+            const row = findChild(win.contentItem, key)
+            compare(row.to, 760)
+            row.moved(700)
+            compare(prefs.shape[key], 700)
+        }
+        prefs.reset()
+        verify(prefs.shape.alwaysTime)
+    }
+
     function test_catholic_settings() {
         const { prefs, win } = make()
         win.prayerPlace = { lat: -26.9, lon: -49.1, country: "BR" }
