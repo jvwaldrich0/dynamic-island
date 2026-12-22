@@ -217,6 +217,11 @@ TestCase {
     function test_icons() {
         verify(K.coin("BTC").endsWith("coins/btc.svg"))
         compare(K.coin("NOPE"), "")
+        // Every coin in the list has its picture.
+        for (const symbol in K.COINS) {
+            picture.source = "../data/coins/" + symbol.toLowerCase() + ".svg"
+            compare(picture.status, Image.Ready, symbol)
+        }
         compare([K.name(btc), K.name(gold), K.name(petr)], ["Bitcoin", "Gold", "PETR4"])
         verify(K.logo(petr).endsWith("/PETR4.svg"))
         compare(K.logo(aapl, null), "")
@@ -230,6 +235,7 @@ TestCase {
         verify(!s.pictured)
     }
     Component { id: iconComp; PriceIcon {} }
+    Image { id: picture; visible: false }
     function test_a_logo_is_looked_up_once() {
         const quote = { meta: { currency: "USD" }, values: [{ datetime: "2026-12-22 15:00:00", close: "202" }] }
         const s = createTemporaryObject(maker, tc, { list: [aapl], keys: { twelve: "k" }, enabled: true, hurry: 10000,

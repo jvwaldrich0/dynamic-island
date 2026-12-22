@@ -344,7 +344,7 @@ cd build && ctest
 - [Dynamic Island](https://github.com/Alnyz/dynamic-island) by Alnyz and its contributors (MIT): this project started from its code.
 - Its [Plasma 5 port](https://github.com/Alnyz/dynamic-island/tree/port/plasma5-x11) by [@viktorg1](https://github.com/viktorg1): the approach the X11 support follows.
 - Notchy and the Dynamic Island on Apple's devices: the idea.
-- The coin icons are from [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) (CC0). Logos belong to their companies and are not part of this project.
+- The coin icons are from [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) (CC0), and EURC's is made from its USDC. Logos belong to their companies and are not part of this project.
 - The notification sounds are made from scratch by [`tools/chimes.py`](tools/chimes.py).
 
 ## License
