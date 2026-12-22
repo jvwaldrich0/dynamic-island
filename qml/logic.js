@@ -107,6 +107,13 @@ function displayTitle(title) {
     return String(title || "").replace(/\s*[|-]\s*(YouTube Music|YouTube)\s*$/i, "")
 }
 
+// A song on one line: its title, and its artist when it has one.
+function songLabel(player) {
+    if (!player)
+        return ""
+    return [player.track, player.artist].filter(s => s).join("  ·  ")
+}
+
 // The title to search for: also without "(Official Video)", "[Radio Edit]" and the like.
 function searchTitle(title) {
     return displayTitle(title).replace(/\s*[(\[][^)\]]*[)\]]/g, "").trim()

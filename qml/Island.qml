@@ -1040,8 +1040,8 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
         }
 
-        // The song title between the cover and the bars, or the lyric line being sung when there
-        // is one. A line too long for the gap scrolls slowly right to left, pausing at the start
+        // The song's title and artist between the cover and the bars, or the lyric line being sung
+        // when there is one, in the middle of that gap. A line too long for the gap scrolls slowly right to left, pausing at the start
         // of each pass.
         Item {
             id: compactTitle
@@ -1056,11 +1056,11 @@ FocusScope {
             clip: true
 
             readonly property bool lyric: island.showsLyricLine && island.pillLyric !== ""
-            readonly property string title: lyric ? island.pillLyric : (island.player ? island.player.track || "" : "")
+            readonly property string title: lyric ? island.pillLyric : L.songLabel(island.player)
             readonly property int gap: 40
-            // The room the words will have once the pill has settled: while it grows for a lyric
-            // line this is already the end width, so a line that fits never starts scrolling.
-            readonly property real room: lyric ? Math.max(0, island.compactPillWidth - 70) : width
+            // The room the words will have once the pill has settled: while it grows or shrinks this
+            // is already the end width, so words that fit never start scrolling.
+            readonly property real room: Math.max(0, island.sizes.compact.w - island.indicatorWidth - island.timeInset - 70)
             readonly property bool scrolls: compactTitleText.implicitWidth > room
             readonly property real distance: compactTitleText.implicitWidth + gap
             // 0 at the start of a pass; the marquee moves it left while a line scrolls.
@@ -1081,10 +1081,7 @@ FocusScope {
 
             Row {
                 id: marquee
-                // A lyric line sits in the middle of the gap between the cover and the bars.
-                x: compactTitle.scrolls ? compactTitle.scrollX
-                   : compactTitle.lyric ? (compactTitle.width - compactTitleText.implicitWidth) / 2
-                   : 0
+                x: compactTitle.scrolls ? compactTitle.scrollX : (compactTitle.width - compactTitleText.implicitWidth) / 2
                 spacing: compactTitle.gap
                 Text {
                     id: compactTitleText
