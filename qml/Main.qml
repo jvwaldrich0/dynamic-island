@@ -96,7 +96,7 @@ Window {
         onChimeRequested: root.chime()
         onNotificationRequested: {
             island.open = false
-            root.alert({ kind: "notification", title: "Ana Reis", icon: "mail-message",
+            root.alert({ kind: "notification", title: "João V. Waldrich", icon: "mail-message",
                          body: "Shall we meet at the café by the station at six? I'll bring the drawings, and there's still time to change the colours before we send them." }, 6000)
             root.chime()
         }

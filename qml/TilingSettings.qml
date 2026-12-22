@@ -76,7 +76,7 @@ ColumnLayout {
                 readonly property var layout: page.layouts[index]
                 readonly property bool current: page.current === index
                 width: 112
-                height: Math.round(96 / page.aspect) + 34
+                height: Math.round(96 / page.aspect) + 38
                 hoverEnabled: true
                 onClicked: page.pick(index)
                 background: Rectangle {
@@ -88,7 +88,7 @@ ColumnLayout {
                 contentItem: Item {
                     LayoutThumb {
                         x: (parent.width - width) / 2
-                        y: 4
+                        y: 8
                         width: 96
                         height: Math.round(96 / page.aspect)
                         tiles: card.layout ? card.layout.tiles : []
@@ -96,6 +96,7 @@ ColumnLayout {
                     }
                     QQC.Label {
                         anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 6
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
@@ -108,7 +109,7 @@ ColumnLayout {
         QQC.Button {
             objectName: "addLayout"
             width: 112
-            height: Math.round(96 / page.aspect) + 34
+            height: Math.round(96 / page.aspect) + 38
             text: "New"
             icon.name: "list-add"
             display: QQC.AbstractButton.TextUnderIcon

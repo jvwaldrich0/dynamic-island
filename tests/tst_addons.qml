@@ -828,6 +828,18 @@ TestCase {
         tryCompare(popup, "grown", 1)
         compare(labels(popup), ["Ana Reis", "@nina", "ana@desk", "On for 2 h"])
     }
+    // The card on its way out must not read the options of the addon that takes its place.
+    function test_from_the_profile_to_another_addon() {
+        failOnWarning(/TypeError/)
+        const bar = make(["profile", "session"])
+        mouseClick(settled(pod(bar, "right0")))
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        mouseClick(settled(pod(bar, "right1")))
+        tryVerify(() => findChild(popup, "session-lock") !== null)
+        mouseClick(pod(bar, "right0"))
+        tryVerify(() => labels(popup).includes("ana@desk"))
+    }
     function test_the_music() {
         pressed = []
         volumeSteps = 0

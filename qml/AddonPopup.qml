@@ -12,7 +12,6 @@ Item {
     // The addon it's for; kept while the popup fades out.
     property string addonId: ""
     readonly property var plan: A.popup(addonId) || { kind: "", w: 0, h: 0 }
-    readonly property var options: addonId ? bar.addonFor(addonId).options : ({})
     // Typing a note or a search holds it open, and it needs the keyboard for that.
     readonly property bool wantsKeyboard: open && !bar.peeking && content.item !== null && content.item.wantsKeyboard === true
     readonly property bool typing: content.item !== null && content.item.typing === true
@@ -148,7 +147,8 @@ Item {
     Component {
         id: profileCard
         ProfileCard {
-            person: A.profile(popup.options, popup.bar.session)
+            // Its own options: the popup's are already the next addon's while this card is leaving.
+            person: A.profile(popup.bar.addonFor("profile").options, popup.bar.session)
             uptime: popup.bar.stats ? popup.bar.stats.extras().uptime : 0
         }
     }
@@ -212,7 +212,7 @@ Item {
     Component {
         id: sessionCard
         SessionCard {
-            actions: A.sessionActions(popup.bar.session ? popup.bar.session.actions : [], popup.options)
+            actions: A.sessionActions(popup.bar.session ? popup.bar.session.actions : [], popup.bar.addonFor("session").options)
             onPicked: key => {
                 popup.bar.closePopup()
                 popup.bar.session.run(key)
