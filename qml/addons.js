@@ -29,7 +29,8 @@ const CATALOG = [
     { id: "links", name: "Quick links", icon: "link-symbolic", side: "right", options: {} },
     { id: "color", name: "Colour picker", icon: "color-picker-symbolic", side: "right", options: {} },
     { id: "rosary", name: "Rosary", icon: "qrc:/data/rosary.svg", side: "right", options: {} },
-    { id: "updates", name: "Updates", icon: "system-software-update", side: "right", options: { info: true } }
+    { id: "updates", name: "Updates", icon: "system-software-update", side: "right", options: { info: true } },
+    { id: "hours", name: "Liturgy of the Hours", side: "right", options: {} }
 ]
 
 // What a click opens below the block: { kind, w, h }, or null. The kinds are AddonPopup's own cards
@@ -43,10 +44,11 @@ const POPUPS = {
     notifications: { kind: "notifications", w: 520, h: 334 }, todo: { kind: "todo", w: 420, h: 334 },
     clipboard: { kind: "clipboard", w: 620, h: 334 }, notes: { kind: "notes", w: 720, h: 334 }, shelf: { kind: "shelf", w: 520, h: 260 },
     links: { kind: "links", w: 520, h: 260 }, color: { kind: "color", w: 620, h: 300 }, rosary: { kind: "rosary", w: 760, h: 334 },
-    updates: { kind: "updates", w: 520, h: 334 }, menu: { kind: "menu", w: 0, h: 0, pad: 6, corner: 14 }
+    updates: { kind: "updates", w: 520, h: 334 }, menu: { kind: "menu", w: 0, h: 0, pad: 6, corner: 14 },
+    hours: { kind: "hours", w: 220, h: 0 }
 }
 function popup(id) { return POPUPS[id] || null }
-const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu"]
+const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu", "hours"]
 function isTab(kind) { return !OWN_CARDS.includes(kind) }
 
 // The Session popup's choices, of the ones this computer has: { key, label, icon, asks }. asks is the

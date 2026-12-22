@@ -119,7 +119,7 @@ Item {
             // Built for each opening, so it starts on this month with no day picked.
             active: popup.visible
             focus: true
-            sourceComponent: !popup.addonId ? null : ({ agenda: agendaCard, gpu: gpuCard, profile: profileCard, session: sessionCard, menu: menuCard })[popup.plan.kind] || tabCard
+            sourceComponent: !popup.addonId ? null : ({ agenda: agendaCard, gpu: gpuCard, profile: profileCard, session: sessionCard, menu: menuCard, hours: hoursCard })[popup.plan.kind] || tabCard
         }
     }
 
@@ -142,6 +142,19 @@ Item {
         ProfileCard {
             person: A.profile(popup.options, popup.bar.session)
             uptime: popup.bar.stats ? popup.bar.stats.extras().uptime : 0
+        }
+    }
+    Component {
+        id: hoursCard
+        HoursCard {
+            objectName: "hoursPopup"
+            hours: popup.bar.hours
+            now: () => popup.bar.now
+            hour12: popup.bar.hour12
+            onPicked: key => {
+                popup.bar.closePopup()
+                popup.bar.linkRequested(popup.bar.hours.link(key))
+            }
         }
     }
     Component {

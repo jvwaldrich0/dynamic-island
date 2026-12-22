@@ -9,6 +9,7 @@ import Island
 import "." as Own
 import "logic.js" as L
 import "catholic.js" as C
+import "addons.js" as A
 
 QQC.ApplicationWindow {
     id: win
@@ -1064,7 +1065,8 @@ QQC.ApplicationWindow {
                 Kirigami.FormLayout {
                     id: catholicForm
                     Layout.fillWidth: true
-                    readonly property bool on: win.prefs.catholic.hours
+                    // The addon shows the same Hours, with or without the ones on Home.
+                    readonly property bool on: win.prefs.catholic.hours || A.isOn(A.parse(win.prefs.addons.list), "hours")
                     readonly property string language: C.language(win.prefs.catholic.language, Qt.locale().name, win.country)
                     QQC.ComboBox {
                         objectName: "catholicLanguage"

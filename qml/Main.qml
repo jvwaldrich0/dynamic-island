@@ -603,6 +603,7 @@ Window {
             userIdle: SystemStatus.userIdle
             tray: trayHost
             assistants: [claudeUsage, codexUsage]
+            hours: hoursSource
             weather: weatherSource
             stats: SystemStats
             status: SystemStatus
