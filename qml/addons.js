@@ -5,7 +5,8 @@
 // its own. A new one needs an entry here, a component in AddonChip.qml and, if it has options, a
 // row in AddonsSettings.qml.
 const CATALOG = [
-    { id: "claude", name: "Claude usage", side: "left", options: { limit: "session", remaining: false, hidden: [] } },
+    // It started with Claude alone, and keeps that id for the settings already saved.
+    { id: "claude", name: "AI usage: Claude and Codex", side: "left", options: { limit: "session", remaining: false, hidden: [], order: [] } },
     { id: "date", name: "Date, time and weather", side: "left", options: { format: "short", clock: true, weather: true } },
     { id: "weather", name: "Weather", side: "right", options: { city: false } },
     { id: "system", name: "Processor and memory", side: "right", options: { cpu: true, memory: true, heat: false, clock: false, disk: false, network: false, uptime: false } },
@@ -182,6 +183,14 @@ function setOption(list, id, key, value) {
 }
 function onSide(list, side) { return list.filter(a => a.side === side) }
 
+// A list with the item at a place swapped with the one that many steps from it.
+function swapped(list, at, step) {
+    const out = list.slice()
+    if (at + step >= 0 && at + step < out.length)
+        [out[at], out[at + step]] = [out[at + step], out[at]]
+    return out
+}
+
 // Swaps an addon with the one before (-1) or after (1) it on its own side.
 function move(list, id, step) {
     const from = list.findIndex(a => a.id === id)
@@ -273,14 +282,46 @@ function trayShown(items, options) {
     return items.filter(i => (options.passive || i.status !== "Passive") && !options.hidden.includes(trayId(i)))
 }
 
-function claudeAccounts(accounts, options) { return accounts.filter(a => !options.hidden.includes(a.id)) }
-// The limits the block shows for an account.
-function claudeLimits(account, which) {
-    return (account.limits || []).filter(l => which === "both" ? l.key === "session" || l.key === "weekly" : l.key === which)
+// --- AI usage ---
+
+// Every account of every assistant, in the order chosen; new ones come last. An assistant is an
+// object with { assistant, name, tint, available, accounts, refresh() }, like ClaudeUsage: one more
+// only has to join the list in Main.qml. Each account is as its source gives it, plus the key it
+// goes by in the options, its assistant's name and its colour.
+function allAccounts(assistants, options) {
+    const out = []
+    for (const s of assistants)
+        for (const a of s.accounts)
+            out.push(Object.assign({}, a, { key: s.assistant === "claude" ? a.id : s.assistant + ":" + a.id, from: s.name, tint: s.tint }))
+    const place = a => options.order.includes(a.key) ? options.order.indexOf(a.key) : options.order.length + out.indexOf(a)
+    return out.slice().sort((a, b) => place(a) - place(b))
+}
+function usageAccounts(assistants, options) { return allAccounts(assistants, options).filter(a => !options.hidden.includes(a.key)) }
+// What the block says before there are any.
+function usageMissing(assistants) {
+    const there = assistants.find(s => s.available)
+    return there ? there.name : "No Claude widget"
+}
+// The limits the block shows for an account. Some Codex plans have neither a session nor a week, so
+// theirs is the first they have.
+function shownLimits(account, which) {
+    const all = account.limits || []
+    if (all.length && all.every(l => l.key === "window"))
+        return all.slice(0, 1)
+    return all.filter(l => which === "both" ? l.key === "session" || l.key === "weekly" : l.key === which)
 }
 function limitName(limit) {
-    return limit.key === "session" ? "Session" : limit.key === "weekly" ? "Week" : limit.key === "extra" ? "Extra usage" : limit.model || limit.key
+    if (limit.key === "window") {
+        const days = limit.minutes / 1440
+        return days >= 28 && days <= 31 ? "Month" : days >= 1 ? Math.round(days) + " days" : Math.round(limit.minutes / 60) + " hours"
+    }
+    const name = limit.key === "session" ? "Session" : limit.key === "weekly" ? "Week" : limit.key === "extra" ? "Extra usage" : limit.model || limit.key
+    // A model with both a session and a week of its own.
+    return limit.key === "model" && limit.minutes >= 1440 ? name + ", week" : name
 }
+// How old a reading is, for the assistants that only tell when they're used.
+function readText(seconds, nowMs) { return seconds > 0 ? "Last used " + L.agoText(seconds * 1000, nowMs) : "" }
+
 // A limit whose window has reset since the last reading has no number.
 function hasPercent(limit) { return typeof limit.percent === "number" }
 function percentText(limit, remaining) {

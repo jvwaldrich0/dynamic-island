@@ -1,4 +1,5 @@
 #include "claudeusage.h"
+#include "codexusage.h"
 #include "inputregion.h"
 #include "nvidiastats.h"
 #include "trayhost.h"
@@ -221,6 +222,58 @@ private Q_SLOTS:
         QVERIFY(!ok);
         ClaudeUsage::parse("", &ok);
         QVERIFY(!ok);
+    }
+
+    void codexLimits()
+    {
+        const auto line = [](const char *time, const char *limits) {
+            QByteArray event = R"({"timestamp":"TIME","type":"event_msg","payload":{"type":"token_count","rate_limits":LIMITS}})";
+            return event.replace("TIME", time).replace("LIMITS", limits) + '\n';
+        };
+        const QByteArray old = line("2026-12-22T10:00:00.000Z", R"({"limit_id":"codex","primary":{"used_percent":3.0,"window_minutes":300,"resets_at":1797951600},"secondary":null})");
+        const QByteArray fresh = line("2026-12-22T12:00:00.000Z", R"({"limit_id":"codex","primary":{"used_percent":41.5,"window_minutes":300,"resets_at":1797951600},"secondary":{"used_percent":12.0,"window_minutes":10080,"resets_at":1798500000},"plan_type":"plus"})");
+        const QByteArray model = line("2026-12-22T11:00:00.000Z", R"({"limit_id":"codex_other","limit_name":"Other","primary":{"used_percent":7.0,"window_minutes":300,"resets_at":1797951600}})");
+        const qint64 noon = 1797940800;
+        const auto limit = [](const QVariantMap &account, int i) { return account.value(QStringLiteral("limits")).toList().value(i).toMap(); };
+
+        const QVariantMap account = CodexUsage::parse(old + model + fresh + "{\"type\":\"other\"}\n{\"cut off \"rate_limits\"", noon);
+        QCOMPARE(account.value(QStringLiteral("plan")).toString(), QStringLiteral("Plus"));
+        QCOMPARE(account.value(QStringLiteral("readAt")).toLongLong(), noon);
+        QCOMPARE(account.value(QStringLiteral("limits")).toList().size(), 3);
+        QCOMPARE(limit(account, 0).value(QStringLiteral("key")).toString(), QStringLiteral("session"));
+        QCOMPARE(limit(account, 0).value(QStringLiteral("percent")).toDouble(), 41.5);
+        QCOMPARE(limit(account, 0).value(QStringLiteral("resetsAt")).toLongLong(), 1797951600);
+        QCOMPARE(limit(account, 1).value(QStringLiteral("key")).toString(), QStringLiteral("weekly"));
+        QCOMPARE(limit(account, 2).value(QStringLiteral("model")).toString(), QStringLiteral("Other"));
+
+        // The session has reset since: its number is unknown, not the old one.
+        const QVariantMap later = CodexUsage::parse(fresh, 1797951600);
+        QVERIFY(!limit(later, 0).value(QStringLiteral("percent")).isValid());
+        QCOMPARE(limit(later, 1).value(QStringLiteral("percent")).toDouble(), 12.0);
+        // The free plan's 30 days, and the older form of the reset time.
+        const QVariantMap free = CodexUsage::parse(line("2026-12-22T12:00:00Z", R"({"primary":{"used_percent":5,"window_minutes":43200,"resets_in_seconds":60},"plan_type":"free"})"), noon);
+        QCOMPARE(limit(free, 0).value(QStringLiteral("key")).toString(), QStringLiteral("window"));
+        QCOMPARE(limit(free, 0).value(QStringLiteral("resetsAt")).toLongLong(), noon + 60);
+        QVERIFY(CodexUsage::parse("", noon).isEmpty());
+        QVERIFY(CodexUsage::parse(line("2026-12-22T12:00:00Z", "null"), noon).isEmpty());
+
+        // The newest session that has any.
+        QTemporaryDir home;
+        QVERIFY(CodexUsage::read(home.path() + QStringLiteral("/none"), noon).isEmpty());
+        QDir(home.path()).mkpath(QStringLiteral("2026/12/22"));
+        const auto write = [&](const char *name, const QByteArray &text, int minutesAgo) {
+            QFile file(home.path() + QStringLiteral("/2026/12/22/") + QString::fromLatin1(name));
+            QVERIFY(file.open(QIODevice::ReadWrite));
+            file.write(text);
+            file.flush();
+            QVERIFY(file.setFileTime(QDateTime::currentDateTime().addSecs(-60 * minutesAgo), QFileDevice::FileModificationTime));
+        };
+        write("a.jsonl", old, 30);
+        write("b.jsonl", fresh, 20);
+        write("c.jsonl", "{}\n", 10);
+        const QVariantList read = CodexUsage::read(home.path(), noon);
+        QCOMPARE(read.size(), 1);
+        QCOMPARE(limit(read.first().toMap(), 0).value(QStringLiteral("percent")).toDouble(), 41.5);
     }
 
     void clicksBetweenTheBlocksFallThrough()

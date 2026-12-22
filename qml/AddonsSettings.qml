@@ -11,7 +11,8 @@ ColumnLayout {
     id: page
     required property var prefs
     property var tray: null
-    property var claude: null
+    // The AI usage sources (A.allAccounts).
+    property var assistants: []
     // NvidiaStats and UserSession.
     property var gpu: null
     property var session: null
@@ -135,12 +136,13 @@ ColumnLayout {
         ColumnLayout {
             QQC.Label {
                 objectName: "claudeMissing"
-                visible: page.claude !== null && page.claude.enabled && !page.claude.available
+                readonly property var claude: page.assistants.find(s => s.assistant === "claude") || null
+                visible: claude !== null && claude.enabled && !claude.available
                 Layout.maximumWidth: 380
                 wrapMode: Text.WordWrap
                 color: Kirigami.Theme.neutralTextColor
                 textFormat: Text.StyledText
-                text: "It reads from the <a href='https://github.com/jvwaldrich0/plasmoid-usage-for-claude'>Usage for Claude</a> widget, which isn't installed."
+                text: "Claude's numbers come from the <a href='https://github.com/jvwaldrich0/plasmoid-usage-for-claude'>Usage for Claude</a> widget, which isn't installed."
                 onLinkActivated: link => Qt.openUrlExternally(link)
             }
             Choice {
@@ -148,9 +150,41 @@ ColumnLayout {
                 model: [{ key: "session", label: "The session" }, { key: "weekly", label: "The week" }, { key: "both", label: "Both" }]
             }
             Option { addon: "claude"; key: "remaining"; text: "What is left instead of what is used" }
-            Picks {
-                addon: "claude"
-                entries: page.claude ? page.claude.accounts.map(a => ({ key: a.id, label: a.name + (a.plan ? "  ·  " + a.plan : "") })) : []
+            Note { text: "Codex's numbers come from its own files on this computer, and are from the last time it was used." }
+            Repeater {
+                id: accounts
+                readonly property var options: page.list.find(a => a.id === "claude").options
+                readonly property var all: A.allAccounts(page.assistants, options)
+                model: all.length
+                delegate: RowLayout {
+                    id: account
+                    required property int index
+                    readonly property var of: accounts.all[index] || { key: "", name: "", plan: "" }
+                    spacing: 0
+                    QQC.CheckBox {
+                        objectName: "addonPick-" + account.of.key
+                        Layout.preferredWidth: 220
+                        text: account.of.name + (account.of.plan ? "  ·  " + account.of.plan : "")
+                        checked: !accounts.options.hidden.includes(account.of.key)
+                        onToggled: page.setOption("claude", "hidden", page.toggled(accounts.options.hidden, account.of.key, !checked))
+                    }
+                    Tool {
+                        objectName: "accountUp-" + account.of.key
+                        visible: accounts.count > 1
+                        icon.name: "go-up"
+                        text: "Further left"
+                        enabled: account.index > 0
+                        onClicked: page.setOption("claude", "order", A.swapped(accounts.all.map(a => a.key), account.index, -1))
+                    }
+                    Tool {
+                        objectName: "accountDown-" + account.of.key
+                        visible: accounts.count > 1
+                        icon.name: "go-down"
+                        text: "Further right"
+                        enabled: account.index < accounts.count - 1
+                        onClicked: page.setOption("claude", "order", A.swapped(accounts.all.map(a => a.key), account.index, 1))
+                    }
+                }
             }
         }
     }

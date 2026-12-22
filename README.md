@@ -39,7 +39,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 | | |
 |---|---|
-| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, Claude usage, date, and every tab of the panel. See [Addons](#addons). |
+| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, date, and every tab of the panel. See [Addons](#addons). |
 | **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
 | **Whole notifications** | The island widens to fit the message, stops before your addons and adds lines when there's no more room. It can also come off the notch as a floating island. |
 | **Notification sounds** | Three short chimes made for it, or your own file. See [Sounds](#sounds). |
@@ -198,7 +198,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | Addon | Shows | Click |
 |---|---|---|
 | **System tray** | The icons of your apps, without the ones you hide. Plasma's own tray keeps working. | Left, middle, right click and scroll do what they do in Plasma's tray |
-| **Claude usage** | How much of the session, the week or both is used, or left, for each account. Pointing at it lists every limit and when it resets. | Reads it again |
+| **AI usage** | How much of the session, the week or both is used, or left, for each account of Claude and Codex, in the order you choose. Pointing at it lists every limit and when it resets. | Reads it again |
 | **Date, time and weather** | The three together. The date can be short, long or in numbers, and the time and the weather can be left out. The island stops showing what's here. | Opens a popup with the clock, the month, the forecast and your next events |
 | **Weather** | The temperature on its own, with the city if you like, when it isn't with the date | Opens the same popup |
 | **Processor and memory** | Any of: use of each, the processor's speed and temperature, how full the drive is, network speed, and time since it was turned on | The System tab |
@@ -214,7 +214,9 @@ A click opens the popup of the addons that have one. It grows out of its block w
 - **Style:** notch or pill, the same as the island or not. Every addon can have its own block, share one with the addon before it, or each side can be a single block.
 - They move aside when the island grows. When there's no room left, the ones furthest from where their side starts fold away until there is. They also hide over full-screen apps.
 - The global menu shows what apps share with Plasma, which Qt, KDE and most Electron apps do. Apps that were already open may need to be opened again. Firefox, Spotify and others that don't share theirs show their name and what their window can do. Some apps hide their own menu bar while the addon is on.
-- Claude usage needs the [Usage for Claude](https://github.com/jvwaldrich0/plasmoid-usage-for-claude) widget and Claude Code installed, since it uses that widget's reader. The widget doesn't have to be on a panel.
+- Claude's usage needs the [Usage for Claude](https://github.com/jvwaldrich0/plasmoid-usage-for-claude) widget and Claude Code installed, since it uses that widget's reader. The widget doesn't have to be on a panel.
+- Codex's usage comes from the files Codex keeps in `~/.codex/sessions`, so it's as old as the last time you used it. The popup says how old.
+- Antigravity isn't there: Google [doesn't support](https://discuss.ai.google.dev/t/policy-clarification-using-agy-p-usage-output-format-json-for-a-personal-local-dashboard-google-ai-pro/203369) other apps asking its command-line tool for the limits on personal plans, and has no public way to read them.
 
 <div align="center">
 <img src="docs/settings-addons.webp" alt="Addons settings: place, style, distance, and each side's addons in order, with the options of the ones that are on" width="620">
@@ -298,7 +300,7 @@ There is no account. What you write and what you copy stays on your computer. Th
 | Waiting updates (off by default) | Your Arch mirrors, through `checkupdates` | Nothing else |
 | Earthquakes (Indonesia only) | BMKG's public list, every 2 minutes | Nothing; the distance is worked out on your computer |
 
-Lyrics, each lyrics source and cover lookups can be turned off in Settings → Behaviour. The Liturgy of the Hours sends nothing until you click an hour.
+Lyrics, each lyrics source and cover lookups can be turned off in Settings → Behaviour. The Liturgy of the Hours sends nothing until you click an hour. Codex's usage is read on your computer.
 
 <details>
 <summary><b>Where things are stored</b></summary>

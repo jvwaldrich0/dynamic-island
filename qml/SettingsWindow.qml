@@ -21,8 +21,9 @@ QQC.ApplicationWindow {
     property var appConfig: null
     // BlurSettings: KWin's blur strength. Passed in, like appConfig, so tests load without it.
     property var blur: null
-    // TrayHost and ClaudeUsage, for the lists of icons and accounts on the Addons page.
+    // TrayHost and the AI usage sources, for the lists on the Addons page.
     property var tray: null
+    property var assistants: []
     property var gpu: null
     property var session: null
     // The size of the island on its screen now, and that screen as "3072x1728".
@@ -36,7 +37,6 @@ QQC.ApplicationWindow {
     signal chimeRequested()
     // A made-up notification, to see how they look.
     signal notificationRequested()
-    property var claude: null
     signal tourRequested()
 
     title: "Dynamic Island settings"
@@ -1244,7 +1244,7 @@ QQC.ApplicationWindow {
                     Layout.rightMargin: Kirigami.Units.largeSpacing * 2
                     prefs: win.prefs
                     tray: win.tray
-                    claude: win.claude
+                    assistants: win.assistants
                     gpu: win.gpu
                     session: win.session
                 }

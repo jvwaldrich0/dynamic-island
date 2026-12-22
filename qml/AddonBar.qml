@@ -56,9 +56,9 @@ Item {
     property bool userIdle: false
     readonly property bool asleep: folded || userIdle
 
-    // What the addons read: TrayHost, ClaudeUsage, WeatherSource, SystemStats and SystemStatus.
+    // What the addons read: TrayHost, the AI usage sources (A.allAccounts), WeatherSource, SystemStats and SystemStatus.
     property var tray: null
-    property var claude: null
+    property var assistants: []
     property var weather: null
     property var stats: null
     property var status: null
