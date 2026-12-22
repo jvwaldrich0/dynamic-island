@@ -7,7 +7,8 @@ import "addons.js" as A
 import "logic.js" as L
 import "market.js" as K
 
-// The Addons page: how the blocks beside the island look, then each side's addons in order.
+// The Addons page: which ones and where (AddonArranger.qml), the options of the one picked, then how
+// the blocks look.
 ColumnLayout {
     id: page
     required property var prefs
@@ -33,7 +34,65 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         opacity: 0.7
-        text: "Small blocks beside the island. They make room when it opens, and fold away when there is none."
+        text: "Small blocks beside the island. They make room when it opens, and fold away when there is none. Drag them where you want them; click one for its options."
+    }
+    AddonArranger {
+        id: arranger
+        objectName: "arranger"
+        Layout.fillWidth: true
+        list: page.list
+        allJoined: page.prefs.addons.joined
+        room: chosen.addon ? panel.implicitHeight : 0
+        onChanged: list => page.save(list)
+        // The options of the one picked.
+        Rectangle {
+            id: panel
+            anchors.fill: parent
+            visible: chosen.addon !== null
+            implicitHeight: chosen.implicitHeight + 2 * Kirigami.Units.largeSpacing
+            radius: 8
+            color: Qt.alpha(Kirigami.Theme.textColor, 0.04)
+            border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
+            ColumnLayout {
+                id: chosen
+                readonly property var addon: page.list.find(a => a.id === arranger.current && a.on) || null
+                readonly property string addonId: addon ? addon.id : ""
+                x: Kirigami.Units.largeSpacing
+                y: x
+                width: parent.width - 2 * x
+                Kirigami.Heading {
+                    objectName: "addonChosen"
+                    level: 4
+                    text: chosen.addon ? A.name(chosen.addonId) : ""
+                }
+                QQC.Label {
+                    visible: chosen.addon !== null && !A.hasOptions(chosen.addonId) && !joinedBox.visible
+                    text: "Nothing to choose here."
+                    opacity: 0.7
+                }
+                Loader {
+                    active: chosen.addon !== null
+                    sourceComponent: (({ claude: claudeOptions, date: dateOptions, weather: weatherOptions, system: systemOptions, battery: batteryOptions, tray: trayOptions,
+                                   gpu: gpuOptions, music: musicOptions, profile: profileOptions, menu: menuOptions, session: sessionOptions, notifications: notificationsOptions,
+                                   rosary: rosaryOptions, timer: timerOptions, mixer: mixerOptions, todo: todoOptions, shelf: shelfOptions, updates: updatesOptions,
+                                   hours: hoursOptions, desktops: desktopsOptions, phone: phoneOptions, prices: pricesOptions, bluetooth: bluetoothOptions }))[chosen.addonId] || noOptions
+                }
+                QQC.CheckBox {
+                    id: joinedBox
+                    objectName: "addonJoined"
+                    // Only with one before it, and when not all are in one already.
+                    visible: chosen.addon !== null && !page.prefs.addons.joined && A.used(page.list, chosen.addon.side)[0] !== chosen.addon
+                    text: "In one block with the one before"
+                    checked: chosen.addon !== null && chosen.addon.joined
+                    onToggled: page.save(A.change(page.list, chosen.addonId, { joined: checked }))
+                }
+            }
+        }
+    }
+    Kirigami.Heading {
+        Layout.topMargin: Kirigami.Units.largeSpacing
+        level: 4
+        text: "How they look"
     }
     GridLayout {
         columns: 2
@@ -581,86 +640,6 @@ ColumnLayout {
                         if (!out.some(o => o.key === A.trayId(i)))
                             out.push({ key: A.trayId(i), label: A.trayName(i) })
                     return out
-                }
-            }
-        }
-    }
-
-    Repeater {
-        model: ["left", "right"]
-        delegate: ColumnLayout {
-            id: side
-            required property string modelData
-            readonly property var ids: A.onSide(page.list, modelData).map(a => a.id)
-            Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
-            Kirigami.Heading {
-                Layout.topMargin: Kirigami.Units.largeSpacing
-                level: 4
-                text: side.modelData === "left" ? "Left of the island" : "Right of the island"
-            }
-            QQC.Label {
-                visible: side.ids.length === 0
-                text: "None"
-                opacity: 0.7
-            }
-            Repeater {
-                // By count: replacing a row while its own switch is being clicked would drop the click.
-                model: side.ids.length
-                delegate: ColumnLayout {
-                    id: row
-                    required property int index
-                    readonly property string addonId: side.ids[index] || "date"
-                    readonly property var addon: page.list.find(a => a.id === addonId)
-                    Layout.fillWidth: true
-                    spacing: 0
-                    RowLayout {
-                        QQC.Switch {
-                            objectName: "addonOn-" + row.addonId
-                            Layout.preferredWidth: 240
-                            text: A.name(row.addonId)
-                            checked: row.addon.on
-                            onToggled: page.save(A.change(page.list, row.addonId, { on: checked }))
-                        }
-                        Tool {
-                            objectName: "addonUp-" + row.addonId
-                            icon.name: "go-up"
-                            text: "Further left"
-                            enabled: row.index > 0
-                            onClicked: page.save(A.move(page.list, row.addonId, -1))
-                        }
-                        Tool {
-                            objectName: "addonDown-" + row.addonId
-                            icon.name: "go-down"
-                            text: "Further right"
-                            enabled: row.index < side.ids.length - 1
-                            onClicked: page.save(A.move(page.list, row.addonId, 1))
-                        }
-                        Tool {
-                            objectName: "addonSide-" + row.addonId
-                            icon.name: side.modelData === "left" ? "go-next" : "go-previous"
-                            text: side.modelData === "left" ? "Move to the right side" : "Move to the left side"
-                            onClicked: page.save(A.change(page.list, row.addonId, { side: side.modelData === "left" ? "right" : "left" }))
-                        }
-                    }
-                    Loader {
-                        Layout.leftMargin: Kirigami.Units.gridUnit * 2
-                        active: row.addon.on
-                        visible: active
-                        sourceComponent: ({ claude: claudeOptions, date: dateOptions, weather: weatherOptions, system: systemOptions, battery: batteryOptions, tray: trayOptions,
-                                           gpu: gpuOptions, music: musicOptions, profile: profileOptions, menu: menuOptions, session: sessionOptions, notifications: notificationsOptions,
-                                           rosary: rosaryOptions, timer: timerOptions, mixer: mixerOptions, todo: todoOptions, shelf: shelfOptions, updates: updatesOptions,
-                                           hours: hoursOptions, desktops: desktopsOptions, phone: phoneOptions, prices: pricesOptions, bluetooth: bluetoothOptions })[row.addonId] || noOptions
-                    }
-                    QQC.CheckBox {
-                        objectName: "addonJoined-" + row.addonId
-                        Layout.leftMargin: Kirigami.Units.gridUnit * 2
-                        // Only with one switched on before it, and when not all are in one already.
-                        visible: row.addon.on && !page.prefs.addons.joined && side.ids.slice(0, row.index).some(id => A.isOn(page.list, id))
-                        text: "In one block with the one before"
-                        checked: row.addon.joined
-                        onToggled: page.save(A.change(page.list, row.addonId, { joined: checked }))
-                    }
                 }
             }
         }

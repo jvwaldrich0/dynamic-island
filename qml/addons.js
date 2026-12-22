@@ -201,18 +201,61 @@ function swapped(list, at, step) {
     return out
 }
 
-// Swaps an addon with the one before (-1) or after (1) it on its own side.
-function move(list, id, step) {
-    const from = list.findIndex(a => a.id === id)
-    let to = from + step
-    while (to >= 0 && to < list.length && list[to].side !== list[from].side)
-        to += step
-    if (to < 0 || to >= list.length)
+// --- Arranging them in Settings ---
+
+// For the ones without an icon of their own in the catalog.
+const ICONS = { claude: "speedometer", date: "view-calendar", weather: "weather-clear", system: "cpu", gpu: "show-gpu-effects", battery: "battery-full",
+    tray: "view-list-icons", music: "emblem-music-symbolic", menu: "application-menu", profile: "user-identity", session: "system-shutdown",
+    hours: "qrc:/data/cross.svg", desktops: "virtual-desktops", phone: "smartphone", prices: "office-chart-line", bluetooth: "network-bluetooth" }
+// Those with nothing to set but where they go.
+function hasOptions(id) { return Object.keys(entry(id).options).length > 0 || id === "hours" || id === "rosary" }
+function cardIcon(id) { return entry(id).icon || ICONS[id] || "" }
+function used(list, side) { return onSide(list, side).filter(a => a.on) }
+
+// The list with an addon put at a place among the ones in use on a side, or out of use for no side.
+// Somewhere new it starts with a block of its own.
+function place(list, id, side, index) {
+    const item = list.find(a => a.id === id)
+    if (!side)
+        return change(list, id, { on: false })
+    if (item.on && item.side === side && used(list, side).indexOf(item) === index)
         return list
-    const out = list.slice()
-    out[from] = list[to]
-    out[to] = list[from]
-    return out
+    const rest = list.filter(a => a.id !== id)
+    const others = used(rest, side)
+    const moved = Object.assign({}, item, { on: true, side: side, joined: false })
+    const next = others[index]
+    const at = next ? rest.indexOf(next) : others.length ? rest.indexOf(others[others.length - 1]) + 1 : rest.length
+    return rest.slice(0, at).concat([moved], rest.slice(at))
+}
+
+// Where the cards go, for a width: a column for each side, and the ones not in use below in rows.
+// room is left between the two, for the options.
+// { cards: { id: { x, y, w } }, column (a column's width), middle (where they end), below (where the unused part starts), height }
+const CARD = { h: 36, pitch: 44, head: 30, gap: 16 }
+function arrange(list, width, room) {
+    const column = (width - CARD.gap) / 2
+    const cards = {}
+    let most = 1
+    for (const side of ["left", "right"]) {
+        const those = used(list, side)
+        most = Math.max(most, those.length)
+        those.forEach((a, i) => cards[a.id] = { x: side === "left" ? 0 : column + CARD.gap, y: CARD.head + i * CARD.pitch, w: column })
+    }
+    const middle = CARD.head + most * CARD.pitch
+    const below = middle + 12 + (room > 0 ? room + 12 : 0)
+    const across = Math.max(1, Math.floor((width + 8) / 168))
+    const w = (width - 8 * (across - 1)) / across
+    const unused = list.filter(a => !a.on).sort((a, b) => name(a.id).localeCompare(name(b.id)))
+    unused.forEach((a, i) => cards[a.id] = { x: (i % across) * (w + 8), y: below + CARD.head + Math.floor(i / across) * CARD.pitch, w: w })
+    return { cards: cards, column: column, middle: middle, below: below, height: below + CARD.head + Math.max(1, Math.ceil(unused.length / across)) * CARD.pitch }
+}
+// Where a card dropped with its middle at x, y goes: { side ("" for out of use), index }.
+function dropAt(list, id, layout, x, y) {
+    if (y >= layout.below)
+        return { side: "", index: 0 }
+    const side = x < layout.column + CARD.gap / 2 ? "left" : "right"
+    const others = used(list, side).filter(a => a.id !== id).length
+    return { side: side, index: Math.max(0, Math.min(others, Math.round((y - CARD.head - CARD.h / 2) / CARD.pitch))) }
 }
 
 // The ids of the switched-on addons on a side, one list per block: all in one, or each on its own
