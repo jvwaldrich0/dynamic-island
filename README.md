@@ -23,7 +23,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 - **One place for alerts.** Volume, brightness, notifications, downloads, meetings about to start.
 - **Music at a glance.** Cover, level meter and synced lyrics, with a seek bar when you point at it.
-- **Your own bar around it.** Twenty-five addons, from the system tray to your graphics card, most with a popup of their own.
+- **Your own bar around it.** Twenty-six addons, from the system tray to your graphics card, most with a popup of their own.
 - **Your day in one click.** Calendar, weather, next events, timer and to-dos.
 - **Works where you are.** The same build runs on Wayland and on X11.
 - **Yours to shape.** Notch or floating pill, any colour, any size, and every alert can be turned off.
@@ -39,7 +39,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 | | |
 |---|---|
-| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, date, and every tab of the panel. See [Addons](#addons). |
+| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, market prices, date, and every tab of the panel. See [Addons](#addons). |
 | **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
 | **Whole notifications** | The island widens to fit the message, stops before your addons and adds lines when there's no more room. It can also come off the notch as a floating island. |
 | **Notification sounds** | Three short chimes made for it, or your own file. See [Sounds](#sounds). |
@@ -211,6 +211,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **Liturgy of the Hours** | The next Hour and its time, whether or not the Hours are on Home | The day's Hours; clicking one opens its text |
 | **Virtual desktops** | A mark for each desktop, as dots, numbers or names, with the one you're on highlighted | Goes to that desktop. Scrolling goes to the next or previous one |
 | **KDE Connect** | Your phone's battery, and whether it's charging. With more than one device, you choose which. | Your devices, with a button to ring, send the clipboard or send a file, for those the device allows |
+| **Market prices** | Crypto, gold, silver and other metals, and stocks from B3 and the US exchanges, in the currency you choose, with the day's change. Several take turns. | All of them, each with its icon and a small chart of its day |
 | **The panel's tabs** | Timer, sound mixer, notifications, to-do, clipboard, notes, shelf, quick links, colours, rosary and updates, each as an icon with its number | That tab on its own |
 
 - **Place:** each addon goes left or right of the island, in the order you choose, next to it or in the screen's corners.
@@ -221,6 +222,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 - Codex's usage comes from the files Codex keeps in `~/.codex/sessions`, so it's as old as the last time you used it. The popup says how old.
 - Antigravity isn't there: Google [doesn't support](https://discuss.ai.google.dev/t/policy-clarification-using-agy-p-usage-output-format-json-for-a-personal-local-dashboard-google-ai-pro/203369) other apps asking its command-line tool for the limits on personal plans, and has no public way to read them.
 - KDE Connect needs `kdeconnect` installed and a paired device. Without either, or with the device out of reach, the block takes no room and Settings says why.
+- Market prices are for a glance, not for trading. Crypto is read every 5 minutes and compared with 24 hours before; metals every 10 minutes, compared with the last price read the day before, so their change shows from the second day. Stocks need a free key of your own, from [brapi.dev](https://brapi.dev) for B3 and [Twelve Data](https://twelvedata.com) for the US. They are read every 10 to 30 minutes, less often with a long list to stay within the free plans, and only while the exchange is open. Without internet the last prices stay, with their age.
 
 <div align="center">
 <img src="docs/settings-addons.webp" alt="Addons settings: place, style, distance, and each side's addons in order, with the options of the ones that are on" width="620">
@@ -301,17 +303,22 @@ There is no account. What you write and what you copy stays on your computer. Th
 | The cover | The address your player gives, or the iTunes Search API when it gives none | Artist and title, to iTunes only |
 | Is the internet up? | ping.archlinux.org, once a minute while Wi-Fi is on | Nothing else |
 | Claude usage (off by default) | Anthropic, by running your own Claude Code's `/usage` every 5 minutes | Whatever Claude Code sends; the island never opens your sign-in |
+| Crypto prices (off by default) | [Kraken](https://www.kraken.com), every 5 minutes | The symbols you follow |
+| Metal prices (off by default) | [gold-api.com](https://gold-api.com), every 10 minutes | The metals you follow |
+| B3 stocks (off by default) | [brapi.dev](https://brapi.dev), every 30 minutes or more, and once at each start for the logos | The symbols you follow and your own key |
+| US stocks (off by default) | [Twelve Data](https://twelvedata.com), every 10 minutes or more | The symbols you follow and your own key |
+| Exchange rates, for prices in another currency | [Frankfurter](https://frankfurter.dev), twice a day | Nothing |
 | Waiting updates (off by default) | Your Arch mirrors, through `checkupdates` | Nothing else |
 | Earthquakes (Indonesia only) | BMKG's public list, every 2 minutes | Nothing; the distance is worked out on your computer |
 
-Lyrics, each lyrics source and cover lookups can be turned off in Settings → Behaviour. The Liturgy of the Hours sends nothing until you click an hour. Codex's usage and KDE Connect are read on your computer.
+Lyrics, each lyrics source and cover lookups can be turned off in Settings → Behaviour. The Liturgy of the Hours sends nothing until you click an hour. Codex's usage and KDE Connect are read on your computer. Prices are asked for only while the Market prices addon is on and the island is showing: turn it off in Settings → Addons, or remove an item to stop asking for it.
 
 <details>
 <summary><b>Where things are stored</b></summary>
 
 | What | Where |
 |---|---|
-| Settings | `~/.config/dynamic-island.conf` (only you can read it, since it can hold calendar addresses) |
+| Settings | `~/.config/dynamic-island.conf` (only you can read it, since it can hold calendar addresses and your keys for stock prices) |
 | Clipboard history | `~/.local/share/dynamic-island/clipboard` |
 | Notes | `~/.local/share/dynamic-island/notes`, one text file per note |
 | To-Do list | `~/.local/share/dynamic-island/todo.json` |
@@ -332,6 +339,7 @@ cd build && ctest
 - [Dynamic Island](https://github.com/Alnyz/dynamic-island) by Alnyz and its contributors (MIT): this project started from its code.
 - Its [Plasma 5 port](https://github.com/Alnyz/dynamic-island/tree/port/plasma5-x11) by [@viktorg1](https://github.com/viktorg1): the approach the X11 support follows.
 - Notchy and the Dynamic Island on Apple's devices: the idea.
+- The coin icons are from [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) (CC0). Logos belong to their companies and are not part of this project.
 - The notification sounds are made from scratch by [`tools/chimes.py`](tools/chimes.py).
 
 ## License
