@@ -408,7 +408,12 @@ FocusScope {
     readonly property var size: mode === "alert" && alertView.fits ? { w: alertView.fitWidth + timeInset, h: alertView.fitHeight, r: alertView.fitHeight > 64 ? 24 : 22 }
                               : mode === "alert" ? withTime(L.alertSize(alert.kind, barHeight, cornerRadius, alert))
                               : tucked ? { w: sliverWidth, h: 0, r: 6 }
+                              : mode === "idle" && hovered ? { w: fitted(sizes.idle.w + 14), h: sizes.idle.h + 4, r: sizes.idle.r }
                               : sizes[mode]
+    // Closed and pointed at, it answers: a shade lighter, and the idle pill swells too. The other
+    // closed ones grow into something of their own.
+    property real lit: hovered && !tucked && (mode === "idle" || mode === "peek" || mode === "alert") ? 1 : 0
+    Behavior on lit { NumberAnimation { duration: 200 } }
     // In front of the full-screen app while it has something to show, until it has folded away.
     readonly property bool wantsFront: coveredByFullScreen && (open || alert !== null || height > 0.5)
     // Where the island sits in its parent; the window's input region must track position too, not just size.
@@ -558,7 +563,7 @@ FocusScope {
         ear: island.earSize * Math.max(0, 1 - 2 * p)
         topR: r * Math.max(0, 2 * p - 1)
         anchors.fill: parent
-        fill: Qt.rgba(island.palette.window.r, island.palette.window.g, island.palette.window.b, island.fillOpacity)
+        fill: Qt.alpha(Qt.tint(island.palette.window, Qt.alpha(island.palette.windowText, 0.08 * island.lit)), island.fillOpacity)
         // A thin edge in the cover's colour while the music turn shows; a faint one in the light theme.
         readonly property bool tintEdge: island.coverTinted && island.musicShown
         edged: tintEdge || island.lightLook
@@ -671,7 +676,8 @@ FocusScope {
                 width: 14
                 height: 14
                 radius: 7
-                color: todoCheckArea.containsMouse ? palette.accent : "transparent"
+                color: todoCheckArea.containsMouse ? palette.accent : Qt.alpha(palette.accent, 0)
+                Behavior on color { ColorAnimation { duration: 150 } }
                 border.color: palette.accent
                 border.width: 1.5
                 Text {
@@ -730,6 +736,7 @@ FocusScope {
                 height: 20
                 radius: 10
                 color: joinArea.containsMouse ? Qt.lighter(palette.accent, 1.15) : palette.accent
+                Behavior on color { ColorAnimation { duration: 150 } }
                 Text {
                     id: joinText
                     anchors.centerIn: parent
@@ -889,6 +896,7 @@ FocusScope {
             height: 18
             radius: 9
             color: historyArea.containsMouse ? "#4a3815" : "#33270f"
+            Behavior on color { ColorAnimation { duration: 150 } }
             // Opens the Notifications tab.
             MouseArea {
                 id: historyArea

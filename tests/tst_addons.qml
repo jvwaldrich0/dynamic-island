@@ -589,6 +589,48 @@ TestCase {
         const popup = findChild(bar, "addonPopup")
         compare(popup.cardTop, (d.pill ? 6 : 0) + d.height + 8)
     }
+    Component { id: hopComp; Hop {} }
+    function test_blocks_answer_the_pointer() {
+        compare(A.lift(100), 1.08)
+        // At most 4 px at either end, however long.
+        compare(A.lift(400) * 400, 408)
+        compare(A.lift(0), 1)
+
+        const bar = make(["date", "battery"], { joined: true })
+        const chips = ["date", "battery"].map(id => findChild(bar, "addon-" + id))
+        const glow = chip => findChild(chip, "addonGlow")
+        const block = chips[0].block
+        mouseMove(bar, 5, 400)
+        tryCompare(block, "height", 32)
+        const at = chips.map(c => c.mapToItem(bar, 0, 0).x)
+        mouseMove(chips[0], chips[0].width / 2, 16)
+        tryCompare(glow(chips[0]), "opacity", 0.1)
+        tryCompare(block, "height", 32 + block.swell)
+        // Its content hops, and lands at its own size.
+        const hop = createTemporaryObject(hopComp, tc)
+        hop.pointed = true
+        tryVerify(() => hop.value > 1.1)
+        tryCompare(hop, "value", 1)
+        hop.pressed = true
+        tryCompare(hop, "value", 0.88)
+        hop.pressed = false
+        tryCompare(hop, "value", 1)
+        // One at a time, also halfway between two, and none is pushed aside.
+        compare(glow(chips[1]).opacity, 0)
+        const first = at[0] < at[1] ? chips[0] : chips[1]
+        for (const x of [first.width + 7, first.width + 11]) {
+            mouseMove(first, x, 16)
+            compare(chips.filter(c => c.pointed).length, 1)
+        }
+        compare(chips.map(c => c.mapToItem(bar, 0, 0).x), at)
+        // It stays lit while its popup is open.
+        bar.togglePopup(chips[1])
+        mouseMove(bar, 5, 400)
+        tryCompare(glow(chips[1]), "opacity", 0.16)
+        bar.closePopup()
+        tryCompare(glow(chips[1]), "visible", false)
+        tryCompare(block, "height", 32)
+    }
     function test_taller_popups() {
         compare(A.popupHeight(A.popup("notes"), 1, 900), 334)
         compare(A.popupHeight(A.popup("notes"), 1.5, 900), 501)

@@ -74,7 +74,8 @@ Slide {
             width: skipText.implicitWidth + 22
             height: 26
             radius: 13
-            color: skipArea.containsMouse ? Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.12) : "transparent"
+            color: skipArea.containsMouse ? Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.12) : Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0)
+            Behavior on color { ColorAnimation { duration: 150 } }
             Text { id: skipText; anchors.centerIn: parent; text: "Skip"; color: palette.placeholderText; font.pixelSize: 12 }
             MouseArea { id: skipArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: island.skipTour() }
         }
@@ -84,6 +85,7 @@ Slide {
             height: 26
             radius: 13
             color: nextArea.containsMouse ? Qt.lighter(palette.accent, 1.15) : palette.accent
+            Behavior on color { ColorAnimation { duration: 150 } }
             Text {
                 id: nextText
                 anchors.centerIn: parent

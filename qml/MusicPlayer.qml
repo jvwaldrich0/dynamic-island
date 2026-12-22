@@ -169,6 +169,7 @@ Item {
                             height: 24
                             radius: 12
                             color: current ? palette.windowText : chipArea.containsMouse ? palette.button : palette.alternateBase
+                            Behavior on color { ColorAnimation { duration: 150 } }
                             Text {
                                 id: chipLabel
                                 anchors.centerIn: parent
@@ -246,6 +247,7 @@ Item {
                         height: 34
                         radius: height / 2
                         color: openArea.containsMouse ? Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.14) : Qt.rgba(palette.window.r, palette.window.g, palette.window.b, 0.5)
+                        Behavior on color { ColorAnimation { duration: 150 } }
                         border.color: Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.12)
                         Row {
                             id: openRow

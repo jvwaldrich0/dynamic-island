@@ -180,8 +180,8 @@ Row {
             width: 15
             height: 15
             source: button.iconName
-            scale: area.pressed ? 0.88 : 1
-            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
+            scale: hop.value
+            Hop { id: hop; pointed: area.containsMouse; pressed: area.pressed; high: 1.16; low: 0.88 }
             color: parent.on ? "#ffffff" : palette.windowText
             isMask: true
         }

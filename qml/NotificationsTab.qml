@@ -46,12 +46,14 @@ Item {
             width: clearText.implicitWidth + 12
             height: 24
             radius: 6
-            color: clearArea.containsMouse ? palette.base : "transparent"
+            color: clearArea.containsMouse ? palette.base : Qt.alpha(palette.base, 0)
+            Behavior on color { ColorAnimation { duration: 150 } }
             Text {
                 id: clearText
                 anchors.centerIn: parent
                 text: "Clear all"
                 color: clearArea.containsMouse ? palette.windowText : palette.placeholderText
+                Behavior on color { ColorAnimation { duration: 150 } }
                 font.pixelSize: 12
             }
             MouseArea {
@@ -178,7 +180,8 @@ Item {
                     width: cardColumn.width
                     height: 46
                     radius: 10
-                    color: hover.hovered ? palette.alternateBase : "transparent"
+                    color: hover.hovered ? palette.alternateBase : Qt.alpha(palette.alternateBase, 0)
+                    Behavior on color { ColorAnimation { duration: 150 } }
 
                     HoverHandler { id: hover }
                     MouseArea {
@@ -231,7 +234,9 @@ Item {
                     Rectangle {
                         id: removeButton
                         objectName: "notifRemove"
-                        visible: hover.hovered
+                        visible: opacity > 0
+                        opacity: hover.hovered ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 150 } }
                         anchors.right: parent.right
                         anchors.rightMargin: 6
                         anchors.bottom: parent.bottom
@@ -239,13 +244,15 @@ Item {
                         width: 20
                         height: 20
                         radius: 10
-                        color: removeArea.containsMouse ? palette.button : "transparent"
+                        color: removeArea.containsMouse ? palette.button : Qt.alpha(palette.button, 0)
+                        Behavior on color { ColorAnimation { duration: 150 } }
                         Kirigami.Icon {
                             anchors.centerIn: parent
                             width: 11
                             height: 11
                             source: "window-close-symbolic"
                             color: removeArea.containsMouse ? palette.windowText : palette.placeholderText
+                            Behavior on color { ColorAnimation { duration: 150 } }
                             isMask: true
                         }
                         MouseArea {

@@ -231,6 +231,7 @@ Item {
                 height: 26
                 radius: 13
                 color: buttonArea.containsMouse ? Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.22) : Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.12)
+                Behavior on color { ColorAnimation { duration: 150 } }
                 Text {
                     id: label
                     anchors.centerIn: parent
