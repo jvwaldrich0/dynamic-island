@@ -253,7 +253,8 @@ The gear button in the panel opens Settings.
 
 - **Size** goes from 60 to 200% and takes the island, the addons, the panel and the popups with it. It stops where the panel would no longer fit the screen.
 - **Another resolution or monitor:** the island keeps the share of the screen it had where you chose its size. On its own it never shrinks below 70%, so the text stays readable. Turn this off with "Keep the same proportion when the resolution changes".
-- **Height** goes from 20 to 80 px, and the width up to 760 px, set apart for when it's idle and for music or a timer.
+- **Height** goes from 20 to 80 px. The addons have their own, in Settings → Addons, and the same height until you move either one.
+- **Width** goes up to 760 px, set apart for when it's idle and for music or a timer.
 
 ### Sounds
 
