@@ -8,6 +8,11 @@ import "weather.js" as W
 Item {
     id: chip
     required property var addon
+    // The block it's in.
+    property Item block: null
+    // How far beyond its own edges it takes clicks.
+    property real reachLeft: 5
+    property real reachRight: 5
     // AddonBar, which holds what the addons read from.
     required property var bar
     readonly property var options: addon.options
@@ -16,26 +21,45 @@ Item {
     readonly property bool hasDetail: addon.id === "claude" && !empty && accounts.length > 0
     readonly property var accounts: addon.id === "claude" && bar.claude ? A.claudeAccounts(bar.claude.accounts, options) : []
 
+    readonly property bool hovered: chipHover.hovered
+    HoverHandler { id: chipHover; margin: Math.max(chip.reachLeft, chip.reachRight) }
+
     objectName: "addon-" + addon.id
     visible: !empty
     implicitWidth: empty ? 0 : loader.item.implicitWidth
 
-    // A click opens the panel, except on the tray, whose icons take their own.
+    // A click opens the popup, except on the tray, whose icons take their own.
     MouseArea {
         anchors.fill: parent
-        anchors.margins: -5
+        anchors.leftMargin: -chip.reachLeft
+        anchors.rightMargin: -chip.reachRight
         enabled: chip.addon.id !== "tray"
-        onClicked: {
+        acceptedButtons: chip.addon.id === "music" ? Qt.LeftButton | Qt.MiddleButton : Qt.LeftButton
+        onClicked: mouse => {
             if (chip.addon.id === "claude")
                 chip.bar.claude.refresh(true)
-            else
-                chip.bar.tabRequested(chip.addon.id === "system" || chip.addon.id === "battery" ? "system" : "home")
+            else if (mouse.button === Qt.MiddleButton)
+                chip.bar.island.player.PlayPause()
+            else if (A.popup(chip.addon.id))
+                chip.bar.togglePopup(chip)
+        }
+        property int turned: 0
+        onWheel: wheel => {
+            if (!["music", "mixer"].includes(chip.addon.id) || !chip.bar.island) {
+                wheel.accepted = false
+                return
+            }
+            const v = L.wheelSteps(turned, L.scrollAmount(wheel.angleDelta.y, wheel.inverted))
+            turned = v.accum
+            if (v.steps !== 0)
+                chip.bar.island.volumeStep(v.steps)
         }
     }
     Loader {
         id: loader
         height: parent.height
-        sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray })[chip.addon.id]
+        sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
+                             gpu: gpu, music: music, profile: profile, session: session })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -46,31 +70,46 @@ Item {
         font.features: { "tnum": 1 }
     }
 
+    component Temperature: Row {
+        id: sky
+        height: chip.height
+        spacing: 6
+        readonly property var source: chip.bar.weather
+        readonly property bool empty: !source || isNaN(source.temperature)
+        Kirigami.Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 14
+            height: 14
+            source: W.describe(sky.source ? sky.source.code : -1).icon
+            color: palette.windowText
+            isMask: true
+        }
+        Label { text: sky.empty ? "" : sky.source.temperature + "°" }
+    }
+
     Component {
         id: date
-        Label {
-            anchors.verticalCenter: undefined
-            verticalAlignment: Text.AlignVCenter
+        Row {
+            id: day
+            spacing: 10
             readonly property date now: chip.bar.now
-            text: Qt.formatDate(now, chip.options.format === "long" ? "dddd, d MMMM" : chip.options.format === "numeric" ? Qt.locale().dateFormat(Locale.ShortFormat) : "ddd d MMM")
-                + (chip.options.time ? "  " + L.clockTime(now, chip.bar.hour12) : "")
+            Label {
+                objectName: "addonTime"
+                visible: chip.options.clock
+                text: L.clockTime(day.now, chip.bar.hour12)
+            }
+            Label {
+                text: Qt.formatDate(day.now, chip.options.format === "long" ? "dddd, d MMMM" : chip.options.format === "numeric" ? Qt.locale().dateFormat(Locale.ShortFormat) : "ddd d MMM")
+            }
+            Temperature {
+                objectName: "addonTemperature"
+                visible: chip.options.weather && !empty
+            }
         }
     }
     Component {
         id: weather
-        Row {
-            spacing: 6
-            readonly property var source: chip.bar.weather
-            readonly property bool empty: !source || isNaN(source.temperature)
-            Kirigami.Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 14
-                height: 14
-                source: W.describe(parent.source ? parent.source.code : -1).icon
-                color: palette.windowText
-                isMask: true
-            }
-            Label { text: parent.empty ? "" : parent.source.temperature + "°" }
+        Temperature {
             Label {
                 visible: chip.options.city && text !== ""
                 text: parent.source ? parent.source.city || "" : ""
@@ -87,7 +126,9 @@ Item {
             property int cpu: -1
             property int memory: -1
             property int heat: -1
-            readonly property bool empty: !chip.options.cpu && !chip.options.memory && !chip.options.heat
+            property var more: ({ clock: 0, disk: -1, rx: -1, tx: -1, uptime: 0 })
+            readonly property bool wantsMore: chip.options.clock || chip.options.disk || chip.options.network || chip.options.uptime
+            readonly property bool empty: !chip.options.cpu && !chip.options.memory && !chip.options.heat && !wantsMore
             function read() {
                 if (chip.options.cpu && chip.bar.stats)
                     cpu = chip.bar.stats.cpuSinceLast()
@@ -95,6 +136,8 @@ Item {
                     memory = chip.bar.status.memoryUsedPercent()
                 if (chip.options.heat && chip.bar.status)
                     heat = chip.bar.status.cpuTemperature()
+                if (wantsMore && chip.bar.stats)
+                    more = chip.bar.stats.extras()
             }
             Connections {
                 target: chip
@@ -110,31 +153,172 @@ Item {
             }
             Repeater {
                 model: [
-                    { on: chip.options.cpu, name: "CPU", value: numbers.cpu, unit: "%", warn: 90 },
-                    { on: chip.options.memory, name: "RAM", value: numbers.memory, unit: "%", warn: 90 },
-                    { on: chip.options.heat, name: "", value: numbers.heat, unit: "°", warn: 90 }
+                    { on: chip.options.cpu, name: "CPU", text: chip.unit(numbers.cpu, "%"), hot: numbers.cpu >= 90 },
+                    { on: chip.options.clock, name: "", text: numbers.more.clock > 0 ? numbers.more.clock.toFixed(1) + " GHz" : "–" },
+                    { on: chip.options.heat, name: "", text: chip.unit(numbers.heat, "°"), hot: numbers.heat >= 90 },
+                    { on: chip.options.memory, name: "RAM", text: chip.unit(numbers.memory, "%"), hot: numbers.memory >= 90 },
+                    { on: chip.options.disk, name: "DISK", text: chip.unit(numbers.more.disk, "%"), hot: numbers.more.disk >= 90 },
+                    // Room for the longest, so the block stays still while the speed changes.
+                    { on: chip.options.network, name: "↓", text: L.rateText(numbers.more.rx), room: 62 },
+                    { on: chip.options.network, name: "↑", text: L.rateText(numbers.more.tx), room: 62 },
+                    { on: chip.options.uptime, name: "UP", text: L.uptimeText(numbers.more.uptime) }
                 ]
-                delegate: Row {
-                    id: number
-                    required property var modelData
-                    visible: modelData.on
-                    height: numbers.height
-                    spacing: 4
-                    Label {
-                        visible: text !== ""
-                        text: number.modelData.name
-                        color: palette.placeholderText
-                        font.pixelSize: 10
-                    }
-                    Label {
-                        // Room for two digits, so the block doesn't twitch with every reading.
-                        width: Math.max(implicitWidth, 24)
-                        text: number.modelData.value < 0 ? "–" : number.modelData.value + number.modelData.unit
-                        color: number.modelData.value >= number.modelData.warn ? "#ff6b6b" : palette.windowText
-                    }
-                }
+                delegate: Number { height: numbers.height }
             }
         }
+    }
+    function unit(value, sign) { return value < 0 ? "–" : value + sign }
+    component Number: Row {
+        id: number
+        // { on, name, text, hot, room }
+        required property var modelData
+        visible: modelData.on
+        spacing: 4
+        Label {
+            visible: text !== ""
+            text: number.modelData.name
+            color: palette.placeholderText
+            font.pixelSize: 10
+        }
+        Label {
+            // Room for two digits, so the block doesn't twitch with every reading.
+            width: Math.max(implicitWidth, number.modelData.room || 24)
+            text: number.modelData.text
+            color: number.modelData.hot === true ? "#ff6b6b" : palette.windowText
+        }
+    }
+    Component {
+        id: gpu
+        Row {
+            id: card
+            spacing: 10
+            readonly property var source: chip.bar.gpu
+            readonly property var read: source ? source.card : ({})
+            readonly property bool told: read.name !== undefined
+            Label {
+                visible: !card.told || card.source.asleep
+                text: !card.source || !card.source.available ? "No NVIDIA driver" : card.source.asleep ? "GPU asleep" : "GPU"
+                color: palette.placeholderText
+            }
+            Repeater {
+                model: !card.told || card.source.asleep ? [] : [
+                    { on: chip.options.use, name: "GPU", text: chip.unit(card.read.use, "%"), hot: card.read.use >= 95 },
+                    { on: chip.options.heat, name: "", text: chip.unit(card.read.heat, "°"), hot: card.read.heat >= 85 },
+                    { on: chip.options.memory, name: "VRAM", text: chip.unit(A.share(card.read.memoryUsed, card.read.memoryTotal), "%") },
+                    { on: chip.options.power, name: "", text: chip.unit(card.read.power, " W"), room: 34 },
+                    { on: chip.options.clock, name: "", text: chip.unit(card.read.clock, " MHz"), room: 58 }
+                ]
+                delegate: Number { height: card.height }
+            }
+        }
+    }
+    Component {
+        id: music
+        Row {
+            id: song
+            spacing: 8
+            readonly property var island: chip.bar.island
+            readonly property var player: island ? island.player : null
+            readonly property bool empty: !player
+            readonly property string line: {
+                const l = chip.bar.wantsLyrics && island.lyrics && island.lyrics.state === "synced" ? island.lyrics : null
+                return l ? L.lyricTextAt(l.lines, island.songClock.value / 1000) : ""
+            }
+            CoverArt {
+                visible: chip.options.cover
+                anchors.verticalCenter: parent.verticalCenter
+                width: 20
+                height: 20
+                radius: 5
+                source: song.player ? song.island.artUrl : ""
+                fallbackIcon: song.player ? song.player.iconName || song.player.desktopEntry || "" : ""
+            }
+            Label {
+                objectName: "addonSong"
+                readonly property string title: song.player ? (song.player.track || "") + (chip.options.artist && song.player.artist ? "  ·  " + song.player.artist : "") : ""
+                text: song.line || title
+                // The words change every few seconds: with them on, the block keeps one width.
+                width: chip.bar.wantsLyrics && song.island.lyrics && song.island.lyrics.state === "synced" ? chip.options.width : Math.min(implicitWidth, chip.options.width)
+                elide: Text.ElideRight
+            }
+            Bars {
+                visible: chip.options.bars
+                anchors.verticalCenter: parent.verticalCenter
+                running: chip.bar.songPlaying
+                level: song.island ? song.island.audioLevel : -1
+                color: song.island ? song.island.musicTint : palette.windowText
+            }
+            Row {
+                visible: chip.options.buttons
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 0
+                ControlButton { iconName: "media-skip-backward"; iconSize: 14; enabled: song.player && song.player.canGoPrevious; onClicked: song.player.Previous() }
+                ControlButton {
+                    objectName: "addonPlayPause"
+                    iconName: song.player && song.player.playbackStatus === L.Status.Playing ? "media-playback-pause" : "media-playback-start"
+                    iconSize: 16
+                    onClicked: song.player.PlayPause()
+                }
+                ControlButton { iconName: "media-skip-forward"; iconSize: 14; enabled: song.player && song.player.canGoNext; onClicked: song.player.Next() }
+            }
+        }
+    }
+    Component {
+        id: profile
+        Row {
+            id: me
+            spacing: 8
+            readonly property var person: A.profile(chip.options, chip.bar.session)
+            CoverArt {
+                visible: chip.options.photo || (!chip.options.name && !chip.options.nick)
+                anchors.verticalCenter: parent.verticalCenter
+                width: 20
+                height: 20
+                radius: 10
+                source: me.person.picture
+                fallbackIcon: "user-identity"
+            }
+            Label {
+                objectName: "addonName"
+                visible: chip.options.name && text !== ""
+                text: me.person.name
+            }
+            Label {
+                visible: chip.options.nick && text !== ""
+                text: me.person.nick
+                color: palette.placeholderText
+                font.weight: Font.Normal
+            }
+        }
+    }
+    Component {
+        id: session
+        Glyph { source: "system-shutdown" }
+    }
+    // One of the panel's tabs: its icon, and a number when there's one to tell.
+    Component {
+        id: tab
+        Row {
+            id: sign
+            spacing: 6
+            readonly property var island: chip.bar.island
+            readonly property string info: chip.options.info ? A.tabInfo(chip.addon.id, island) : ""
+            readonly property bool empty: !A.tabThere(chip.addon.id, island)
+            Glyph { source: A.entry(chip.addon.id).icon || "" }
+            Label {
+                objectName: "addonInfo"
+                visible: text !== ""
+                text: sign.info
+                color: chip.addon.id === "notifications" ? "#ffb340" : palette.windowText
+            }
+        }
+    }
+    component Glyph: Kirigami.Icon {
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+        implicitWidth: 16
+        implicitHeight: 16
+        color: palette.windowText
+        isMask: true
     }
     Component {
         id: battery

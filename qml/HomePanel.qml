@@ -51,20 +51,22 @@ Item {
     property var rosary: null
     property bool hour12: false
     property string tab: "home"
+    // Only the tab itself, with no tabs or buttons above it.
+    property bool bare: false
     // Esc closes the panel. A focused search box handles its own Esc first.
     signal closeRequested()
     focus: true
     Keys.onEscapePressed: closeRequested()
     // 1-9 and Tab switch tabs; Space plays or pauses; arrows seek. A focused text box keeps its own keys.
     Keys.onPressed: event => {
-        const keys = panel.tabKeys
+        const keys = panel.bare ? [] : panel.tabKeys
         const at = keys.indexOf(panel.tab)
         if (event.key >= Qt.Key_1 && event.key <= Qt.Key_9 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
             const n = event.key - Qt.Key_1
             if (n < keys.length)
                 panel.tab = keys[n]
             event.accepted = true
-        } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+        } else if (!panel.bare && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
             const back = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier)
             panel.tab = keys[(Math.max(0, at) + (back ? keys.length - 1 : 1)) % keys.length]
             event.accepted = true
@@ -216,6 +218,7 @@ Item {
     // Centred in the gap between the tabs and the buttons, since the panel may hold no clock.
     Row {
         id: clockRow
+        visible: !panel.bare
         readonly property real gap: (quickSlot.item ? quickSlot.x : settingsButton.x) - tabs.width
         x: (tabs.width + (quickSlot.item ? quickSlot.x : settingsButton.x) - width) / 2
         anchors.verticalCenter: tabs.verticalCenter
@@ -244,6 +247,7 @@ Item {
     Rectangle {
         id: tabs
         objectName: "tabs"
+        visible: !panel.bare
         width: tabsRow.implicitWidth + 8
         height: tabsRow.implicitHeight + 8
         radius: height / 2
@@ -349,7 +353,7 @@ Item {
         anchors.right: settingsButton.left
         anchors.rightMargin: 4
         anchors.verticalCenter: tabs.verticalCenter
-        active: panel.showQuickButtons
+        active: panel.showQuickButtons && !panel.bare
         source: "QuickButtons.qml"
     }
     Binding {
@@ -373,6 +377,7 @@ Item {
     Rectangle {
         id: settingsButton
         objectName: "settingsButton"
+        visible: !panel.bare
         anchors.right: parent.right
         anchors.verticalCenter: tabs.verticalCenter
         width: 30
@@ -405,8 +410,8 @@ Item {
             target: panel
             function onTabChanged() { tabFade.restart() }
         }
-        anchors.top: tabs.bottom
-        anchors.topMargin: 16
+        anchors.top: panel.bare ? parent.top : tabs.bottom
+        anchors.topMargin: panel.bare ? 0 : 16
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom

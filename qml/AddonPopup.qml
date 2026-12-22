@@ -1,0 +1,203 @@
+import QtQuick
+import "addons.js" as A
+import "logic.js" as L
+
+// What a click on an addon opens, below its block: a card of its own, or one of the panel's tabs. It
+// floats, so the blocks and the island stay where they are.
+Item {
+    id: popup
+    // AddonBar, which holds the sources.
+    required property var bar
+    property bool open: false
+    // The addon it's for; kept while the popup fades out.
+    property string addonId: ""
+    readonly property var plan: A.popup(addonId) || { kind: "", w: 0, h: 0 }
+    readonly property var options: addonId ? bar.addonFor(addonId).options : ({})
+    // Typing a note or a search holds it open, and it needs the keyboard for that.
+    readonly property bool wantsKeyboard: open && content.item !== null && content.item.wantsKeyboard === true
+    readonly property bool typing: content.item !== null && content.item.typing === true
+    onWantsKeyboardChanged: if (wantsKeyboard) content.item.forceActiveFocus()
+    // The clicked addon's block, which it grows out of and goes back behind: { x, y, w, h }.
+    property var from: ({ x: 0, y: 0, w: 0, h: 0 })
+    // The middle of what was clicked.
+    property real centre: 0
+    readonly property bool hovered: hover.hovered
+    readonly property int padding: 20
+
+    // Its place once open. These glide only from one addon's popup to another's: a card that grows by
+    // itself is already animated.
+    property bool switching: false
+    property real cardW: plan.w + 2 * padding
+    property real cardH: (plan.h > 0 ? plan.h : content.item ? content.item.implicitHeight : 0) + 2 * padding
+    property real cardX: Math.max(8, Math.min(bar.width - (plan.w + 2 * padding) - 8, Math.round(centre - plan.w / 2 - padding)))
+    readonly property real cardY: (bar.pill ? 6 : 0) + bar.barHeight + 8
+    component Glide: NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+    Behavior on cardW { enabled: popup.switching; Glide {} }
+    Behavior on cardH { enabled: popup.switching; Glide {} }
+    Behavior on cardX { enabled: popup.switching; Glide {} }
+    Timer {
+        id: switchEnd
+        interval: 450
+        onTriggered: popup.switching = false
+    }
+
+    // 0 behind the block, 1 open. The island's own times and spring (see Island's width and height),
+    // and like the island it folds away without one.
+    property real grown: 0
+    NumberAnimation {
+        id: grow
+        target: popup
+        property: "grown"
+        easing.overshoot: 1.2
+    }
+    onOpenChanged: {
+        switching = false
+        grow.stop()
+        grow.to = open ? 1 : 0
+        grow.duration = open ? 420 : 260
+        grow.easing.type = open ? Easing.OutBack : Easing.InCubic
+        grow.start()
+        if (open)
+            fade.restart()
+    }
+    onAddonIdChanged: if (open) {
+        switching = true
+        switchEnd.restart()
+        fade.restart()
+    }
+    function between(a, b) { return a + (b - a) * grown }
+
+    x: between(from.x, cardX)
+    y: between(from.y, cardY)
+    width: Math.max(0, between(from.w, cardW))
+    height: Math.max(0, between(from.h, cardH))
+    readonly property real corner: Math.min(height / 2, between(Math.min(from.h / 2, 12), 22))
+    readonly property var shape: ({ rect: Qt.rect(x, y, width, height), radius: corner, topRadius: corner, ear: 0 })
+    visible: grown > 0
+    // Behind the blocks, so it comes out from under its own.
+    z: -1
+
+    Rectangle {
+        anchors.fill: parent
+        radius: popup.corner
+        color: Qt.rgba(palette.window.r, palette.window.g, palette.window.b, popup.bar.fillOpacity)
+        border.width: popup.bar.lightLook ? 1 : 0
+        border.color: Qt.rgba(0, 0, 0, 0.14)
+    }
+    HoverHandler { id: hover }
+
+    // Only what's in it is clipped: Qt's software renderer moves a clip a frame late, which would
+    // square off the background's corners.
+    Item {
+        anchors.fill: parent
+        clip: popup.grown < 1
+        Loader {
+            id: content
+            // In place from the start, uncovered as the popup grows over it.
+            x: (popup.width - width) / 2
+            y: popup.padding
+            width: popup.plan.w
+            // On the way out it's gone before the popup has folded.
+            opacity: popup.open ? shown : Math.max(0, 2 * popup.grown - 1)
+            property real shown: 1
+            NumberAnimation { id: fade; target: content; property: "shown"; from: 0; to: 1; duration: 260; easing.type: Easing.OutQuad }
+            // Built for each opening, so it starts on this month with no day picked.
+            active: popup.visible
+            focus: true
+            sourceComponent: !popup.addonId ? null : ({ agenda: agendaCard, gpu: gpuCard, profile: profileCard, session: sessionCard })[popup.plan.kind] || tabCard
+        }
+    }
+
+    Component {
+        id: tabCard
+        IslandPanel {
+            island: popup.bar.island
+            bare: true
+            tab: popup.plan.kind
+            height: popup.plan.h
+            onCloseRequested: popup.bar.closePopup()
+        }
+    }
+    Component {
+        id: gpuCard
+        GpuCard { gpu: popup.bar.gpu }
+    }
+    Component {
+        id: profileCard
+        ProfileCard {
+            person: A.profile(popup.options, popup.bar.session)
+            uptime: popup.bar.stats ? popup.bar.stats.extras().uptime : 0
+        }
+    }
+    Component {
+        id: sessionCard
+        SessionCard {
+            actions: A.sessionActions(popup.bar.session ? popup.bar.session.actions : [], popup.options)
+            onPicked: key => {
+                popup.bar.closePopup()
+                popup.bar.session.run(key)
+            }
+        }
+    }
+    Component {
+        id: agendaCard
+        Row {
+            spacing: 28
+            Column {
+                width: 270
+                spacing: 14
+                Column {
+                    spacing: 0
+                    Text {
+                        objectName: "agendaTime"
+                        text: L.clockTime(popup.bar.now, popup.bar.hour12)
+                        color: palette.windowText
+                        font.pixelSize: 44
+                        font.weight: Font.ExtraLight
+                        font.letterSpacing: -1
+                        font.features: { "tnum": 1 }
+                    }
+                    Text {
+                        text: Qt.formatDate(popup.bar.now, "dddd, d MMMM yyyy")
+                        color: palette.placeholderText
+                        font.pixelSize: 13
+                    }
+                }
+                MonthCalendar {
+                    id: month
+                    objectName: "agendaMonth"
+                    width: parent.width
+                    calendar: popup.bar.calendar
+                    holidays: popup.bar.holidays
+                    observances: popup.bar.observances
+                    onDayPicked: day => next.day = day
+                }
+            }
+            Column {
+                width: parent.width - 270 - parent.spacing
+                spacing: 24
+                WeatherCard {
+                    width: parent.width
+                    weather: popup.bar.weather
+                    onForecastRequested: url => popup.bar.linkRequested(url)
+                }
+                UpNext {
+                    id: next
+                    objectName: "agendaNext"
+                    width: parent.width
+                    // The window ends not far below.
+                    dayLimit: 3
+                    calendar: popup.bar.calendar
+                    holidays: popup.bar.holidays
+                    observances: popup.bar.observances
+                    hour12: popup.bar.hour12
+                    onDayCleared: {
+                        day = null
+                        month.selected = null
+                    }
+                    onLinkRequested: url => popup.bar.linkRequested(url)
+                }
+            }
+        }
+    }
+}

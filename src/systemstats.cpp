@@ -193,6 +193,63 @@ int SystemStats::cpuSinceLast()
     return percent;
 }
 
+namespace
+{
+double readClockGHz()
+{
+    qint64 kHz = 0;
+    int cores = 0;
+    for (const QString &d : dirs(QStringLiteral("/sys/devices/system/cpu"), QStringLiteral("cpu[0-9]*"))) {
+        const qint64 f = read(d + QStringLiteral("cpufreq/scaling_cur_freq")).trimmed().toLongLong();
+        if (f > 0) {
+            kHz += f;
+            ++cores;
+        }
+    }
+    return cores ? double(kHz) / cores / 1e6 : 0;
+}
+
+// Received and sent since boot, over the real network interfaces.
+std::pair<qint64, qint64> readNetBytes()
+{
+    qint64 rx = 0, tx = 0;
+    for (const QString &d : dirs(QStringLiteral("/sys/class/net"), QStringLiteral("*"))) {
+        if (SystemStats::isVirtualNet(QDir(d).dirName()))
+            continue;
+        rx += read(d + QStringLiteral("statistics/rx_bytes")).trimmed().toLongLong();
+        tx += read(d + QStringLiteral("statistics/tx_bytes")).trimmed().toLongLong();
+    }
+    return {rx, tx};
+}
+}
+
+static int fullestDisk()
+{
+    int most = 0;
+    for (const QString &path : {QDir::rootPath(), QDir::homePath()}) {
+        const QStorageInfo disk(path);
+        if (disk.isValid() && disk.bytesTotal() > 0)
+            most = std::max(most, int(100 - disk.bytesAvailable() * 100 / disk.bytesTotal()));
+    }
+    return most;
+}
+
+QVariantMap SystemStats::extras()
+{
+    const auto [rx, tx] = readNetBytes();
+    const double secs = m_lastNetClock.isValid() ? m_lastNetClock.nsecsElapsed() / 1e9 : 0;
+    const bool usable = secs > 0 && rx >= m_lastRx && tx >= m_lastTx;
+    const QVariantMap out{{QStringLiteral("clock"), readClockGHz()},
+                          {QStringLiteral("disk"), fullestDisk()},
+                          {QStringLiteral("rx"), usable ? (rx - m_lastRx) / secs : -1.0},
+                          {QStringLiteral("tx"), usable ? (tx - m_lastTx) / secs : -1.0},
+                          {QStringLiteral("uptime"), qint64(parseUptime(read(QStringLiteral("/proc/uptime"))))}};
+    m_lastRx = rx;
+    m_lastTx = tx;
+    m_lastNetClock.restart();
+    return out;
+}
+
 void SystemStats::sample()
 {
     // CPU use and its history.
@@ -205,16 +262,7 @@ void SystemStats::sample()
     push(m_tempHistory, m_cpuTemp);
 
     m_threads = QThread::idealThreadCount();
-    qint64 kHz = 0;
-    int cores = 0;
-    for (const QString &d : dirs(QStringLiteral("/sys/devices/system/cpu"), QStringLiteral("cpu[0-9]*"))) {
-        const qint64 f = read(d + QStringLiteral("cpufreq/scaling_cur_freq")).trimmed().toLongLong();
-        if (f > 0) {
-            kHz += f;
-            ++cores;
-        }
-    }
-    m_clockGHz = cores ? double(kHz) / cores / 1e6 : 0;
+    m_clockGHz = readClockGHz();
     m_uptimeSeconds = qint64(parseUptime(read(QStringLiteral("/proc/uptime"))));
 
     const auto [memTotal, memAvailable] = SystemStatus::parseMemory(read(QStringLiteral("/proc/meminfo")));
@@ -273,13 +321,7 @@ void SystemStats::sample()
                                                                           : SystemStatus::minutesLeft(status, num("charge_now"), num("charge_full"), num("current_now"));
     }
 
-    qint64 rx = 0, tx = 0;
-    for (const QString &d : dirs(QStringLiteral("/sys/class/net"), QStringLiteral("*"))) {
-        if (isVirtualNet(QDir(d).dirName()))
-            continue;
-        rx += read(d + QStringLiteral("statistics/rx_bytes")).trimmed().toLongLong();
-        tx += read(d + QStringLiteral("statistics/tx_bytes")).trimmed().toLongLong();
-    }
+    const auto [rx, tx] = readNetBytes();
     const double secs = m_netClock.isValid() ? m_netClock.nsecsElapsed() / 1e9 : 0;
     // A counter that went backwards (interface reset) reads as no rate this round.
     const bool usable = m_havePrevNet && secs > 0 && rx >= m_prevRx && tx >= m_prevTx;

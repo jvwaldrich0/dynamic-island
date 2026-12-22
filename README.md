@@ -41,7 +41,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 | | |
 |---|---|
 | **X11** | Runs on Plasma 6 on X11 as well as Wayland. See [On X11](#on-x11). |
-| **Addons** | Small blocks beside the island: system tray, Claude usage, date, weather and more. See [Addons](#addons). |
+| **Addons** | Small blocks beside the island: system tray, music, NVIDIA card, profile, session, date and more. See [Addons](#addons). |
 | **Catholic prayer** | A rosary tab and the Liturgy of the Hours, each with its own switch. |
 | **The time, always** | The clock can stay on the closed pill during music, timers and alerts. |
 | **Wider pill** | Up to 760 px, set separately for idle and for music or a timer. |
@@ -153,7 +153,7 @@ Deleting a note, clipboard item or task shows Undo for a few seconds.
 Short alerts pop up in the pill for:
 
 - Volume, brightness, and Caps Lock or Num Lock. These replace Plasma's on-screen box.
-- Notifications. These replace Plasma's popups. Click one to open its app, or use the app's own buttons (Mark as read, Accept, ...) right on the alert. Typed replies still go through Plasma's popup, because only Plasma can deliver them to the app.
+- Notifications. These replace Plasma's popups. Click one to open its app, or use the app's own buttons (Mark as read, Accept, ...) right on the alert. Typed replies still go through Plasma's popup, because only Plasma can deliver them to the app. They make a short sound: choose Glass, Marimba, Drop, your own file or none, and how loud, in Settings → Alerts. It stays quiet under do not disturb.
 - Downloads and copies finishing or failing. Click a finished one to open its folder.
 - An app starting to use the microphone or camera, a Bluetooth device connecting, and the charger being plugged in or out.
 - The internet going down while Wi-Fi is on, and coming back. Once a minute the island loads Arch's small NetworkManager test page (ping.archlinux.org) to tell.
@@ -187,7 +187,7 @@ The gear button in the panel opens Settings.
 | **Style** | A notch joined to the top edge, or a floating pill. Switching between them animates. |
 | **Colours** | Dark, light, Plasma's colour scheme, or any colour you pick; text turns dark or light to stay readable. Any accent colour, and music controls can take the cover's. |
 | **Opacity** | See-through, with KWin's blur behind it if you want. The blur strength slider changes KWin's own setting, so it affects every blurred window. |
-| **Size** | Height, corners, and the width when idle and with music or a timer, up to 760 px. |
+| **Size** | Everything together, from 60 to 200%, keeping the same share of the screen when the resolution changes. Also the height, the corners, and the width when idle and with music or a timer. |
 | **Clock** | 12-hour or 24-hour, and on the closed pill all the time if you like. |
 | **When idle** | The next thing worth knowing, or an animation: aurora, wave, fireflies, a pixel cat, or your own GIF or WebP. |
 | **Alerts** | Which ones show, which show over full-screen apps, and which apps are urgent. |
@@ -198,9 +198,13 @@ The gear button in the panel opens Settings.
 Small blocks beside the island, all off by default. Turn them on in Settings → Addons.
 
 <div align="center">
-<img src="docs/addons.webp" alt="Claude usage and the date left of the island; the weather, processor and memory, and tray icons on the right" width="820">
+<img src="docs/addons.webp" alt="Claude usage and the time, date and weather left of the island; processor and memory, and tray icons on the right" width="820">
 <img src="docs/addons-corners.webp" alt="The same addons joined in two pills, one in each corner of the screen" width="820">
+<img src="docs/addons-date.webp" alt="A click on the date opens the clock, the month, the forecast and the next events" width="820">
+<img src="docs/addons-music.webp" alt="The song in its own block, with the player open below it" width="820">
 <img src="docs/addons-claude.webp" alt="Pointing at the Claude block lists each account's session and weekly limits and when they reset" width="49%">
+<img src="docs/addons-gpu.webp" alt="The NVIDIA block opened: use, memory, temperature, power and clock" width="49%">
+<img src="docs/addons-session.webp" alt="The Session block opened, asking before it shuts down" width="49%">
 <img src="docs/settings-addons.webp" alt="Addons settings: place, style, distance, and each side's addons in order" width="49%">
 </div>
 
@@ -208,13 +212,18 @@ Small blocks beside the island, all off by default. Turn them on in Settings →
 |---|---|---|
 | **System tray** | The icons of your apps, without the ones you hide. Plasma's own tray keeps working. | Left, middle, right click and scroll do what they do in Plasma's tray |
 | **Claude usage** | How much of the session, the week or both is used, or left, for each account. Pointing at it lists every limit and when it resets. | Reads it again |
-| **Date** | Short, long or in numbers, with the time if you like | Opens Home |
-| **Weather** | The temperature, with the city if you like | Opens Home |
-| **Processor and memory** | Use of each, and the processor's temperature | Opens System |
-| **Battery** | The level, on computers that have one | Opens System |
+| **Date, time and weather** | The three together. The date can be short, long or in numbers, and the time and the weather can be left out. The island stops showing what's here. | Opens a popup with the clock, the month, the forecast and your next events |
+| **Weather** | The temperature on its own, with the city if you like, when it isn't with the date | Opens the same popup |
+| **Processor and memory** | Any of: use of each, the processor's speed and temperature, how full the drive is, network speed, and time since it was turned on | The System tab |
+| **NVIDIA graphics** | Any of: use, temperature, memory, power and speed. Needs `nvidia-smi`, and never wakes a sleeping card. | The card in full |
+| **Battery** | The level, on computers that have one | The System tab |
+| **Music and lyrics** | The song or the line being sung, with the cover, the buttons and level bars. The island leaves the music to it; switched off, the music goes back to the middle. | The player. Middle click pauses, scrolling changes the volume |
+| **Profile** | Your photo, name and nickname, from your account or your own | A card with all of it, plus a line about you |
+| **Session** | A power button | Lock, sleep, hibernate, log in as someone else, log out, restart and shut down: the ones you keep. The last three ask first. |
+| **The panel's tabs** | Timer, sound mixer, notifications, to-do, clipboard, notes, shelf, quick links, colours, rosary and updates, each as an icon with its number | That tab on its own |
 
 - **Place:** each addon goes left or right of the island, in the order you choose, next to it or in the screen's corners.
-- **Style:** notch or pill, the same as the island or not. Every addon can have its own block, or each side can share one.
+- **Style:** notch or pill, the same as the island or not. Every addon can have its own block, share one with the addon before it, or each side can be a single block.
 - They move aside when the island grows. When there's no room left, the ones furthest from where their side starts fold away until there is. They also hide over full-screen apps.
 - Claude usage needs the [Usage for Claude](https://github.com/jvwaldrich0/plasmoid-usage-for-claude) widget and Claude Code installed, since it uses that widget's reader. The widget doesn't have to be on a panel.
 
@@ -290,6 +299,7 @@ cd build && ctest
 - [Alnyz](https://github.com/Alnyz) made the [original Dynamic Island](https://github.com/Alnyz/dynamic-island), inspired by Notchy and the Dynamic Island on macOS, with Claude as a coding assistant.
 - [@viktorg1](https://github.com/viktorg1) wrote the Plasma 5 port that the X11 support here follows.
 - The built-in call to prayer is [Beautiful adhan](https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg) by Adam-synagda (CC0).
+- The notification sounds are made from scratch by [`tools/chimes.py`](tools/chimes.py).
 
 ## License
 

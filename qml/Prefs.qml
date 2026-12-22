@@ -9,7 +9,7 @@ QtObject {
 
     readonly property var defaults: ({
         style: { look: "notch", accent: "#0a84ff", coverTint: true, liveBars: true, theme: "dark", translucent: false, color: "", opacity: -1 },
-        shape: { alwaysTime: true, height: 32, idleWidth: 180, compactWidth: 260, radius: 12, ears: 8 },
+        shape: { alwaysTime: true, height: 32, idleWidth: 180, compactWidth: 260, radius: 12, ears: 8, scale: 100, followScreen: true, scaleScreen: "" },
         behaviour: { cycleSeconds: 6, swipeHoldSeconds: 15, pausedMinutes: 5, openOnHover: false, coverLookup: true, lyrics: true, pillLyrics: true, lyricSourcesOff: [], pauseOnUnplug: true },
         weather: { city: "", latitude: 0, longitude: 0, fahrenheit: false, country: "" },
         prayer: { enabled: false, method: "auto", adzan: false, adjust: [0, 0, 0, 0, 0] },
@@ -20,7 +20,8 @@ QtObject {
         idle: { mode: "glances", events: true, battery: true, time: true, weather: true, updates: false, todo: true, animateOnHoverOnly: true },
         history: { save: true, days: 7, system: true, apps: true, others: true, off: [] },
         fullScreen: { levels: true, jobs: true, privacy: true, devices: true, power: true, allNotifications: false, urgent: [], prayer: true },
-        addons: { place: "island", look: "same", joined: false, gap: 10, list: "" }
+        addons: { place: "island", look: "same", joined: false, gap: 10, list: "" },
+        chime: { sound: "glass", file: "", volume: 60 }
     })
 
     // look: "notch" (joined to the top edge) or "pill" (floating below it).
@@ -55,6 +56,10 @@ QtObject {
         // New settings go last in a group: Settings saves a missing key as it loads, along with
         // the defaults of every property after it, over what the user had.
         property bool alwaysTime: prefs.defaults.shape.alwaysTime
+        // The size of everything in percent, as chosen on a scaleScreen ("3072x1728") screen; see L.islandScale.
+        property int scale: prefs.defaults.shape.scale
+        property bool followScreen: prefs.defaults.shape.followScreen
+        property string scaleScreen: prefs.defaults.shape.scaleScreen
     }
 
     property Settings behaviour: Settings {
@@ -167,6 +172,15 @@ QtObject {
         property bool vpn: prefs.defaults.show.vpn
         property bool memory: prefs.defaults.show.memory
         property bool heat: prefs.defaults.show.heat
+    }
+
+    // The sound a notification makes: one of data/chimes, "own" for file (a file: URL), or "" for none.
+    property Settings chime: Settings {
+        location: prefs.location
+        category: "chime"
+        property string sound: prefs.defaults.chime.sound
+        property string file: prefs.defaults.chime.file
+        property int volume: prefs.defaults.chime.volume
     }
 
     // Notification history. off holds the keys of apps switched off. known is JSON text of the apps

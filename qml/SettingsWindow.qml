@@ -23,6 +23,17 @@ QQC.ApplicationWindow {
     property var blur: null
     // TrayHost and ClaudeUsage, for the lists of icons and accounts on the Addons page.
     property var tray: null
+    property var gpu: null
+    property var session: null
+    // The size of the island on its screen now, and that screen as "3072x1728".
+    property real islandScale: prefs.shape.scale / 100
+    property string screenSize: ""
+    function chooseScale(percent) {
+        prefs.shape.scaleScreen = screenSize
+        prefs.shape.scale = percent
+    }
+    // Play the notification sound, to hear it.
+    signal chimeRequested()
     property var claude: null
     signal tourRequested()
 
@@ -368,8 +379,26 @@ QQC.ApplicationWindow {
                     }
                     Item { Kirigami.FormData.isSection: true }
                     SliderRow {
+                        objectName: "islandScale"
+                        Kirigami.FormData.label: "Size:"
+                        from: 60; to: 200; suffix: "%"
+                        // As it is on this screen, whichever it was chosen on.
+                        value: Math.round(win.islandScale * 100)
+                        onMoved: v => win.chooseScale(v)
+                    }
+                    QQC.CheckBox {
+                        objectName: "followScreen"
+                        text: "Keep the same proportion when the resolution changes"
+                        checked: win.prefs.shape.followScreen
+                        onToggled: {
+                            win.chooseScale(Math.round(win.islandScale * 100))
+                            win.prefs.shape.followScreen = checked
+                        }
+                    }
+                    SliderRow {
+                        objectName: "islandHeight"
                         Kirigami.FormData.label: "Height:"
-                        from: 24; to: 48; suffix: " px"
+                        from: 20; to: 80; suffix: " px"
                         value: win.prefs.shape.height
                         onMoved: v => win.prefs.shape.height = v
                     }
@@ -534,6 +563,59 @@ QQC.ApplicationWindow {
                             checked: win.prefs.show[modelData.key]
                             onToggled: win.prefs.show[modelData.key] = checked
                         }
+                    }
+
+                    Item { Kirigami.FormData.isSection: true }
+                    RowLayout {
+                        Kirigami.FormData.label: "Notification sound:"
+                        QQC.ComboBox {
+                            objectName: "chimeSound"
+                            textRole: "label"
+                            valueRole: "key"
+                            readonly property var choices: [
+                                { key: "", label: "None" }, { key: "glass", label: "Glass" }, { key: "marimba", label: "Marimba" },
+                                { key: "drop", label: "Drop" }, { key: "own", label: win.prefs.chime.file ? L.lastSegment(win.prefs.chime.file) : "Your own…" }
+                            ]
+                            model: choices
+                            currentIndex: Math.max(0, choices.findIndex(c => c.key === win.prefs.chime.sound))
+                            onActivated: {
+                                win.prefs.chime.sound = currentValue
+                                if (currentValue === "own")
+                                    chimeDialog.open()
+                                else
+                                    win.chimeRequested()
+                            }
+                        }
+                        QQC.Button {
+                            objectName: "chimeTry"
+                            enabled: win.prefs.chime.sound !== ""
+                            text: "Listen"
+                            onClicked: win.chimeRequested()
+                        }
+                        FileDialog {
+                            id: chimeDialog
+                            title: "Choose a notification sound"
+                            nameFilters: ["Audio (*.mp3 *.ogg *.oga *.opus *.flac *.wav)"]
+                            onAccepted: {
+                                win.prefs.chime.file = selectedFile.toString()
+                                win.chimeRequested()
+                            }
+                            // No sound chosen, now or before: back to the built-in one.
+                            onRejected: if (!win.prefs.chime.file) win.prefs.chime.sound = win.prefs.defaults.chime.sound
+                        }
+                    }
+                    RowLayout {
+                        enabled: win.prefs.chime.sound !== ""
+                        QQC.Slider {
+                            objectName: "chimeVolume"
+                            Layout.preferredWidth: 200
+                            from: 5
+                            to: 100
+                            stepSize: 5
+                            value: win.prefs.chime.volume
+                            onMoved: win.prefs.chime.volume = Math.round(value)
+                        }
+                        QQC.Label { text: win.prefs.chime.volume + "%" }
                     }
 
                     // What still comes in front of a full-screen game or film.
@@ -1234,6 +1316,8 @@ QQC.ApplicationWindow {
                     prefs: win.prefs
                     tray: win.tray
                     claude: win.claude
+                    gpu: win.gpu
+                    session: win.session
                 }
             }
             Page {

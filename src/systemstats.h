@@ -6,6 +6,7 @@
 #include <QObject>
 #include <QString>
 #include <QVariantList>
+#include <QVariantMap>
 #include <qqmlintegration.h>
 
 // Whole-system numbers for the System tab. Reads nothing until QML calls sample(); the tab owns the timer.
@@ -76,6 +77,9 @@ public:
     // How busy the processor was since the last call, -1 the first time. For the System addon, which
     // can run beside the tab: it leaves the tab's readings alone.
     Q_INVOKABLE int cpuSinceLast();
+    // The rest of what the addon can show, apart from the tab's readings too: { clock (GHz), disk (percent
+    // used), rx, tx (bytes per second since the last call, -1 the first time), uptime (seconds) }.
+    Q_INVOKABLE QVariantMap extras();
     // SIGTERM to the user's own processes in that group; false for desktop parts and unknown keys.
     Q_INVOKABLE bool quitApp(const QString &key);
     // Wi-Fi name, "Wired" or "Offline"; asks nmcli without blocking.
@@ -118,6 +122,9 @@ private:
 
     CpuTimes m_prevCpu;
     CpuTimes m_lastCpu;
+    qint64 m_lastRx = 0;
+    qint64 m_lastTx = 0;
+    QElapsedTimer m_lastNetClock;
     bool m_havePrevCpu = false;
     qint64 m_prevRx = 0;
     qint64 m_prevTx = 0;

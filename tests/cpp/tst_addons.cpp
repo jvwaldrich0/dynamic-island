@@ -1,7 +1,9 @@
 #include "claudeusage.h"
 #include "inputregion.h"
+#include "nvidiastats.h"
 #include "trayhost.h"
 #include "traymenu.h"
+#include "usersession.h"
 
 #include <QSignalSpy>
 #include <QDir>
@@ -14,6 +16,66 @@ class TestAddons : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void nvidiaReadings()
+    {
+        const QVariantMap c = NvidiaStats::parse(QStringLiteral("NVIDIA GeForce RTX 3050 6GB Laptop GPU, 620.85.02, 13, 61.81, 2100, 6144, 11.42, 637, [N/A]"));
+        QCOMPARE(c.value(QStringLiteral("name")).toString(), QStringLiteral("NVIDIA GeForce RTX 3050 6GB Laptop GPU"));
+        QCOMPARE(c.value(QStringLiteral("use")).toInt(), 13);
+        QCOMPARE(c.value(QStringLiteral("heat")).toInt(), 62);
+        QCOMPARE(c.value(QStringLiteral("power")).toInt(), 11);
+        QCOMPARE(c.value(QStringLiteral("fan")).toInt(), -1);
+        QVERIFY(NvidiaStats::parse(QStringLiteral("NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver.")).isEmpty());
+        QVERIFY(NvidiaStats::parse(QString()).isEmpty());
+    }
+
+    void nvidiaSleeping()
+    {
+        QTemporaryDir dir;
+        const auto device = [&dir](const QString &name, const QByteArray &vendor, const QByteArray &kind, const QByteArray &status) {
+            QDir(dir.path()).mkpath(name + QStringLiteral("/power"));
+            const std::pair<QString, QByteArray> files[] = {{QStringLiteral("vendor"), vendor}, {QStringLiteral("class"), kind}, {QStringLiteral("power/runtime_status"), status}};
+            for (const auto &[file, text] : files) {
+                QFile f(dir.filePath(name + QLatin1Char('/') + file));
+                QVERIFY(f.open(QIODevice::WriteOnly));
+                f.write(text + '\n');
+            }
+        };
+        QVERIFY(!NvidiaStats::sleeping(dir.path()));
+        device(QStringLiteral("00"), "0x8086", "0x030000", "active");
+        device(QStringLiteral("01"), "0x10de", "0x030000", "suspended");
+        // Its sound device says nothing about the card.
+        device(QStringLiteral("02"), "0x10de", "0x040300", "active");
+        QVERIFY(NvidiaStats::sleeping(dir.path()));
+        device(QStringLiteral("01"), "0x10de", "0x030000", "active");
+        QVERIFY(!NvidiaStats::sleeping(dir.path()));
+    }
+
+    void sessionCalls()
+    {
+        const QString seat = QStringLiteral("/org/freedesktop/DisplayManager/Seat0");
+        const auto method = [&seat](const char *action) { const auto c = UserSession::call(QLatin1String(action), seat); return c ? c->message.interface() + QLatin1Char('.') + c->message.member() : QString(); };
+        QCOMPARE(method("lock"), QStringLiteral("org.freedesktop.ScreenSaver.Lock"));
+        QCOMPARE(method("logout"), QStringLiteral("org.kde.Shutdown.logout"));
+        QCOMPARE(method("restart"), QStringLiteral("org.kde.Shutdown.logoutAndReboot"));
+        QCOMPARE(method("shutdown"), QStringLiteral("org.kde.Shutdown.logoutAndShutdown"));
+        QCOMPARE(method("sleep"), QStringLiteral("org.freedesktop.login1.Manager.Suspend"));
+        QCOMPARE(method("switch"), QStringLiteral("org.freedesktop.DisplayManager.Seat.SwitchToGreeter"));
+        QVERIFY(!UserSession::call(QStringLiteral("switch"), QString()));
+        QVERIFY(!UserSession::call(QStringLiteral("anything"), seat));
+    }
+
+    void profilePicture()
+    {
+        QTemporaryDir home;
+        const QString account = home.filePath(QStringLiteral("account"));
+        QCOMPARE(UserSession::findPicture(home.path(), account), QString());
+        const auto touch = [](const QString &path) { QFile f(path); QVERIFY(f.open(QIODevice::WriteOnly)); };
+        touch(account);
+        QCOMPARE(UserSession::findPicture(home.path(), account), QUrl::fromLocalFile(account).toString());
+        touch(home.filePath(QStringLiteral(".face")));
+        QCOMPARE(UserSession::findPicture(home.path(), account), QUrl::fromLocalFile(home.filePath(QStringLiteral(".face"))).toString());
+    }
+
     void trayAddresses()
     {
         using Pair = QPair<QString, QString>;

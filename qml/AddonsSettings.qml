@@ -1,8 +1,10 @@
 import QtQuick
 import QtQuick.Controls as QQC
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "addons.js" as A
+import "logic.js" as L
 
 // The Addons page: how the blocks beside the island look, then each side's addons in order.
 ColumnLayout {
@@ -10,6 +12,9 @@ ColumnLayout {
     required property var prefs
     property var tray: null
     property var claude: null
+    // NvidiaStats and UserSession.
+    property var gpu: null
+    property var session: null
     readonly property var list: A.parse(prefs.addons.list)
     spacing: Kirigami.Units.largeSpacing
 
@@ -143,20 +148,180 @@ ColumnLayout {
                 addon: "date"; key: "format"; label: "Format:"
                 model: ["short", "long", "numeric"].map(k => ({ key: k, label: Qt.formatDate(new Date(), k === "long" ? "dddd, d MMMM" : k === "numeric" ? Qt.locale().dateFormat(Locale.ShortFormat) : "ddd d MMM") }))
             }
-            Option { addon: "date"; key: "time"; text: "With the time" }
+            Option { addon: "date"; key: "clock"; text: "With the time" }
+            Option { addon: "date"; key: "weather"; text: "With the weather" }
+            QQC.Label {
+                opacity: 0.7
+                text: "The island leaves out what shows here."
+            }
         }
     }
     Component {
         id: weatherOptions
-        Option { addon: "weather"; key: "city"; text: "With the city" }
+        ColumnLayout {
+            QQC.Label {
+                objectName: "weatherWithDate"
+                visible: A.withDate(page.list, "weather")
+                opacity: 0.7
+                text: "Shows with the date for now."
+            }
+            Option { addon: "weather"; key: "city"; text: "With the city" }
+        }
     }
     Component {
         id: systemOptions
         ColumnLayout {
             Option { addon: "system"; key: "cpu"; text: "Processor use" }
-            Option { addon: "system"; key: "memory"; text: "Memory use" }
+            Option { addon: "system"; key: "clock"; text: "Processor speed" }
             Option { addon: "system"; key: "heat"; text: "Processor temperature" }
+            Option { addon: "system"; key: "memory"; text: "Memory use" }
+            Option { addon: "system"; key: "disk"; text: "Drive use, the fuller of system and home" }
+            Option { addon: "system"; key: "network"; text: "Network speed" }
+            Option { addon: "system"; key: "uptime"; text: "Time since it was turned on" }
         }
+    }
+    Component {
+        id: gpuOptions
+        ColumnLayout {
+            Note {
+                visible: page.gpu !== null && !page.gpu.available
+                text: "It needs nvidia-smi, which comes with NVIDIA's driver."
+            }
+            Option { addon: "gpu"; key: "use"; text: "Use" }
+            Option { addon: "gpu"; key: "heat"; text: "Temperature" }
+            Option { addon: "gpu"; key: "memory"; text: "Memory use" }
+            Option { addon: "gpu"; key: "power"; text: "Power" }
+            Option { addon: "gpu"; key: "clock"; text: "Speed" }
+        }
+    }
+    Component {
+        id: musicOptions
+        ColumnLayout {
+            Note { text: "The island leaves the music to this block." }
+            Option { addon: "music"; key: "cover"; text: "Cover" }
+            Option { addon: "music"; key: "artist"; text: "Artist" }
+            Option { addon: "music"; key: "lyrics"; text: "The line being sung in place of the title" }
+            Note {
+                objectName: "musicLyricsOff"
+                visible: page.list.find(a => a.id === "music").options.lyrics && !page.prefs.behaviour.lyrics
+                text: "Lyrics are switched off in the music settings."
+            }
+            Option { addon: "music"; key: "buttons"; text: "Buttons" }
+            Option { addon: "music"; key: "bars"; text: "Level bars" }
+            Measure { addon: "music"; key: "width"; label: "Longest text:"; from: 80; to: 480 }
+        }
+    }
+    Component {
+        id: profileOptions
+        ColumnLayout {
+            id: profileForm
+            readonly property var options: page.list.find(a => a.id === "profile").options
+            Option { addon: "profile"; key: "photo"; text: "Photo" }
+            Option { addon: "profile"; key: "name"; text: "Name" }
+            Option { addon: "profile"; key: "nick"; text: "Nickname" }
+            Entry { key: "shownName"; label: "Name:"; placeholderText: page.session ? page.session.realName : "" }
+            Entry { key: "nickname"; label: "Nickname:"; placeholderText: "None" }
+            Entry { key: "note"; label: "About you:"; placeholderText: "Shown in the popup" }
+            RowLayout {
+                QQC.Label { text: "Photo:" }
+                QQC.Label {
+                    text: profileForm.options.picture ? L.lastSegment(profileForm.options.picture) : page.session && page.session.picture ? "From your account" : "None"
+                    elide: Text.ElideMiddle
+                    Layout.maximumWidth: 180
+                }
+                QQC.Button { text: "Choose…"; onClicked: pictureDialog.open() }
+                QQC.Button {
+                    visible: profileForm.options.picture !== ""
+                    text: "Use the account's"
+                    onClicked: page.setOption("profile", "picture", "")
+                }
+            }
+            FileDialog {
+                id: pictureDialog
+                title: "Choose a photo"
+                nameFilters: ["Images (*.png *.jpg *.jpeg *.webp *.svg)"]
+                onAccepted: page.setOption("profile", "picture", selectedFile.toString())
+            }
+        }
+    }
+    Component {
+        id: sessionOptions
+        ColumnLayout {
+            Picks {
+                addon: "session"
+                entries: A.ACTIONS.filter(a => !page.session || page.session.actions.includes(a.key)).map(a => ({ key: a.key, label: a.label }))
+            }
+            Option { addon: "session"; key: "confirm"; text: "Ask before logging out, restarting or shutting down" }
+        }
+    }
+    Component {
+        id: notificationsOptions
+        ColumnLayout {
+            Note {
+                visible: !page.prefs.history.save
+                text: "It needs Save notifications, on the Alerts page."
+            }
+            Option { addon: "notifications"; key: "info"; text: "With the number of new ones" }
+        }
+    }
+    Component {
+        id: rosaryOptions
+        Note {
+            visible: !page.prefs.catholic.rosary
+            text: "It needs the Rosary tab, on the Catholic prayer page."
+        }
+    }
+    Component { id: timerOptions; Option { addon: "timer"; key: "info"; text: "With the time left" } }
+    Component { id: mixerOptions; Option { addon: "mixer"; key: "info"; text: "With the volume" } }
+    Component { id: todoOptions; Option { addon: "todo"; key: "info"; text: "With the number left to do" } }
+    Component { id: shelfOptions; Option { addon: "shelf"; key: "info"; text: "With the number of files" } }
+    Component {
+        id: updatesOptions
+        ColumnLayout {
+            Note { text: "Shows only while there are updates." }
+            Option { addon: "updates"; key: "info"; text: "With the number of updates" }
+        }
+    }
+    component Note: QQC.Label {
+        Layout.maximumWidth: 380
+        wrapMode: Text.WordWrap
+        opacity: 0.7
+    }
+    component Entry: RowLayout {
+        id: entry
+        property string key
+        property string label
+        property alias placeholderText: field.placeholderText
+        QQC.Label {
+            Layout.preferredWidth: 80
+            text: entry.label
+        }
+        QQC.TextField {
+            id: field
+            objectName: "addonOption-profile-" + entry.key
+            Layout.preferredWidth: 220
+            text: page.list.find(a => a.id === "profile").options[entry.key]
+            onEditingFinished: page.setOption("profile", entry.key, text)
+        }
+    }
+    component Measure: RowLayout {
+        id: measure
+        property string addon
+        property string key
+        property string label
+        property int from
+        property int to
+        readonly property int value: page.list.find(a => a.id === addon).options[key]
+        QQC.Label { text: measure.label }
+        QQC.Slider {
+            Layout.preferredWidth: 160
+            from: measure.from
+            to: measure.to
+            stepSize: 1
+            value: measure.value
+            onMoved: page.setOption(measure.addon, measure.key, Math.round(value))
+        }
+        QQC.Label { text: measure.value + " px" }
     }
     Component {
         id: batteryOptions
@@ -165,18 +330,7 @@ ColumnLayout {
     Component {
         id: trayOptions
         ColumnLayout {
-            RowLayout {
-                QQC.Label { text: "Icon size:" }
-                QQC.Slider {
-                    Layout.preferredWidth: 160
-                    from: 14
-                    to: 28
-                    stepSize: 1
-                    value: page.list.find(a => a.id === "tray").options.size
-                    onMoved: page.setOption("tray", "size", Math.round(value))
-                }
-                QQC.Label { text: page.list.find(a => a.id === "tray").options.size + " px" }
-            }
+            Measure { addon: "tray"; key: "size"; label: "Icon size:"; from: 14; to: 28 }
             Option { addon: "tray"; key: "passive"; text: "Also the ones that say they're idle" }
             Picks {
                 addon: "tray"
@@ -252,7 +406,18 @@ ColumnLayout {
                         Layout.leftMargin: Kirigami.Units.gridUnit * 2
                         active: row.addon.on
                         visible: active
-                        sourceComponent: ({ claude: claudeOptions, date: dateOptions, weather: weatherOptions, system: systemOptions, battery: batteryOptions, tray: trayOptions })[row.addonId] || noOptions
+                        sourceComponent: ({ claude: claudeOptions, date: dateOptions, weather: weatherOptions, system: systemOptions, battery: batteryOptions, tray: trayOptions,
+                                           gpu: gpuOptions, music: musicOptions, profile: profileOptions, session: sessionOptions, notifications: notificationsOptions,
+                                           rosary: rosaryOptions, timer: timerOptions, mixer: mixerOptions, todo: todoOptions, shelf: shelfOptions, updates: updatesOptions })[row.addonId] || noOptions
+                    }
+                    QQC.CheckBox {
+                        objectName: "addonJoined-" + row.addonId
+                        Layout.leftMargin: Kirigami.Units.gridUnit * 2
+                        // Only with one switched on before it, and when not all are in one already.
+                        visible: row.addon.on && !page.prefs.addons.joined && side.ids.slice(0, row.index).some(id => A.isOn(page.list, id))
+                        text: "In one block with the one before"
+                        checked: row.addon.joined
+                        onToggled: page.save(A.change(page.list, row.addonId, { joined: checked }))
                     }
                 }
             }

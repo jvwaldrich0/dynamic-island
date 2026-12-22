@@ -13,7 +13,7 @@ FocusScope {
     // The position to show, counted on between the player's own updates.
     readonly property real livePosition: clock.value
     readonly property LivePosition songClock: clock
-    LivePosition { id: clock; player: island.player; active: island.mode === "peek" || island.mode === "open" || island.wantsLyrics }
+    LivePosition { id: clock; player: island.player; active: island.mode === "peek" || island.mode === "open" || island.wantsLyrics || island.songElsewhere }
     // Players to pick from in the Music tab (PlayerSource.choices), and the pick.
     property var playerChoices: []
     signal playerPicked(var p)
@@ -51,6 +51,10 @@ FocusScope {
     // The current lyric line takes the title's place on the pill. wantsLyrics says when lyrics
     // are worth asking for; LyricsSource does the asking (and only then).
     property bool pillLyrics: true
+    // The music addon is on: the song shows there, and the pill leaves it out.
+    property bool musicMoved: false
+    // Something outside the island follows the song's time (songClock).
+    property bool songElsewhere: false
     readonly property bool wantsLyrics: pillLyrics && playing && mode === "compact" && activity === "music"
     readonly property bool showsLyricLine: wantsLyrics && lyrics !== null && lyrics.state === "synced"
     readonly property string pillLyric: showsLyricLine ? L.lyricTextAt(lyrics.lines, clock.value / 1000) : ""
@@ -105,7 +109,7 @@ FocusScope {
     readonly property bool hovered: hover.hovered
     // Not named `state`: Item already has a `state` property.
     readonly property bool timerActive: timer !== null && (timer.running || timer.paused)
-    readonly property var activities: L.activities(island.playing, timerActive, jobs.count > 0)
+    readonly property var activities: L.activities(island.playing && !musicMoved, timerActive, jobs.count > 0)
     property int current: 0
     readonly property string activity: activities.length > 0 ? activities[current % activities.length] : ""
     property int cycleInterval: 6000
@@ -451,7 +455,7 @@ FocusScope {
         interval: 1000
         repeat: true
         // The music peek has a seek bar too.
-        running: (island.mode === "open" || island.musicShown && island.mode === "peek") && island.playing
+        running: (island.mode === "open" || island.musicShown && island.mode === "peek" || island.songElsewhere) && island.playing
         onTriggered: island.player.updatePosition()
     }
 
@@ -1468,6 +1472,7 @@ FocusScope {
 
     Loader {
         id: panelLoader
+        readonly property var owner: island
         active: island.open
         NumberAnimation { id: panelFade; target: panelLoader; property: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutQuad }
         onLoaded: {
@@ -1480,68 +1485,10 @@ FocusScope {
         anchors.fill: parent
         anchors.margins: 18
         anchors.topMargin: 14
-        sourceComponent: HomePanel {
+        sourceComponent: IslandPanel {
+            island: panelLoader.owner
             tab: island.requestedTab || "home"
-            songClock: island.songClock
             onCloseRequested: island.open = false
-            showJoin: island.glances.meetings !== false
-            onLinkRequested: url => {
-                island.open = false
-                island.linkRequested(url)
-            }
-            shelf: island.shelf
-            onShelfChanged: island.shelf = shelf
-            links: island.links
-            colors: island.colors
-            onColorPickRequested: {
-                island.open = false
-                island.colorPickRequested()
-            }
-            onCopyRequested: text => island.copyRequested(text)
-            clipboard: island.clipboard
-            notes: island.notes
-            todos: island.todos
-            updatePackages: island.updatePackages
-            btDevices: island.btDevices
-            onUpgradeRequested: {
-                island.open = false
-                island.upgradeRequested()
-            }
-            lyrics: island.lyrics
-            holidays: island.holidays
-            observances: island.observances
-            history: island.history
-            newNotifications: island.newNotifications
-            onNotificationsLeft: island.notificationsLeft()
-            onNotificationClicked: (entry, origin) => {
-                island.open = false
-                island.notificationClicked(entry, origin)
-            }
-            extraTool: island.extraTool
-            onExtraToolChanged: island.extraTool = extraTool
-            player: island.player
-            playerChoices: island.playerChoices
-            onPlayerPicked: p => island.playerPicked(p)
-            artUrl: island.artUrl
-            musicTint: island.coverTinted ? island.coverTint : palette.brightText
-            accentTint: island.musicTint
-            timer: island.timer
-            weather: island.weather
-            calendar: island.calendar
-            prayers: island.prayers
-            hours: island.hours
-            rosary: island.rosary
-            now: island.now
-            showQuickButtons: island.systemControls
-            quickHidden: island.quickHidden
-            showTime: island.panelTime
-            showDate: island.panelDate
-            hour12: island.hour12
-            sound: island.sound
-            onSettingsRequested: {
-                island.open = false
-                island.settingsRequested()
-            }
         }
     }
 }

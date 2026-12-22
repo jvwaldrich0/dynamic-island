@@ -1,16 +1,112 @@
 .pragma library
+.import "logic.js" as L
 
 // The addons: small blocks beside the island. Each has an id, the side it starts on and options of
 // its own. A new one needs an entry here, a component in AddonChip.qml and, if it has options, a
 // row in AddonsSettings.qml.
 const CATALOG = [
     { id: "claude", name: "Claude usage", side: "left", options: { limit: "session", remaining: false, hidden: [] } },
-    { id: "date", name: "Date", side: "left", options: { format: "short", time: false } },
+    { id: "date", name: "Date, time and weather", side: "left", options: { format: "short", clock: true, weather: true } },
     { id: "weather", name: "Weather", side: "right", options: { city: false } },
-    { id: "system", name: "Processor and memory", side: "right", options: { cpu: true, memory: true, heat: false } },
+    { id: "system", name: "Processor and memory", side: "right", options: { cpu: true, memory: true, heat: false, clock: false, disk: false, network: false, uptime: false } },
+    { id: "gpu", name: "NVIDIA graphics", side: "right", options: { use: true, heat: true, memory: false, power: false, clock: false } },
     { id: "battery", name: "Battery", side: "right", options: { percent: true } },
-    { id: "tray", name: "System tray", side: "right", options: { size: 18, passive: false, hidden: [] } }
+    { id: "tray", name: "System tray", side: "right", options: { size: 18, passive: false, hidden: [] } },
+    { id: "music", name: "Music and lyrics", side: "left", options: { cover: true, artist: true, lyrics: true, buttons: true, bars: false, width: 220 } },
+    // Empty texts take the system account's name and picture.
+    { id: "profile", name: "Profile", side: "right", options: { photo: true, name: true, nick: false, shownName: "", nickname: "", note: "", picture: "" } },
+    { id: "session", name: "Session: lock, log out, turn off", side: "right", options: { hidden: ["hibernate"], confirm: true } },
+    // The panel's other tabs: an icon with a number beside it (info), and the tab itself in the popup.
+    { id: "timer", name: "Timer", icon: "chronometer", side: "right", options: { info: true } },
+    { id: "mixer", name: "Sound mixer", icon: "audio-volume-high-symbolic", side: "right", options: { info: true } },
+    { id: "notifications", name: "Notifications", icon: "notifications", side: "right", options: { info: true } },
+    { id: "todo", name: "To-Do", icon: "view-list-symbolic", side: "right", options: { info: true } },
+    { id: "clipboard", name: "Clipboard history", icon: "edit-paste-symbolic", side: "right", options: {} },
+    { id: "notes", name: "Notes", icon: "document-edit-symbolic", side: "right", options: {} },
+    { id: "shelf", name: "Shelf", icon: "folder-download-symbolic", side: "right", options: { info: true } },
+    { id: "links", name: "Quick links", icon: "link-symbolic", side: "right", options: {} },
+    { id: "color", name: "Colour picker", icon: "color-picker-symbolic", side: "right", options: {} },
+    { id: "rosary", name: "Rosary", icon: "qrc:/data/rosary.svg", side: "right", options: {} },
+    { id: "updates", name: "Updates", icon: "system-software-update", side: "right", options: { info: true } }
 ]
+
+// What a click opens below the block: { kind, w, h }, or null. The kinds are AddonPopup's own cards
+// and, for the rest, the panel's tabs. h is 0 for a card as tall as what's in it.
+const POPUPS = {
+    date: { kind: "agenda", w: 550, h: 0 }, weather: { kind: "agenda", w: 550, h: 0 },
+    system: { kind: "system", w: 824, h: 334 }, battery: { kind: "system", w: 824, h: 334 },
+    gpu: { kind: "gpu", w: 300, h: 0 }, profile: { kind: "profile", w: 280, h: 0 }, session: { kind: "session", w: 230, h: 0 },
+    music: { kind: "music", w: 824, h: 334 }, timer: { kind: "timer", w: 620, h: 334 }, mixer: { kind: "mixer", w: 824, h: 334 },
+    notifications: { kind: "notifications", w: 520, h: 334 }, todo: { kind: "todo", w: 420, h: 334 },
+    clipboard: { kind: "clipboard", w: 620, h: 334 }, notes: { kind: "notes", w: 720, h: 334 }, shelf: { kind: "shelf", w: 520, h: 260 },
+    links: { kind: "links", w: 520, h: 260 }, color: { kind: "color", w: 620, h: 300 }, rosary: { kind: "rosary", w: 760, h: 334 },
+    updates: { kind: "updates", w: 520, h: 334 }
+}
+function popup(id) { return POPUPS[id] || null }
+const OWN_CARDS = ["agenda", "gpu", "profile", "session"]
+function isTab(kind) { return !OWN_CARDS.includes(kind) }
+
+// The Session popup's choices, of the ones this computer has: { key, label, icon, asks }. asks is the
+// question before the ones that close everything.
+const ACTIONS = [
+    { key: "lock", label: "Lock", icon: "system-lock-screen" },
+    { key: "sleep", label: "Sleep", icon: "system-suspend" },
+    { key: "hibernate", label: "Hibernate", icon: "system-suspend-hibernate" },
+    { key: "switch", label: "Log in as someone else", icon: "system-switch-user" },
+    { key: "logout", label: "Log out", icon: "system-log-out", asks: "Log out now?" },
+    { key: "restart", label: "Restart", icon: "system-reboot", asks: "Restart now?" },
+    { key: "shutdown", label: "Shut down", icon: "system-shutdown", asks: "Shut down now?" }
+]
+function sessionActions(can, options) {
+    return ACTIONS.filter(a => can.includes(a.key) && !options.hidden.includes(a.key))
+        .map(a => ({ key: a.key, label: a.label, icon: a.icon, asks: options.confirm && a.asks || "" }))
+}
+
+function share(part, whole) { return part >= 0 && whole > 0 ? Math.round(100 * part / whole) : -1 }
+
+// Whether the panel has this tab now: some come and go with their own setting.
+function tabThere(id, island) {
+    if (!island)
+        return false
+    if (id === "rosary")
+        return !!island.rosary
+    if (id === "notifications")
+        return !!island.history && island.history.settings.save === true
+    if (id === "updates")
+        return island.updates > 0
+    return true
+}
+// The number beside a tab's icon, or "".
+function tabInfo(id, island) {
+    if (!island)
+        return ""
+    const count = n => n > 0 ? String(n) : ""
+    if (id === "timer")
+        return island.timerActive ? L.formatTime((island.timer.paused ? island.timer.pausedRemainingMs : island.timer.remainingMs) * 1000) : ""
+    if (id === "mixer") {
+        const out = island.sound ? island.sound.defaultOutput : null
+        return out ? (out.muted ? "Muted" : Math.round(out.volume / 655.36) + "%") : ""
+    }
+    if (id === "notifications")
+        return count(island.newNotifications)
+    if (id === "todo")
+        return island.todos ? count(island.todos.items.filter(t => !t.done).length) : ""
+    if (id === "shelf")
+        return count(island.shelf.length)
+    if (id === "updates")
+        return count(island.updates)
+    return ""
+}
+
+// The Profile addon's texts: the user's own, or the system account's.
+function profile(options, session) {
+    const s = session || { realName: "", userName: "", hostName: "", picture: "" }
+    const nick = options.nickname.trim().replace(/^@/, "")
+    return {
+        name: options.shownName.trim() || s.realName, nick: nick ? "@" + nick : "", note: options.note.trim(),
+        picture: options.picture || s.picture, account: s.userName && s.hostName ? s.userName + "@" + s.hostName : s.userName
+    }
+}
 
 function entry(id) { return CATALOG.find(c => c.id === id) }
 function name(id) { return entry(id).name }
@@ -33,7 +129,7 @@ function parse(text) {
             const same = typeof own === typeof c.options[key] && Array.isArray(own) === Array.isArray(c.options[key])
             options[key] = same && own !== null ? own : c.options[key]
         }
-        out.push({ id: s.id, on: s.on === true, side: s.side === "left" || s.side === "right" ? s.side : c.side, options: options })
+        out.push({ id: s.id, on: s.on === true, side: s.side === "left" || s.side === "right" ? s.side : c.side, joined: s.joined === true, options: options })
     }
     return out
 }
@@ -58,11 +154,23 @@ function move(list, id, step) {
     return out
 }
 
-// The ids of the switched-on addons on a side, one list per block: all in one, or each on its own.
+// The ids of the switched-on addons on a side, one list per block: all in one, or each on its own
+// but for the ones joined to the one before.
 function blocks(list, side, joined) {
-    const ids = onSide(list, side).filter(a => a.on).map(a => a.id)
-    return joined ? (ids.length ? [ids] : []) : ids.map(id => [id])
+    const merged = withDate(list, "weather")
+    const out = []
+    for (const a of onSide(list, side).filter(a => a.on && !(merged && a.id === "weather"))) {
+        if (out.length && (joined || a.joined))
+            out[out.length - 1].push(a.id)
+        else
+            out.push([a.id])
+    }
+    return out
 }
+
+// Whether the date's block shows the "clock" or the "weather" too. What it shows, the island and the
+// weather's own block leave out.
+function withDate(list, part) { return list.some(a => a.id === "date" && a.on && a.options[part] === true) }
 
 function isOn(list, id) { return list.some(a => a.id === id && a.on) }
 

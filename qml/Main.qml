@@ -11,8 +11,17 @@ Window {
     // The island alone needs 900; the addons can go as far as the screen's corners.
     readonly property var addonList: A.parse(prefs.addons.list)
     readonly property bool addonsOn: addonList.some(a => a.on)
-    width: addonsOn ? Math.max(900, Screen.width) : 900
-    height: 460
+    readonly property string screenSize: Math.round(Screen.width) + "x" + Math.round(Screen.height)
+    readonly property real zoom: L.islandScale(prefs.shape.scale, prefs.shape.followScreen, prefs.shape.scaleScreen, Screen.width, Screen.height)
+    onZoomChanged: updateInputRegion()
+    // The first screen it runs on is the one its size is measured by, until another is chosen.
+    function noteScreen() {
+        if (!prefs.shape.scaleScreen && Screen.width > 0)
+            prefs.shape.scaleScreen = screenSize
+    }
+    onScreenSizeChanged: noteScreen()
+    width: addonsOn ? Math.max(Math.ceil(900 * zoom), Screen.width) : Math.ceil(900 * zoom)
+    height: Math.ceil(460 * zoom)
     visible: false
     color: "transparent"
     flags: Qt.FramelessWindowHint
@@ -33,12 +42,20 @@ Window {
         traceStep("first frame drawn")
     }
 
+    function updateKeyboard() {
+        InputRegion.setKeyboard(root, island.wantsKeyboard || addonBar.wantsKeyboard, island.openedByKeyboard)
+        // Back to the island, whose panel expects the keys.
+        if (!addonBar.wantsKeyboard)
+            island.forceActiveFocus()
+    }
+    // The window's regions are in its own units; what's in the world is measured before the zoom.
     function updateInputRegion() {
-        InputRegion.set(root, [root.islandRect].concat(addonBar.shapes.map(s => s.rect)))
+        InputRegion.set(root, [islandShape()].concat(addonBar.shapes).map(s => L.scaledShape(s, root.zoom).rect))
         updateBlur()
     }
+    function islandShape() { return { rect: root.islandRect, radius: island.blurRadius, topRadius: island.blurTopRadius, ear: island.blurEar } }
     function updateBlur() {
-        InputRegion.setBlur(root, [{ rect: root.islandRect, radius: island.blurRadius, topRadius: island.blurTopRadius, ear: island.blurEar }].concat(addonBar.shapes),
+        InputRegion.setBlur(root, [islandShape()].concat(addonBar.shapes).map(s => L.scaledShape(s, root.zoom)),
                             island.blurBehind && island.translucent && (island.height > 0.5 || addonBar.shapes.length > 0))
     }
     readonly property rect islandRect: Qt.rect(stage.x + island.x, stage.y + island.y, island.width, island.height)
@@ -46,6 +63,12 @@ Window {
     Prefs {
         id: prefs
         location: "file://" + AppConfig.path
+    }
+
+    Connections {
+        target: prefs.shape
+        // Back to the defaults: this screen is the measure again.
+        function onScaleScreenChanged() { root.noteScreen() }
     }
 
     BlurSettings { id: blurSettings }
@@ -59,6 +82,11 @@ Window {
         blur: blurSettings
         tray: trayHost
         claude: claudeUsage
+        gpu: nvidiaStats
+        session: userSession
+        islandScale: root.zoom
+        screenSize: root.screenSize
+        onChimeRequested: root.chime()
         onTourRequested: {
             settingsWindow.close()
             island.startTour()
@@ -69,7 +97,7 @@ Window {
 
     SoundSource {
         id: soundSource
-        monitorOutput: prefs.style.liveBars && island.wantsLevel
+        monitorOutput: prefs.style.liveBars && (island.wantsLevel || addonBar.wantsLevel)
     }
 
     ClipboardHistory { id: clipboardHistory }
@@ -101,8 +129,12 @@ Window {
             if (!prefs.show.notifications)
                 return
             PlasmaSettings.hidePopupsFor(n.desktopEntry)
-            if (!island.open && !SystemStatus.dndActive(fullScreen.active))
-                root.alert(Object.assign({ kind: "notification" }, n), 5000)
+            if (SystemStatus.dndActive(fullScreen.active))
+                return
+            // With the panel open there is no pop-up, only the sound.
+            const shown = island.open || root.alert(Object.assign({ kind: "notification" }, n), 5000)
+            if (shown && L.chimes(n))
+                root.chime()
         }
     }
 
@@ -148,6 +180,7 @@ Window {
         onClipboardActivated: island.openTabFromKeyboard("clipboard")
     }
 
+    function chime() { SoundPlayer.chime(L.chimeFile(prefs.chime.sound, prefs.chime.file), prefs.chime.volume) }
     function alert(a, ms) {
         // The prayer alert keeps the pill while it shows: others wait, and level boxes would be stale by then.
         if (island.alert && island.alert.kind === "prayer" && a.kind !== "prayer") {
@@ -534,7 +567,7 @@ Window {
         id: lyricsSource
         enabled: prefs.behaviour.lyrics
         // The pill asks too, while it shows the current line in place of the title.
-        wantedPill: island.wantsLyrics
+        wantedPill: island.wantsLyrics || addonBar.wantsLyrics
         off: L.toList(prefs.behaviour.lyricSourcesOff)
         artist: source.player ? source.player.artist || "" : ""
         title: source.player ? source.player.track || "" : ""
@@ -586,175 +619,203 @@ Window {
         id: claudeUsage
         enabled: A.isOn(root.addonList, "claude")
     }
-    AddonBar {
-        id: addonBar
-        anchors.fill: parent
-        addons: root.addonList
-        place: prefs.addons.place
-        joined: prefs.addons.joined
-        gap: prefs.addons.gap
-        islandRect: root.islandRect
-        pill: prefs.addons.look === "same" ? prefs.style.look === "pill" : prefs.addons.look === "pill"
-        barHeight: prefs.shape.height
-        cornerRadius: prefs.shape.radius
-        earSize: prefs.shape.ears
-        fillOpacity: island.fillOpacity
-        lightLook: island.lightLook
-        theme: island.theme
-        hour12: prefs.panel.hour12
-        folded: fullScreen.active || island.hiddenByUser
-        userIdle: SystemStatus.userIdle
-        tray: trayHost
-        claude: claudeUsage
-        weather: weatherSource
-        stats: SystemStats
-        status: SystemStatus
-        onTabRequested: tab => island.openTabFromKeyboard(tab)
-        // Every block reports each step of an animation; once per round is enough.
-        onShapesChanged: Qt.callLater(root.updateInputRegion)
+    NvidiaStats {
+        id: nvidiaStats
+        enabled: A.isOn(root.addonList, "gpu") && !addonBar.asleep
     }
-
-    // The island keeps its own 900 wide space in the middle, however wide the window is.
+    UserSession { id: userSession }
+    // Everything on screen, drawn at the size chosen in Settings.
     Item {
-        id: stage
-        width: 900
-        height: parent.height
-        anchors.horizontalCenter: parent.horizontalCenter
-        focus: true
-        onXChanged: root.updateInputRegion()
-        Island {
-            id: island
-            anchors.horizontalCenter: parent.horizontalCenter
-            // The pill floats a little below the screen edge.
-            y: 6 * island.pillAmount
-            pill: prefs.style.look === "pill"
-            palette.accent: prefs.style.accent
-            player: source.player
-            playerChoices: source.choices
-            onPlayerPicked: p => source.pin(p)
-            onVolumeStep: steps => {
-                const out = soundSource.defaultOutput
-                if (!out)
-                    return
-                const v = L.volumeAfterSteps(out.volume, steps, 65536)
-                const muted = L.mutedAfter(v, out.muted, steps > 0)
-                out.volume = v
-                if (muted !== out.muted)
-                    out.muted = muted
-            }
-            artUrl: source.artUrl
-            lightTheme: prefs.style.theme === "light" || (prefs.style.theme === "system" && Kirigami.Theme.backgroundColor.hslLightness > 0.5)
-            customColor: prefs.style.color || "transparent"
-            fillOpacity: L.islandOpacity(prefs.style.opacity, prefs.style.translucent) / 100
-            blurBehind: prefs.style.translucent
-            onBlurRadiusChanged: root.updateBlur()
-            onBlurTopRadiusChanged: root.updateBlur()
-            onBlurEarChanged: root.updateBlur()
-            onTranslucentChanged: root.updateBlur()
-            onBlurBehindChanged: root.updateBlur()
-            audioLevel: prefs.style.liveBars ? soundSource.outputLevel : -1
-            pillLyrics: prefs.behaviour.pillLyrics
-            coverTinted: coverColor.valid
-            coverTint: coverColor.valid ? coverColor.color : "transparent"
-            timer: timerModel
-            weather: weatherSource
-            calendar: calendarSource
-            sound: soundSource
-            micApps: prefs.show.privacy ? soundSource.recorders : []
-            jobs: jobsModel.summary
-            cameraApps: cameraWatcher.apps
-            onNotificationClicked: (entry, origin) => WindowActivator.activate(entry, WindowActivator.originHint(origin), true)
-            onNotificationAction: (serverId, key, entry, origin) => {
-                notificationWatcher.invokeAction(serverId, key)
-                // The app gets the click but can't raise itself on Wayland; bring its window forward
-                // once it has switched to the right tab or chat.
-                if (key === "default" && entry)
-                    Qt.callLater(() => activateLater.activateSoon(entry, origin))
-            }
-            onLinkRequested: url => Qt.openUrlExternally(url)
-            onDiskUsageRequested: SystemStatus.openDiskUsage()
-            clipboard: clipboardHistory
-            notes: notesStore
-            todos: todoStore
-            lyrics: lyricsSource
-            holidays: holidaySource
-            observances: prefs.calendar.observances
-            onTodoDone: id => todoStore.setDone(id, true)
-            history: history
-            newNotifications: history.newCount
-            onNotificationsLeft: history.leave()
-            links: L.parseLinks(prefs.tools.links)
-            colors: L.toList(prefs.tools.colors)
-            onColorPickRequested: SystemStatus.pickColor()
-            onCopyRequested: text => clipboardHistory.copyText(text)
-            extraTool: prefs.panel.extraTool
-            onExtraToolChanged: prefs.panel.extraTool = extraTool
-            focus: true
-            onWantsKeyboardChanged: InputRegion.setKeyboard(root, wantsKeyboard, openedByKeyboard)
-            onOpenedByKeyboardChanged: InputRegion.setKeyboard(root, wantsKeyboard, openedByKeyboard)
+        id: world
+        width: root.width / root.zoom
+        height: root.height / root.zoom
+        scale: root.zoom
+        transformOrigin: Item.TopLeft
+        AddonBar {
+            id: addonBar
+            island: island
+            gpu: nvidiaStats
+            session: userSession
+            anchors.fill: parent
+            addons: root.addonList
+            place: prefs.addons.place
+            joined: prefs.addons.joined
+            gap: prefs.addons.gap
+            islandRect: root.islandRect
+            pill: prefs.addons.look === "same" ? prefs.style.look === "pill" : prefs.addons.look === "pill"
             barHeight: prefs.shape.height
-            alwaysTime: prefs.shape.alwaysTime
-            idleWidth: prefs.shape.idleWidth
-            compactWidth: prefs.shape.compactWidth
             cornerRadius: prefs.shape.radius
             earSize: prefs.shape.ears
-            cycleInterval: prefs.behaviour.cycleSeconds * 1000
-            swipeHold: prefs.behaviour.swipeHoldSeconds * 1000
-            openOnHover: prefs.behaviour.openOnHover
-            quickHidden: L.toList(prefs.quickButtons.hidden)
-            panelTime: prefs.panel.time
-            panelDate: prefs.panel.date
+            fillOpacity: island.fillOpacity
+            lightLook: island.lightLook
+            theme: island.theme
             hour12: prefs.panel.hour12
-            battery: SystemStatus.battery
-            charging: SystemStatus.charging
-            batteryState: SystemStatus.batteryState
-            batteryMinutes: SystemStatus.batteryMinutes
-            idleMode: prefs.idle.mode
-            glances: ({ events: prefs.idle.events, battery: prefs.idle.battery, time: prefs.idle.time, weather: prefs.idle.weather, updates: prefs.idle.updates, todo: prefs.idle.todo, meetings: prefs.show.meetings })
-            prayers: prefs.prayer.enabled ? prayerTimes : null
-            hours: prefs.catholic.hours ? hoursSource : null
-            rosary: prefs.catholic.rosary ? rosaryModel : null
-            updates: updatesWatcher.count
-            updatePackages: updatesWatcher.packages
-            btDevices: btWatcher.devices
-            onUpgradeRequested: updatesWatcher.upgrade()
-            idleAnimation: prefs.idle.animation || "builtin:aurora"
-            animateOnHoverOnly: prefs.idle.animateOnHoverOnly
+            folded: fullScreen.active || island.hiddenByUser
             userIdle: SystemStatus.userIdle
-            onSettingsRequested: root.showSettings()
-            onTourFinished: prefs.behaviour.tourSeen = true
-            dnd: SystemStatus.dnd
-            onMenuAction: key => {
-                if (key === "dnd-hour") {
-                    SystemStatus.setDnd(true)
-                    dndHour.restart()
-                } else if (key === "dnd-off") {
-                    dndHour.stop()
-                    SystemStatus.setDnd(false)
-                } else if (key === "hide-hour") {
-                    island.hiddenByUser = true
-                    hideHour.restart()
-                } else if (key === "show") {
-                    island.hiddenByUser = false
-                } else if (key === "settings") {
-                    root.showSettings()
+            tray: trayHost
+            claude: claudeUsage
+            weather: weatherSource
+            stats: SystemStats
+            status: SystemStatus
+            accent: prefs.style.accent
+            calendar: calendarSource
+            holidays: holidaySource
+            observances: prefs.calendar.observances
+            panelOpen: island.open
+            onPopupOpened: id => {
+                if (id === "date" || id === "weather")
+                    calendarSource.refreshIfStale()
+            }
+            onWantsKeyboardChanged: root.updateKeyboard()
+            onLinkRequested: url => Qt.openUrlExternally(url)
+            // Every block reports each step of an animation; once per round is enough.
+            onShapesChanged: Qt.callLater(root.updateInputRegion)
+        }
+
+        // The island keeps its own 900 wide space in the middle, however wide the window is.
+        Item {
+            id: stage
+            width: 900
+            height: parent.height
+            anchors.horizontalCenter: parent.horizontalCenter
+            focus: true
+            onXChanged: root.updateInputRegion()
+            Island {
+                id: island
+                anchors.horizontalCenter: parent.horizontalCenter
+                // The pill floats a little below the screen edge.
+                y: 6 * island.pillAmount
+                pill: prefs.style.look === "pill"
+                palette.accent: prefs.style.accent
+                player: source.player
+                playerChoices: source.choices
+                onPlayerPicked: p => source.pin(p)
+                onVolumeStep: steps => {
+                    const out = soundSource.defaultOutput
+                    if (!out)
+                        return
+                    const v = L.volumeAfterSteps(out.volume, steps, 65536)
+                    const muted = L.mutedAfter(v, out.muted, steps > 0)
+                    out.volume = v
+                    if (muted !== out.muted)
+                        out.muted = muted
                 }
+                artUrl: source.artUrl
+                lightTheme: prefs.style.theme === "light" || (prefs.style.theme === "system" && Kirigami.Theme.backgroundColor.hslLightness > 0.5)
+                customColor: prefs.style.color || "transparent"
+                fillOpacity: L.islandOpacity(prefs.style.opacity, prefs.style.translucent) / 100
+                blurBehind: prefs.style.translucent
+                onBlurRadiusChanged: root.updateBlur()
+                onBlurTopRadiusChanged: root.updateBlur()
+                onBlurEarChanged: root.updateBlur()
+                onTranslucentChanged: root.updateBlur()
+                onBlurBehindChanged: root.updateBlur()
+                audioLevel: prefs.style.liveBars ? soundSource.outputLevel : -1
+                pillLyrics: prefs.behaviour.pillLyrics
+                coverTinted: coverColor.valid
+                coverTint: coverColor.valid ? coverColor.color : "transparent"
+                timer: timerModel
+                weather: weatherSource
+                calendar: calendarSource
+                sound: soundSource
+                micApps: prefs.show.privacy ? soundSource.recorders : []
+                jobs: jobsModel.summary
+                cameraApps: cameraWatcher.apps
+                onNotificationClicked: (entry, origin) => WindowActivator.activate(entry, WindowActivator.originHint(origin), true)
+                onNotificationAction: (serverId, key, entry, origin) => {
+                    notificationWatcher.invokeAction(serverId, key)
+                    // The app gets the click but can't raise itself on Wayland; bring its window forward
+                    // once it has switched to the right tab or chat.
+                    if (key === "default" && entry)
+                        Qt.callLater(() => activateLater.activateSoon(entry, origin))
+                }
+                onLinkRequested: url => Qt.openUrlExternally(url)
+                onDiskUsageRequested: SystemStatus.openDiskUsage()
+                clipboard: clipboardHistory
+                notes: notesStore
+                todos: todoStore
+                lyrics: lyricsSource
+                holidays: holidaySource
+                observances: prefs.calendar.observances
+                onTodoDone: id => todoStore.setDone(id, true)
+                history: history
+                newNotifications: history.newCount
+                onNotificationsLeft: history.leave()
+                links: L.parseLinks(prefs.tools.links)
+                colors: L.toList(prefs.tools.colors)
+                onColorPickRequested: SystemStatus.pickColor()
+                onCopyRequested: text => clipboardHistory.copyText(text)
+                extraTool: prefs.panel.extraTool
+                onExtraToolChanged: prefs.panel.extraTool = extraTool
+                focus: true
+                onWantsKeyboardChanged: root.updateKeyboard()
+                onOpenedByKeyboardChanged: root.updateKeyboard()
+                musicMoved: addonBar.musicOn
+                songElsewhere: addonBar.wantsSong
+                barHeight: prefs.shape.height
+                alwaysTime: prefs.shape.alwaysTime && !A.withDate(root.addonList, "clock")
+                idleWidth: prefs.shape.idleWidth
+                compactWidth: prefs.shape.compactWidth
+                cornerRadius: prefs.shape.radius
+                earSize: prefs.shape.ears
+                cycleInterval: prefs.behaviour.cycleSeconds * 1000
+                swipeHold: prefs.behaviour.swipeHoldSeconds * 1000
+                openOnHover: prefs.behaviour.openOnHover
+                quickHidden: L.toList(prefs.quickButtons.hidden)
+                panelTime: prefs.panel.time
+                panelDate: prefs.panel.date
+                hour12: prefs.panel.hour12
+                battery: SystemStatus.battery
+                charging: SystemStatus.charging
+                batteryState: SystemStatus.batteryState
+                batteryMinutes: SystemStatus.batteryMinutes
+                idleMode: prefs.idle.mode
+                glances: ({ events: prefs.idle.events, battery: prefs.idle.battery, time: prefs.idle.time && !A.withDate(root.addonList, "clock"), weather: prefs.idle.weather && !A.withDate(root.addonList, "weather"), updates: prefs.idle.updates, todo: prefs.idle.todo, meetings: prefs.show.meetings })
+                prayers: prefs.prayer.enabled ? prayerTimes : null
+                hours: prefs.catholic.hours ? hoursSource : null
+                rosary: prefs.catholic.rosary ? rosaryModel : null
+                updates: updatesWatcher.count
+                updatePackages: updatesWatcher.packages
+                btDevices: btWatcher.devices
+                onUpgradeRequested: updatesWatcher.upgrade()
+                idleAnimation: prefs.idle.animation || "builtin:aurora"
+                animateOnHoverOnly: prefs.idle.animateOnHoverOnly
+                userIdle: SystemStatus.userIdle
+                onSettingsRequested: root.showSettings()
+                onTourFinished: prefs.behaviour.tourSeen = true
+                dnd: SystemStatus.dnd
+                onMenuAction: key => {
+                    if (key === "dnd-hour") {
+                        SystemStatus.setDnd(true)
+                        dndHour.restart()
+                    } else if (key === "dnd-off") {
+                        dndHour.stop()
+                        SystemStatus.setDnd(false)
+                    } else if (key === "hide-hour") {
+                        island.hiddenByUser = true
+                        hideHour.restart()
+                    } else if (key === "show") {
+                        island.hiddenByUser = false
+                    } else if (key === "settings") {
+                        root.showSettings()
+                    }
+                }
+                onPressedForTrace: root.traceStep("click")
+                onPanelReady: {
+                    root.traceStep("panel built")
+                    root.traceFrame = root.trace
+                }
+                onOpenChanged: if (open) {
+                    root.traceStep("open")
+                    // Opening the panel (Meta+N) brings a hidden island back.
+                    hiddenByUser = false
+                    SystemStatus.refresh()
+                    calendarSource.refreshIfStale()
+                }
+                onInputRectChanged: root.updateInputRegion()
+                coveredByFullScreen: fullScreen.active
+                onWantsFrontChanged: InputRegion.setLayer(root, wantsFront)
             }
-            onPressedForTrace: root.traceStep("click")
-            onPanelReady: {
-                root.traceStep("panel built")
-                root.traceFrame = root.trace
-            }
-            onOpenChanged: if (open) {
-                root.traceStep("open")
-                // Opening the panel (Meta+N) brings a hidden island back.
-                hiddenByUser = false
-                SystemStatus.refresh()
-                calendarSource.refreshIfStale()
-            }
-            onInputRectChanged: root.updateInputRegion()
-            coveredByFullScreen: fullScreen.active
-            onWantsFrontChanged: InputRegion.setLayer(root, wantsFront)
         }
     }
 

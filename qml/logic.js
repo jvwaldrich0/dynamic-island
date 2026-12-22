@@ -403,10 +403,10 @@ function idleGlance(o) {
     const showTime = !!o.show.time
     const showWeather = !!o.show.weather && !isNaN(o.temperature)
     const showBattery = !!o.show.battery && o.battery >= 0
-    if (!showTime && !showWeather && !showBattery)
+    const updates = o.show.updates && o.updates > 0 ? o.updates : 0
+    if (!showTime && !showWeather && !showBattery && !updates)
         return { kind: "none" }
     const time = clockTime(o.now, o.hour12)
-    const updates = o.show.updates && o.updates > 0 ? o.updates : 0
     return { kind: "clock", time: time, showTime: showTime, showWeather: showWeather, showBattery: showBattery, updates: updates }
 }
 
@@ -1003,6 +1003,29 @@ function alertSize(kind, barHeight, radius, a) {
 
 // Whether an alert may come in front of a full-screen app.
 // f: { levels, jobs, privacy, devices, power, prayer, allNotifications, urgent: [keys] }
+// How much everything is enlarged: percent is the size chosen on a screen of `chosenOn` ("3072x1728",
+// logical), and with follow it keeps the same share of any other. Never so large that the panel's 900
+// don't fit, and shrunk no further than 70% by the screen alone, to stay readable.
+function islandScale(percent, follow, chosenOn, width, height) {
+    const chosen = percent / 100
+    const from = /^(\d+)x(\d+)$/.exec(chosenOn)
+    let scale = chosen
+    if (follow && from && width > 0 && height > 0)
+        scale = Math.max(Math.min(chosen, 0.7), chosen * Math.min(width / from[1], height / from[2]))
+    return Math.max(0.5, Math.min(scale, 2.5, width > 0 ? width / 900 : 2.5))
+}
+function scaledShape(s, by) {
+    return { rect: Qt.rect(s.rect.x * by, s.rect.y * by, s.rect.width * by, s.rect.height * by), radius: s.radius * by, topRadius: s.topRadius * by, ear: s.ear * by }
+}
+
+// The notification sound: a file for SoundPlayer, or "" for none.
+function chimeFile(sound, file) {
+    return sound === "own" ? file : sound ? "chimes/" + sound + ".ogg" : ""
+}
+// Whether a notification makes it: not one that only updates another, that the app marks as minor,
+// or that asks for silence (apps that play their own do).
+function chimes(n) { return !n.replaces && n.urgency !== 0 && !n.silent }
+
 function fullScreenAllowed(a, f) {
     switch (a.kind) {
     case "volume":

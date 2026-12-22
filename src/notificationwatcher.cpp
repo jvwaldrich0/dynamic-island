@@ -21,7 +21,7 @@ QString readString(DBusMessageIter *it)
     return QString::fromUtf8(s ? s : "");
 }
 
-// String hints (desktop-entry, image-path) and byte ones (urgency) are kept; image-data is skipped.
+// String hints (desktop-entry, image-path) byte ones (urgency) and yes-or-no ones (suppress-sound) are kept; image-data is skipped.
 QVariantMap readHints(DBusMessageIter *it)
 {
     QVariantMap hints;
@@ -42,6 +42,10 @@ QVariantMap readHints(DBusMessageIter *it)
             unsigned char v = 0;
             dbus_message_iter_get_basic(&variant, &v);
             hints.insert(key, int(v));
+        } else if (dbus_message_iter_get_arg_type(&variant) == DBUS_TYPE_BOOLEAN) {
+            dbus_bool_t v = FALSE;
+            dbus_message_iter_get_basic(&variant, &v);
+            hints.insert(key, bool(v));
         }
         dbus_message_iter_next(&dict);
     }
@@ -232,6 +236,8 @@ QVariantMap NotificationWatcher::describe(const QString &appName, const QString 
         {QStringLiteral("title"), title.isEmpty() ? appName : title},
         {QStringLiteral("body"), text},
         {QStringLiteral("urgency"), hints.value(QStringLiteral("urgency"), 1).toInt()},
+        // The app wants no sound, or plays its own.
+        {QStringLiteral("silent"), hints.value(QStringLiteral("suppress-sound")).toBool()},
         // The website a browser notification came from (web.whatsapp.com).
         {QStringLiteral("origin"), hints.value(QStringLiteral("x-kde-origin-name")).toString()},
     };

@@ -5,6 +5,22 @@ import "../qml/logic.js" as L
 TestCase {
     name: "logic"
 
+    function test_island_scale() {
+        const uhd = "3072x1728"
+        compare(L.islandScale(100, true, uhd, 3072, 1728), 1)
+        compare(L.islandScale(130, true, uhd, 3072, 1728), 1.3)
+        // The same share of another screen, by the tighter of its sides.
+        fuzzyCompare(L.islandScale(100, true, uhd, 2560, 1440), 0.833, 0.001)
+        fuzzyCompare(L.islandScale(120, true, "1920x1080", 3440, 1440), 1.6, 0.001)
+        // Still readable on a small one, unless a smaller size was chosen.
+        compare(L.islandScale(100, true, uhd, 1366, 768), 0.7)
+        compare(L.islandScale(60, true, uhd, 1366, 768), 0.6)
+        compare(L.islandScale(110, false, uhd, 1366, 768), 1.1)
+        // Not known yet, and too large for the panel to fit.
+        compare(L.islandScale(100, true, "", 1366, 768), 1)
+        fuzzyCompare(L.islandScale(200, false, "", 1366, 768), 1366 / 900, 0.001)
+    }
+
     function test_netCheck() {
         compare(L.netCheck(0, false), { fails: 1, alert: "" })
         compare(L.netCheck(1, false), { fails: 2, alert: "down" })

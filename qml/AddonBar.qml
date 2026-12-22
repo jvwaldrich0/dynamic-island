@@ -26,6 +26,12 @@ Item {
     palette.text: theme.text
     palette.placeholderText: theme.placeholderText
     palette.dark: theme.dark
+    palette.mid: theme.mid
+    palette.base: theme.base
+    palette.alternateBase: theme.alternateBase
+    palette.button: theme.button
+    palette.accent: accent
+    property color accent: "#0a84ff"
     property bool hour12: false
 
     // Behind a full-screen app, or hidden from the island's menu.
@@ -39,8 +45,19 @@ Item {
     property var weather: null
     property var stats: null
     property var status: null
-    // Opens the island's panel on a tab.
-    signal tabRequested(string tab)
+    // The island itself, for the song and the panel's tabs; NvidiaStats and UserSession.
+    property var island: null
+    property var gpu: null
+    property var session: null
+    // For the date's popup: CalendarSource for events and for holidays.
+    property var calendar: null
+    property var holidays: null
+    property bool observances: true
+    // The island's panel is open: it has all this too.
+    property bool panelOpen: false
+    signal linkRequested(string url)
+    // The popup is about to show.
+    signal popupOpened(string addon)
 
     property date now: new Date()
     Timer {
@@ -56,7 +73,48 @@ Item {
 
     function addonFor(id) { return addons.find(a => a.id === id) || addons[0] }
     // The blocks' outlines, for the window's input and blur regions.
-    readonly property var shapes: leftSide.shapes.concat(rightSide.shapes)
+    readonly property var shapes: leftSide.shapes.concat(rightSide.shapes, popup.visible ? [popup.shape] : [])
+
+    // The popup under a block: a second click on its addon or moving away closes it.
+    property var popupChip: null
+    readonly property bool popupOpen: popupChip !== null
+    readonly property string popupAddon: popupOpen ? popupChip.addon.id : ""
+    readonly property bool wantsKeyboard: popup.wantsKeyboard
+    function closePopup() {
+        if (popupChip && popupChip.block)
+            popup.from = popupChip.block.place(bar)
+        popupChip = null
+    }
+    function togglePopup(chip) {
+        if (popupChip === chip) {
+            closePopup()
+            return
+        }
+        // Set once, or it would follow the block as the island changes size.
+        popup.centre = chip.mapToItem(bar, chip.width / 2, 0).x
+        popup.from = chip.block.place(bar)
+        popup.addonId = chip.addon.id
+        now = new Date()
+        popupOpened(chip.addon.id)
+        popupChip = chip
+    }
+    onFoldedChanged: closePopup()
+    onPanelOpenChanged: closePopup()
+    onAddonsChanged: closePopup()
+    Timer {
+        // Long enough to cross the space between the block and the popup.
+        interval: 450
+        running: bar.popupOpen && !popup.hovered && !popup.typing && !bar.popupChip.hovered
+        onTriggered: bar.closePopup()
+    }
+
+    // For the music block: whether it follows the song's words, or its sound for the level bars.
+    readonly property var music: addons.find(a => a.id === "music" && a.on) || null
+    readonly property bool musicOn: music !== null
+    readonly property bool songPlaying: musicOn && !!island && island.playing && !asleep
+    readonly property bool wantsLyrics: songPlaying && music.options.lyrics
+    readonly property bool wantsLevel: songPlaying && music.options.bars
+    readonly property bool wantsSong: wantsLyrics || (popupAddon === "music" && !!island && island.playing)
 
     // Not a Row: it moves its items a frame after they change size, and an opening block would shake.
     component Side: Item {
@@ -107,4 +165,10 @@ Item {
     }
     Side { id: leftSide; objectName: "addonsLeft"; name: "left" }
     Side { id: rightSide; objectName: "addonsRight"; name: "right" }
+    AddonPopup {
+        id: popup
+        objectName: "addonPopup"
+        bar: bar
+        open: bar.popupOpen
+    }
 }

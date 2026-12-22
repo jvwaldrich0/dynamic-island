@@ -34,8 +34,19 @@ Item {
     visible: !empty && height > 0.5
     width: expanded ? Math.max(restingWidth, Math.min(detailWidth + 32, restingWidth + spare)) : restingWidth
     height: folded || empty ? 0 : bar.barHeight + (expanded ? detail.implicitHeight + 20 : 0)
-    Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-    Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+    // Opens out with the island's spring; the rest, like a longer number, settles quietly.
+    component Move: NumberAnimation {
+        duration: pod.expanded ? 420 : 260
+        easing.type: pod.expanded ? Easing.OutBack : pod.folded ? Easing.InCubic : Easing.OutCubic
+        easing.overshoot: 1.2
+    }
+    Behavior on width { Move {} }
+    Behavior on height { Move {} }
+    // Where the closed block is, for its popup.
+    function place(item) {
+        const at = mapToItem(item, 0, 0)
+        return { x: at.x, y: at.y, w: width, h: Math.min(height, bar.barHeight) }
+    }
 
     NotchShape {
         id: outline
@@ -90,11 +101,18 @@ Item {
             Behavior on opacity { NumberAnimation { duration: 110 } }
             Repeater {
                 id: repeater
-                model: pod.ids.length
+                // As text, so only a change of addons rebuilds them, not one of their options.
+                readonly property string wanted: pod.ids.join(" ")
+                model: wanted ? wanted.split(" ") : []
                 delegate: AddonChip {
+                    required property string modelData
                     required property int index
-                    addon: pod.bar.addonFor(pod.ids[index])
+                    // Clicks count up to the block's edge, and halfway to the next addon.
+                    reachLeft: index === 0 ? pod.padding : row.spacing / 2
+                    reachRight: index === repeater.count - 1 ? pod.padding : row.spacing / 2
+                    addon: pod.bar.addonFor(modelData)
                     bar: pod.bar
+                    block: pod
                     height: row.height
                     width: implicitWidth
                 }

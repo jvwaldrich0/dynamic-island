@@ -344,6 +344,8 @@ private Q_SLOTS:
         QCOMPARE(critical.value(QStringLiteral("urgency")).toInt(), 2);
         const QVariantMap plain = NotificationWatcher::describe(QStringLiteral("x"), QString(), QStringLiteral("t"), QString(), {});
         QCOMPARE(plain.value(QStringLiteral("urgency")).toInt(), 1);
+        QVERIFY(!plain.value(QStringLiteral("silent")).toBool());
+        QVERIFY(NotificationWatcher::describe(QStringLiteral("x"), QString(), QStringLiteral("t"), QString(), {{QStringLiteral("suppress-sound"), true}}).value(QStringLiteral("silent")).toBool());
     }
 
     void testBluetoothDescribe()

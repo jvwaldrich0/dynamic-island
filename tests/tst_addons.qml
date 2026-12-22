@@ -3,6 +3,7 @@ import QtCore
 import QtTest
 import "../qml"
 import "../qml/addons.js" as A
+import "../qml/logic.js" as L
 
 TestCase {
     id: tc
@@ -29,7 +30,7 @@ TestCase {
         const list = A.parse(JSON.stringify([
             { id: "tray", on: true, side: "left", options: { size: 22 } },
             { id: "from-the-future", on: true, side: "left" },
-            { id: "date", on: true, side: "up", options: { format: 5, time: true } },
+            { id: "date", on: true, side: "up", options: { format: 5, clock: false } },
             { id: "tray", on: false }
         ]))
         compare(list.length, A.CATALOG.length)
@@ -41,17 +42,20 @@ TestCase {
         compare(list[1].id, "date")
         compare(list[1].side, "left")
         compare(list[1].options.format, "short")
-        compare(list[1].options.time, true)
+        compare(list[1].options.clock, false)
     }
     function test_move_stays_on_its_side() {
         const list = A.parse("")
-        const right = A.onSide(list, "right").map(a => a.id)
-        compare(right, ["weather", "system", "battery", "tray"])
-        compare(A.onSide(A.move(list, "tray", -1), "right").map(a => a.id), ["weather", "system", "tray", "battery"])
-        compare(A.onSide(A.move(list, "date", -1), "left").map(a => a.id), ["date", "claude"])
+        const right = list => A.onSide(list, "right").map(a => a.id)
+        const before = right(list), at = before.indexOf("battery")
+        const after = right(A.move(list, "battery", -1))
+        compare(after[at - 1], "battery")
+        compare(after[at], before[at - 1])
+        compare(after.length, before.length)
+        compare(A.onSide(A.move(list, "date", -1), "left").map(a => a.id), ["date", "claude", "music"])
         // The first one can't go further, nor swap with the other side.
         compare(A.move(list, "weather", -1), list)
-        compare(A.move(list, "tray", 1), list)
+        compare(A.move(list, "updates", 1), list)
     }
     function test_blocks() {
         const list = on(A.parse(""), ["claude", "date", "tray"])
@@ -59,6 +63,43 @@ TestCase {
         compare(A.blocks(list, "left", true), [["claude", "date"]])
         compare(A.blocks(list, "right", true), [["tray"]])
         compare(A.blocks(A.parse(""), "right", true), [])
+    }
+    function test_one_addon_joins_the_one_before() {
+        let list = A.change(on(A.parse(""), ["system", "gpu", "battery"]), "gpu", { joined: true })
+        compare(A.blocks(list, "right", false), [["system", "gpu"], ["battery"]])
+        compare(A.blocks(A.parse(JSON.stringify(list)), "right", false), [["system", "gpu"], ["battery"]])
+        // With nothing before it, it stands on its own.
+        list = A.change(list, "system", { on: false })
+        compare(A.blocks(list, "right", false), [["gpu"], ["battery"]])
+    }
+    function test_session_choices() {
+        const all = ["lock", "sleep", "logout", "shutdown"]
+        const some = A.sessionActions(all, { hidden: ["sleep"], confirm: true })
+        compare(some.map(a => a.key), ["lock", "logout", "shutdown"])
+        // Only what closes everything asks first.
+        compare(some.map(a => a.asks !== ""), [false, true, true])
+        verify(A.sessionActions(all, { hidden: [], confirm: false }).every(a => a.asks === ""))
+    }
+    function test_profile_texts() {
+        const mine = A.entry("profile").options
+        const account = { realName: "Ana Reis", userName: "ana", hostName: "desk", picture: "file:///a.png" }
+        compare(A.profile(mine, account), { name: "Ana Reis", nick: "", note: "", picture: "file:///a.png", account: "ana@desk" })
+        const own = A.profile(Object.assign({}, mine, { shownName: " Aninha ", nickname: "@nina", picture: "file:///b.png" }), account)
+        compare([own.name, own.nick, own.picture], ["Aninha", "@nina", "file:///b.png"])
+        compare(A.profile(mine, null).name, "")
+    }
+    function test_every_popup_has_a_card() {
+        for (const c of A.CATALOG)
+            verify(A.popup(c.id) !== null || ["claude", "tray"].includes(c.id), c.id)
+    }
+    function test_notification_sound() {
+        compare(L.chimeFile("glass", ""), "chimes/glass.ogg")
+        compare(L.chimeFile("own", "file:///x.ogg"), "file:///x.ogg")
+        compare(L.chimeFile("", "file:///x.ogg"), "")
+        verify(L.chimes({ replaces: 0, urgency: 1, silent: false }))
+        verify(!L.chimes({ replaces: 7, urgency: 1 }))
+        verify(!L.chimes({ replaces: 0, urgency: 0 }))
+        verify(!L.chimes({ replaces: 0, urgency: 1, silent: true }))
     }
     function test_the_furthest_blocks_go_first() {
         // Next to the island on the left, the island is on the right of the row.
@@ -112,7 +153,49 @@ TestCase {
         function memoryUsedPercent() { return 40 }
         function cpuTemperature() { return 55 }
     }
-    QtObject { id: fakeStats; function cpuSinceLast() { return 12 } }
+    QtObject {
+        id: fakeWeather
+        property real temperature: 21
+        property int code: 0
+        property string city: "Lisbon"
+        property real high: 25
+        property real low: 15
+        property var hours: [{ hour: "14", temperature: 22 }]
+        property string forecastUrl: ""
+    }
+    QtObject {
+        id: fakeStats
+        function cpuSinceLast() { return 12 }
+        function extras() { return { clock: 3.24, disk: 61, rx: 2400000, tx: 88000, uptime: 7300 } }
+    }
+    QtObject {
+        id: fakeGpu
+        property bool available: true
+        property bool asleep: false
+        property var card: ({ name: "NVIDIA GeForce RTX 3050", driver: "620.85", use: 13, heat: 62, memoryUsed: 1536, memoryTotal: 6144, power: 11, clock: 637, fan: -1 })
+    }
+    QtObject {
+        id: fakeSession
+        property string userName: "ana"
+        property string realName: "Ana Reis"
+        property string hostName: "desk"
+        property string picture: ""
+        property var actions: ["lock", "sleep", "logout", "shutdown"]
+        property var ran: []
+        function run(key) { ran = ran.concat([key]) }
+    }
+    property var pressed: []
+    property var volumeSteps: 0
+    Component {
+        id: islandComp
+        Island { x: 700; systemControls: false; onVolumeStep: steps => tc.volumeSteps += steps }
+    }
+    function playing(props) {
+        const press = name => () => { tc.pressed = tc.pressed.concat([name]) }
+        const player = Object.assign({ playbackStatus: L.Status.Playing, track: "Evaluasi", artist: "Hindia", artUrl: "", identity: "Brave", canGoNext: true, canGoPrevious: true,
+                                       position: 0, length: 241000000, PlayPause: press("pause"), Next: press("next"), Previous: press("previous"), updatePosition() {} }, props)
+        return createTemporaryObject(islandComp, tc, { player: player })
+    }
     QtObject {
         id: fakeClaude
         property bool available: true
@@ -139,9 +222,11 @@ TestCase {
             stats: fakeStats
             claude: fakeClaude
             tray: fakeTray
+            weather: fakeWeather
+            gpu: fakeGpu
+            session: fakeSession
         }
     }
-    SignalSpy { id: tabs; signalName: "tabRequested" }
 
     function make(ids, props) {
         const bar = createTemporaryObject(barComp, tc, Object.assign({ addons: on(A.parse(""), ids) }, props || {}))
@@ -204,6 +289,25 @@ TestCase {
         verify(findChild(pod(bar, "left0"), "addon-claude"))
         verify(findChild(pod(bar, "left0"), "addon-date"))
     }
+    function test_the_date_takes_the_weather_in() {
+        let list = on(A.parse(""), ["date", "weather"])
+        verify(A.withDate(list, "weather"))
+        verify(A.withDate(list, "clock"))
+        compare(A.blocks(list, "right", false), [])
+        list = A.setOption(list, "date", "weather", false)
+        compare(A.blocks(list, "right", false), [["weather"]])
+        // Switched off, the date takes nothing from the island.
+        verify(!A.withDate(on(A.parse(""), ["weather"]), "clock"))
+
+        const bar = make(["date"])
+        bar.now = new Date(2026, 11, 22, 13, 5)
+        const block = settled(pod(bar, "left0"))
+        compare(findChild(block, "addonTime").text, "13:05")
+        verify(findChild(block, "addonTemperature").visible)
+        const wide = block.width
+        bar.addons = A.setOption(bar.addons, "date", "weather", false)
+        tryVerify(() => block.width < wide)
+    }
     function test_an_addon_with_nothing_to_show_has_no_block() {
         fakeStatus.battery = -1
         const bar = make(["battery", "date"])
@@ -213,14 +317,221 @@ TestCase {
         fakeStatus.battery = 80
         tryCompare(pod(bar, "right0"), "visible", true)
     }
-    function test_clicks_open_the_panel() {
-        const bar = make(["date", "system"])
-        tabs.target = bar
-        tabs.clear()
+    function labels(item) {
+        const out = []
+        const walk = i => { if (i.visible) { if (i.text !== undefined && i.font !== undefined && i.text !== "") out.push(i.text); for (const c of i.children) walk(c) } }
+        walk(item)
+        return out
+    }
+    function test_more_about_the_computer() {
+        const list = on(A.parse(""), ["system"]).map(a => a.id === "system" ? Object.assign({}, a, { options: { cpu: true, memory: false, heat: false, clock: true, disk: true, network: true, uptime: true } }) : a)
+        const bar = make([], { addons: list })
+        const found = labels(settled(pod(bar, "right0")))
+        for (const text of ["12%", "3.2 GHz", "61%", "2.4 MB/s", "88 KB/s", "On for 2 h"])
+            verify(found.includes(text), text + " in " + found)
+        verify(!found.includes("RAM"))
+    }
+    function test_the_graphics_card() {
+        const bar = make(["gpu"])
+        const block = settled(pod(bar, "right0"))
+        compare(labels(block), ["GPU", "13%", "62°"])
+        // The very edge counts too.
+        mouseClick(block, 3, 16)
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        const found = labels(popup)
+        verify(found.includes("GeForce RTX 3050") && found.includes("Memory") && found.includes("11 W"), found)
+        // This one doesn't tell its fan's speed.
+        verify(!found.includes("Fan"))
+        fakeGpu.asleep = true
+        compare(labels(block), ["GPU asleep"])
+        fakeGpu.asleep = false
+    }
+    function test_session_asks_before_closing_everything() {
+        fakeSession.ran = []
+        const bar = make(["session"])
+        const block = settled(pod(bar, "right0"))
+        mouseClick(block)
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        const press = name => { const i = findChild(popup, name); mouseMove(i, 20, 15); mouseClick(i, 20, 15) }
+        press("session-shutdown")
+        compare(fakeSession.ran, [])
+        tryCompare(findChild(popup, "session-shutdown"), "height", 76)
+        press("sessionNo-shutdown")
+        compare(fakeSession.ran, [])
+        tryCompare(findChild(popup, "session-shutdown"), "height", 36)
+        press("session-shutdown")
+        tryCompare(findChild(popup, "session-shutdown"), "height", 76)
+        press("sessionYes-shutdown")
+        compare(fakeSession.ran, ["shutdown"])
+        verify(!bar.popupOpen)
+        tryCompare(popup, "visible", false)
+        mouseClick(block)
+        tryCompare(popup, "grown", 1)
+        press("session-lock")
+        compare(fakeSession.ran, ["shutdown", "lock"])
+    }
+    function test_the_profile() {
+        const bar = make(["profile"], { addons: A.setOption(A.setOption(on(A.parse(""), ["profile"]), "profile", "nickname", "nina"), "profile", "nick", true) })
+        const block = settled(pod(bar, "right0"))
+        compare(labels(block), ["Ana Reis", "@nina"])
+        mouseClick(block)
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        compare(labels(popup), ["Ana Reis", "@nina", "ana@desk", "On for 2 h"])
+    }
+    function test_the_music() {
+        pressed = []
+        volumeSteps = 0
+        const island = playing({})
+        const bar = make(["music"], { island: island })
+        const block = settled(pod(bar, "left0"))
+        compare(findChild(block, "addonSong").text, "Evaluasi  ·  Hindia")
+        mouseClick(findChild(block, "addonPlayPause"))
+        compare(pressed, ["pause"])
+        verify(!bar.popupOpen)
+        const song = findChild(block, "addonSong")
+        mouseWheel(song, 5, 5, 0, 120)
+        verify(volumeSteps > 0)
+        mouseClick(song)
+        tryCompare(findChild(bar, "addonPopup"), "grown", 1)
+        verify(bar.wantsSong)
+        // Nothing playing: no block, and no popup left behind.
+        island.player = null
+        tryCompare(block, "visible", false)
+    }
+    Component {
+        id: lyricsFake
+        QtObject {
+            property bool enabled: true
+            property bool wanted: false
+            property string state: "synced"
+            property var lines: [{ ms: 0, text: "First line" }, { ms: 60000, text: "Second line" }]
+            property string plain: ""
+        }
+    }
+    function test_the_line_being_sung() {
+        const island = playing({})
+        island.lyrics = createTemporaryObject(lyricsFake, tc)
+        const bar = make(["music"], { island: island })
+        const song = findChild(settled(pod(bar, "left0")), "addonSong")
+        verify(bar.wantsLyrics)
+        tryCompare(song, "text", "First line")
+        const wide = song.width
+        island.songClock.moveTo(61000000)
+        tryCompare(song, "text", "Second line")
+        compare(song.width, wide)
+        bar.addons = A.setOption(bar.addons, "music", "lyrics", false)
+        verify(!bar.wantsLyrics)
+        compare(song.text, "Evaluasi  ·  Hindia")
+    }
+    function test_the_island_drops_the_music_only_while_the_block_has_it() {
+        const island = playing({})
+        tryCompare(island, "activity", "music")
+        island.musicMoved = true
+        tryVerify(() => !island.musicShown)
+        island.musicMoved = false
+        tryVerify(() => island.musicShown)
+    }
+    function test_a_panel_tab_on_its_own() {
+        const island = playing(null)
+        const bar = make(["mixer", "timer", "notes", "updates", "rosary"], { island: island })
+        // No updates and no rosary: no blocks for them.
+        settled(pod(bar, "right0"))
+        compare([0, 1, 2, 3, 4].filter(i => { const p = pod(bar, "right" + i); return p && p.visible }).length, 3)
+        island.updates = 4
+        tryVerify(() => labels(bar).includes("4"))
+        for (const id of ["timer", "mixer", "notes"]) {
+            const chip = findChild(bar, "addon-" + id)
+            mouseMove(chip, 5, 10)
+            mouseClick(chip)
+            const popup = findChild(bar, "addonPopup")
+            tryCompare(popup, "grown", 1)
+            compare(bar.popupAddon, id)
+            verify(!findChild(popup, "tabs").visible)
+            verify(popup.y + popup.height <= bar.height, id)
+            compare(bar.wantsKeyboard, id === "notes")
+            bar.closePopup()
+            tryCompare(popup, "visible", false)
+        }
+        verify(!island.open)
+    }
+
+    function test_the_date_opens_its_own_popup() {
+        const bar = make(["claude", "date"])
+        const block = settled(pod(bar, "left1"))
+        const popup = findChild(bar, "addonPopup")
+        const claudeX = pod(bar, "left0").mapToItem(bar, 0, 0).x
+        verify(!popup.visible)
+        compare(bar.shapes.length, 2)
+        mouseClick(block)
+        tryCompare(popup, "grown", 1)
+        // It takes clicks where it is, below the blocks, which stay where they were.
+        compare(bar.shapes.length, 3)
+        verify(popup.y > 32 && popup.height > 200 && popup.y + popup.height <= bar.height)
+        compare(pod(bar, "left0").mapToItem(bar, 0, 0).x, claudeX)
+        verify(findChild(popup, "agendaMonth"))
+        verify(findChild(popup, "agendaNext"))
+
+        // It stays while pointed at, a picked day included, and closes once left.
+        const month = findChild(popup, "agendaMonth")
+        const cell = month.cells[10]
+        mouseMove(month, 100, 100)
+        mouseMove(month, 110, 110)
+        mouseClick(findChild(month, "day-" + cell.y + "-" + (cell.m + 1) + "-" + cell.d))
+        verify(month.selected !== null)
+        compare(findChild(popup, "agendaNext").day.getDate(), month.selected.d)
+        wait(700)
+        verify(bar.popupOpen)
+        mouseMove(tc, 1500, 440)
+        tryCompare(popup, "visible", false, 2000)
+
+        // A second click closes it, and so does the island's panel.
+        mouseClick(block)
+        verify(bar.popupOpen)
+        mouseClick(block)
+        verify(!bar.popupOpen)
+        mouseClick(block)
+        bar.panelOpen = true
+        verify(!bar.popupOpen)
+    }
+    function test_the_popup_stays_on_the_screen() {
+        const bar = make(["date"], { place: "edges", pill: true })
         mouseClick(settled(pod(bar, "left0")))
-        compare(tabs.signalArguments[0][0], "home")
-        mouseClick(settled(pod(bar, "right0")))
-        compare(tabs.signalArguments[1][0], "system")
+        tryCompare(findChild(bar, "addonPopup"), "x", 8)
+        bar.closePopup()
+        bar.addons = A.change(bar.addons, "date", { side: "right" })
+        const right = settled(pod(bar, "right0"))
+        tryVerify(() => right.mapToItem(bar, right.width, 0).x === 1600 - bar.gap)
+        mouseClick(right)
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        compare(popup.x + popup.width, 1592)
+    }
+    function test_the_popup_grows_out_of_its_block() {
+        const bar = make(["gpu", "profile"])
+        const block = settled(pod(bar, "right0"))
+        const popup = findChild(bar, "addonPopup")
+        mouseMove(block, 20, 16)
+        mouseClick(block)
+        // Under the block at first, then past its size and back, like the island.
+        let widest = 0
+        verify(popup.height < 60 && popup.width < block.width + 40)
+        tryVerify(() => { widest = Math.max(widest, popup.width); return popup.grown === 1 }, 2000)
+        verify(widest > popup.cardW)
+        compare(popup.y, bar.barHeight + 8)
+        // The other one's popup takes over from here, without closing first.
+        const before = popup.width
+        const other = settled(pod(bar, "right1"))
+        mouseMove(other, 20, 16)
+        mouseClick(other)
+        compare(popup.grown, 1)
+        verify(Math.abs(popup.width - before) < Math.abs(popup.plan.w + 40 - before))
+        tryCompare(popup, "width", popup.plan.w + 40)
+        bar.closePopup()
+        tryVerify(() => popup.grown > 0 && popup.grown < 1)
+        tryCompare(popup, "visible", false)
     }
     function test_tray_buttons() {
         fakeTray.calls = []
@@ -256,7 +567,7 @@ TestCase {
     function page() {
         const prefs = createTemporaryObject(prefsComp, tc)
         prefs.reset()
-        const item = createTemporaryObject(pageComp, tc, { prefs: prefs, tray: fakeTray, claude: fakeClaude })
+        const item = createTemporaryObject(pageComp, tc, { prefs: prefs, tray: fakeTray, claude: fakeClaude, gpu: fakeGpu, session: fakeSession })
         waitForRendering(item)
         return { prefs, item }
     }
@@ -277,15 +588,40 @@ TestCase {
         verify(!A.isOn(A.parse(prefs.addons.list), "tray"))
         verify(!findChild(item, "addonOn-tray").checked)
     }
+    function test_profile_and_session_options() {
+        const { prefs, item } = page()
+        for (const id of ["profile", "session"]) {
+            const toggle = findChild(item, "addonOn-" + id)
+            toggle.toggle()
+            toggle.toggled()
+        }
+        const options = id => A.parse(prefs.addons.list).find(a => a.id === id).options
+        const field = findChild(item, "addonOption-profile-nickname")
+        field.text = "nina"
+        field.editingFinished()
+        compare(options("profile").nickname, "nina")
+        // Only what this computer can do is offered.
+        verify(!findChild(item, "addonPick-hibernate"))
+        const sleep = findChild(item, "addonPick-sleep")
+        sleep.toggle()
+        sleep.toggled()
+        verify(options("session").hidden.includes("sleep"))
+        const joined = findChild(item, "addonJoined-session")
+        verify(joined.visible)
+        verify(!findChild(item, "addonJoined-profile").visible)
+        joined.toggle()
+        joined.toggled()
+        compare(A.blocks(A.parse(prefs.addons.list), "right", false), [["profile", "session"]])
+    }
     function test_ordering_and_changing_sides() {
         const { prefs, item } = page()
         const ids = side => A.onSide(A.parse(prefs.addons.list), side).map(a => a.id)
         verify(!findChild(item, "addonUp-claude").enabled)
         findChild(item, "addonDown-claude").clicked()
-        compare(ids("left"), ["date", "claude"])
+        compare(ids("left"), ["date", "claude", "music"])
         verify(findChild(item, "addonUp-claude").enabled)
         findChild(item, "addonSide-claude").clicked()
-        compare(ids("left"), ["date"])
+        compare(ids("left"), ["date", "music"])
         verify(ids("right").includes("claude"))
     }
 }
