@@ -138,7 +138,7 @@ Deleting a note, clipboard item or task shows Undo for a few seconds.
 <details>
 <summary><b>What the closed pill shows</b></summary>
 
-- **Music:** cover art and a small level meter that moves with the sound. When a song has timed lyrics, the line being sung replaces the title and the notch grows to fit it. It only scrolls when the line is wider than the screen.
+- **Music:** cover art, the title and the artist, and a small level meter that moves with the sound. A title too long for the notch scrolls. When a song has timed lyrics, the line being sung replaces the title and the notch grows to fit it. It only scrolls when the line is wider than the screen.
 - **Headphones:** when headphones or Bluetooth audio disconnect, music pauses instead of carrying on out of the speakers. Turn it off in Settings → Behaviour.
 - **Timer:** the countdown. When music plays too, the pill takes turns between them.
 - **Downloads and copies:** while a download, copy or extraction runs, the pill shows the file name (or "3 jobs"), the total percent and a thin line filling along the bottom. Point at it to see each job and its time left. On the music and timer turns, a small blue chip shows jobs are still running.

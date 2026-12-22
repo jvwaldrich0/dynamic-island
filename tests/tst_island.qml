@@ -2105,6 +2105,54 @@ Item {
             tryCompare(findChild(short.island, "compactTitle"), "scrolls", false)
         }
 
+        function test_pill_centres_the_song_data() {
+            return [
+                { tag: "artist", song: { track: "Hi", artist: "Hindia" }, text: "Hi  ·  Hindia", scrolls: false },
+                { tag: "no artist", song: { track: "Hi", artist: "" }, text: "Hi", scrolls: false },
+                { tag: "unknown artist", song: { track: "Hi", artist: undefined }, text: "Hi", scrolls: false },
+                { tag: "long artist", song: { track: "Hi", artist: "y".repeat(60) }, text: "Hi  ·  " + "y".repeat(60), scrolls: true },
+                { tag: "long, no artist", song: { track: "x".repeat(60), artist: "" }, text: "x".repeat(60), scrolls: true }
+            ]
+        }
+        function test_pill_centres_the_song(d) {
+            const { island } = make(d.song)
+            tryCompare(island, "width", 260)
+            const area = findChild(island, "compactTitle"), text = findChild(island, "compactTitleText")
+            compare(text.text, d.text)
+            compare(area.scrolls, d.scrolls)
+            compare(area.room, area.width)
+            const middle = () => text.mapToItem(island, 0, 0).x + text.width / 2 - area.mapToItem(island, 0, 0).x - area.width / 2
+            if (d.scrolls) {
+                compare(text.mapToItem(area, 0, 0).x, 0)
+                tryVerify(() => area.scrollX < 0, 3000)
+            } else {
+                verify(Math.abs(middle()) < 1, middle())
+            }
+        }
+        function test_from_a_lyric_line_to_the_title_without_a_jump() {
+            const { island } = make({ position: 40000000 })
+            const lyrics = createTemporaryObject(lyricsFake, stage)
+            island.lyrics = lyrics
+            lyrics.lines = [{ ms: 0, text: "x".repeat(50) }]
+            tryCompare(island, "wantsLyrics", true)
+            tryVerify(() => island.width > 350)
+            wait(600)
+            const area = findChild(island, "compactTitle"), text = findChild(island, "compactTitleText")
+            const off = () => Math.abs(text.mapToItem(area, 0, 0).x + text.width / 2 - area.width / 2)
+            lyrics.state = "plain"
+            compare(text.text, "Evaluasi  ·  Hindia")
+            // In the middle all the way while the pill shrinks, and back.
+            while (island.width > 261) {
+                verify(off() < 1 && !area.scrolls, off())
+                wait(16)
+            }
+            lyrics.state = "synced"
+            while (island.width < 350) {
+                verify(off() < 1 && !area.scrolls, off())
+                wait(16)
+            }
+        }
+
         function test_pill_shows_the_lyric_line() {
             const { island } = make({ position: 40000000 })
             const lyrics = createTemporaryObject(lyricsFake, stage)
@@ -2115,7 +2163,7 @@ Item {
             tryCompare(findChild(island, "compactTitleText"), "text", "Second line")
             // Without synced lyrics the title is back.
             lyrics.state = "plain"
-            tryCompare(findChild(island, "compactTitleText"), "text", "Evaluasi")
+            tryCompare(findChild(island, "compactTitleText"), "text", "Evaluasi  ·  Hindia")
         }
 
         function test_pill_lyrics_only_while_music_shows() {
@@ -2135,7 +2183,7 @@ Item {
             island.lyrics = lyrics
             island.pillLyrics = false
             compare(island.wantsLyrics, false)
-            compare(findChild(island, "compactTitleText").text, "Evaluasi")
+            compare(findChild(island, "compactTitleText").text, "Evaluasi  ·  Hindia")
         }
 
         function test_long_lyric_widens_the_pill() {

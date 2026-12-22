@@ -235,7 +235,7 @@ Item {
             }
             Label {
                 objectName: "addonSong"
-                readonly property string title: song.player ? (song.player.track || "") + (chip.options.artist && song.player.artist ? "  ·  " + song.player.artist : "") : ""
+                readonly property string title: !song.player ? "" : chip.options.artist ? L.songLabel(song.player) : song.player.track || ""
                 text: song.line || title
                 // The words change every few seconds: with them on, the block keeps one width.
                 width: chip.bar.wantsLyrics && song.island.lyrics && song.island.lyrics.state === "synced" ? chip.options.width : Math.min(implicitWidth, chip.options.width)
