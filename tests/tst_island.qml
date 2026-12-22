@@ -786,6 +786,20 @@ Item {
             compare(panel.tab, panel.tabKeys[panel.tabKeys.length - 1])
         }
 
+        // Main.qml gives the island the focus; the panel must get the keys without being clicked first.
+        function test_keyboard_reaches_panel_from_the_first_opening() {
+            const { island } = make({})
+            island.focus = true
+            island.toggleFromKeyboard()
+            tryCompare(island, "mode", "open")
+            const panel = findChild(island, "homePanel")
+            verify(panel.activeFocus)
+            keyClick(Qt.Key_2)
+            compare(panel.tab, "music")
+            keyClick(Qt.Key_Escape)
+            compare(island.open, false)
+        }
+
         function test_system_tab_follows_todo() {
             const { island } = make({})
             const keys = openTab(island, "todo").tabKeys

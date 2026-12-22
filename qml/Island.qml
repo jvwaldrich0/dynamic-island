@@ -5,7 +5,8 @@ import org.kde.kirigami as Kirigami
 import "logic.js" as L
 import "weather.js" as W
 
-Item {
+// A focus scope, so the focus Main.qml gives the island goes on to the open panel.
+FocusScope {
     id: island
 
     property var player: null
