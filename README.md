@@ -11,7 +11,7 @@
 
 [Install](#install) · [Using it](#using-it) · [What it does](#what-it-does) · [Addons](#addons) · [Window layouts](#window-layouts) · [Make it yours](#make-it-yours) · [Privacy](#privacy)
 
-<a href="docs/demo.mp4"><img src="docs/demo.webp" alt="The island with addons on both sides: a song starts, a message arrives, then the date, graphics card, profile and session popups open one after another, and the panel goes through Home, Music and To-Do" width="820"></a>
+<a href="docs/demo.mp4"><img src="docs/demo.webp" alt="The island with addons on both sides: a song starts, a message arrives, the graphics card, date and profile popups open under the pointer, the panel opens, and three windows are dragged to the island and snapped side by side" width="820"></a>
 
 <sub>Recorded on X11 with demo data. Click it for the video.</sub>
 
@@ -181,7 +181,7 @@ Over a full-screen game or film, alerts still show for a moment. Notifications o
 Small blocks beside the island, all off by default. Turn them on in Settings → Addons.
 
 <div align="center">
-<img src="docs/addons.webp" alt="Claude usage and the date on the left of the island; graphics card, profile and session on the right" width="820">
+<img src="docs/addons.webp" alt="Desktops, processor, memory and graphics card on the left of the screen; timer, date, battery, profile and session on the right" width="820">
 <img src="docs/addons-corners.webp" alt="Addons as pills in the corners of the screen, with the island as a notch" width="820">
 </div>
 
@@ -240,7 +240,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 Drag a window to the island and it turns into your layouts. The tile under the pointer lights up, a preview grows out of it to the place it stands for, and letting go puts the window there. Layouts that don't fit side by side go in more rows.
 
 <p align="center">
-<img src="docs/layouts.webp" alt="A window held over the island, which shows seven layouts in two rows; the chosen tile is lit and its place on the screen is previewed" width="820">
+<img src="docs/layouts.webp" alt="A window held over the island, which shows seven layouts in two rows; the middle tile is lit and its place between two snapped windows is previewed" width="820">
 </p>
 
 | While dragging | |
@@ -253,7 +253,11 @@ Drag a window to the island and it turns into your layouts. The tile under the p
 
 Each screen remembers the layout last used on it. The island opens its layouts only on its own screen; Ctrl and the edges work on all of them.
 
-Draw your layouts in Settings → Window layouts, on the page or over the whole screen: click a tile to split it, hold Ctrl to split the other way, right-click to take a tile out, and drag the edges between tiles. There you also set the gaps, how close to the island a window has to come, the size of the drawings and the speed of the preview. **Copy as text** and **Paste from text** move layouts between computers, and read what Tiling Shell and KZones save. If you have KZones, one button brings its layouts and gaps over; turn KZones off after that, or both will act on the same drag.
+Draw your layouts in Settings → Window layouts, on the page or over the whole screen: click a tile to split it, hold Ctrl to split the other way, right-click to take a tile out, and drag the edges between tiles. There you also set the gap between windows, the gap around the screen (up to 400 px, enough to keep windows clear of addons in the corners), how close to the island a window has to come, the size of the drawings and the speed of the preview. **Copy as text** and **Paste from text** move layouts between computers, and read what Tiling Shell and KZones save. If you have KZones, one button brings its layouts and gaps over; turn KZones off after that, or both will act on the same drag.
+
+<p align="center">
+<img src="docs/settings-layouts.webp" alt="Window layouts settings: seven layouts as cards, the editor with three numbered tiles, and sliders for the gaps" width="520">
+</p>
 
 Ctrl+Alt+arrows move the active window from tile to tile and Ctrl+Alt+D goes to the next layout. More actions, such as a key per tile, one per layout or tiling every window at once, wait for keys in System Settings → Shortcuts → KWin, under "Island layouts".
 
