@@ -256,7 +256,7 @@ Each screen remembers the layout last used on it. The island opens its layouts o
 Draw your layouts in Settings → Window layouts, on the page or over the whole screen: click a tile to split it, hold Ctrl to split the other way, right-click to take a tile out, and drag the edges between tiles. There you also set the gap between windows, the gap around the screen (up to 400 px, enough to keep windows clear of addons in the corners), how close to the island a window has to come, the size of the drawings and the speed of the preview. **Copy as text** and **Paste from text** move layouts between computers, and read what Tiling Shell and KZones save. If you have KZones, one button brings its layouts and gaps over; turn KZones off after that, or both will act on the same drag.
 
 <p align="center">
-<img src="docs/settings-layouts.webp" alt="Window layouts settings: seven layouts as cards, the editor with three numbered tiles, and sliders for the gaps" width="520">
+<img src="docs/settings-layouts.webp" alt="Window layouts settings: seven layouts as cards, the editor with three numbered tiles, and sliders for the reach, the size and the gap" width="520">
 </p>
 
 Ctrl+Alt+arrows move the active window from tile to tile and Ctrl+Alt+D goes to the next layout. More actions, such as a key per tile, one per layout or tiling every window at once, wait for keys in System Settings → Shortcuts → KWin, under "Island layouts".
