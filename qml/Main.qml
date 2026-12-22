@@ -79,7 +79,7 @@ Window {
         id: settingsWindow
         prefs: prefs
         calendar: calendarSource
-        prayerPlace: prayerTimes.place
+        country: root.country
         appConfig: AppConfig
         blur: blurSettings
         tray: trayHost
@@ -190,13 +190,6 @@ Window {
 
     function chime() { SoundPlayer.chime(L.chimeFile(prefs.chime.sound, prefs.chime.file), prefs.chime.volume) }
     function alert(a, ms) {
-        // The prayer alert keeps the pill while it shows: others wait, and level boxes would be stale by then.
-        if (island.alert && island.alert.kind === "prayer" && a.kind !== "prayer") {
-            if (["volume", "brightness", "capslock", "numlock"].includes(a.kind))
-                return false
-            queuedAlerts = queuedAlerts.concat([{ alert: a, ms: ms }])
-            return true
-        }
         const f = prefs.fullScreen
         if (fullScreen.active && !L.fullScreenAllowed(a, { levels: f.levels, jobs: f.jobs, privacy: f.privacy, devices: f.devices, power: f.power,
                                                             allNotifications: f.allNotifications, urgent: L.toList(f.urgent), prayer: f.prayer }))
@@ -211,7 +204,7 @@ Window {
         queuedAlerts = queuedAlerts.concat([{ alert: a, ms: ms }])
         flushAlerts()
     }
-    // A prayer alert goes ahead of any waiting ones.
+    // An earthquake goes ahead of any waiting ones.
     function urgentAlert(a, ms) {
         queuedAlerts = [{ alert: a, ms: ms }].concat(queuedAlerts)
         flushAlerts()
@@ -221,15 +214,9 @@ Window {
             return
         const next = queuedAlerts[0]
         queuedAlerts = queuedAlerts.slice(1)
-        // A prayer alert that waited past its call to prayer shows only briefly.
-        if (next.alert.kind === "prayer" && !SoundPlayer.playing)
-            next.ms = Math.min(next.ms, 5000)
         // A dropped one changes nothing that would flush the rest, so move on now.
-        if (!root.alert(next.alert, next.ms)) {
-            if (next.alert.kind === "prayer")
-                SoundPlayer.stop()
+        if (!root.alert(next.alert, next.ms))
             flushAlerts()
-        }
     }
     Connections {
         target: island
@@ -461,19 +448,18 @@ Window {
             : null
         fahrenheit: prefs.weather.fahrenheit
         onLocated: (lat, lon, countryCode) => {
-            prefs.prayer.lastPlace = JSON.stringify({ lat: lat, lon: lon, country: countryCode })
+            if (countryCode)
+                prefs.weather.lastCountry = countryCode
             if (prefs.weather.city && !prefs.weather.country && countryCode)
                 prefs.weather.country = countryCode
         }
     }
 
-    PrayerSource {
-        id: prayerTimes
-        prefs: prefs
-        weather: weatherSource
-    }
+    // Where the weather is for: a city picked in Settings, else the place found by IP, else the last
+    // one known. It picks the holidays and the language of the prayers.
+    readonly property string country: (prefs.weather.city !== "" ? prefs.weather.country : "") || weatherSource.country || prefs.weather.lastCountry
 
-    readonly property string catholicLanguage: C.language(prefs.catholic.language, Qt.locale().name, prayerTimes.place.country)
+    readonly property string catholicLanguage: C.language(prefs.catholic.language, Qt.locale().name, country)
     HoursSource {
         id: hoursSource
         prefs: prefs
@@ -490,7 +476,7 @@ Window {
         repeat: true
         running: prefs.catholic.hours
         onTriggered: {
-            const due = L.prayerDue(hoursSource.day(0), Date.now(), root.firedHours)
+            const due = L.hourDue(hoursSource.day(0), Date.now(), root.firedHours)
             if (!due)
                 return
             root.firedHours = root.firedHours.concat([L.dayKeyOf(due.ms) + due.key]).slice(-20)
@@ -499,66 +485,8 @@ Window {
         }
     }
 
-    // An alert at each prayer time. With the call to prayer on, the alert stays while it plays;
-    // the sound starts on time even if the alert has to wait for the panel or another alert.
-    property var firedPrayers: []
-    // The call playing is the user's own file, so a failure falls back to the built-in one once.
-    property bool ownAdzanPlaying: false
-    Timer {
-        interval: 15000
-        repeat: true
-        running: prefs.prayer.enabled
-        onTriggered: {
-            const now = Date.now()
-            const soon = L.prayerReminder(prayerTimes.next(now), now, root.firedPrayers)
-            if (soon) {
-                root.firedPrayers = root.firedPrayers.concat([soon.id]).slice(-20)
-                if (!island.open && !SystemStatus.dndActive(fullScreen.active))
-                    root.alert({ kind: "prayerSoon", name: soon.name, time: "in " + soon.minutes + " min" }, 5000)
-            }
-            const due = L.prayerDue(prayerTimes.day(0), now, root.firedPrayers)
-            if (!due)
-                return
-            root.firedPrayers = root.firedPrayers.concat([L.dayKeyOf(due.ms) + due.key]).slice(-20)
-            // No sound without an alert to stop it: skipped together under do not disturb or a full-screen app.
-            if (SystemStatus.dndActive(fullScreen.active) || (fullScreen.active && !prefs.fullScreen.prayer))
-                return
-            const own = L.adzanFor(due.key, prefs.prayer.adzanFile, prefs.prayer.adzanSubuhFile)
-            root.ownAdzanPlaying = prefs.prayer.adzan && !!own && SoundPlayer.play(own)
-            const withSound = prefs.prayer.adzan && (root.ownAdzanPlaying || SoundPlayer.play("adzan.ogg"))
-            const d = new Date(due.ms)
-            root.urgentAlert({ kind: "prayer", name: due.name, time: L.clockTime(d, prefs.panel.hour12) },
-                             withSound ? 600000 : 5000)
-        }
-    }
-    // Closing the alert (a click, Meta+N opening the panel) stops the sound; the sound ending closes the alert.
-    property bool prayerAlertShown: false
-    Connections {
-        target: island
-        function onAlertChanged() {
-            const shown = !!island.alert && island.alert.kind === "prayer"
-            if (root.prayerAlertShown && !shown)
-                SoundPlayer.stop()
-            root.prayerAlertShown = shown
-        }
-    }
-    Connections {
-        target: SoundPlayer
-        function onFinished(ok) {
-            // The user's own file couldn't be played: the built-in call takes over.
-            const retry = !ok && root.ownAdzanPlaying
-            root.ownAdzanPlaying = false
-            if (retry && island.alert && island.alert.kind === "prayer" && SoundPlayer.play("adzan.ogg"))
-                return
-            if (island.alert && island.alert.kind === "prayer")
-                island.alert = null
-        }
-    }
-    readonly property bool adzanWanted: prefs.prayer.enabled && prefs.prayer.adzan
-    onAdzanWantedChanged: if (!adzanWanted) SoundPlayer.stop()
-
     // Public holidays and festivals, from Google's calendar for the chosen country.
-    readonly property string holidayCountry: L.holidayCountry(prefs.calendar.holidays, Qt.locale().name, prayerTimes.place.country)
+    readonly property string holidayCountry: L.holidayCountry(prefs.calendar.holidays, Qt.locale().name, country)
     CalendarSource {
         id: holidaySource
         urls: root.holidayCountry ? [L.holidayUrl(root.holidayCountry)] : []
@@ -792,7 +720,6 @@ Window {
                 batteryMinutes: SystemStatus.batteryMinutes
                 idleMode: prefs.idle.mode
                 glances: ({ events: prefs.idle.events, battery: prefs.idle.battery, time: prefs.idle.time && !A.withDate(root.addonList, "clock"), weather: prefs.idle.weather && !A.withDate(root.addonList, "weather"), updates: prefs.idle.updates, todo: prefs.idle.todo, meetings: prefs.show.meetings })
-                prayers: prefs.prayer.enabled ? prayerTimes : null
                 hours: prefs.catholic.hours ? hoursSource : null
                 rosary: prefs.catholic.rosary ? rosaryModel : null
                 updates: updatesWatcher.count

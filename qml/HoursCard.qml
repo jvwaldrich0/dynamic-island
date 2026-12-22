@@ -1,41 +1,37 @@
 import QtQuick
+import "catholic.js" as C
 import "logic.js" as L
 
-// Today's prayer times as a list under the timer, the next one in the accent colour; after the
-// last one, tomorrow's. Used for the Islamic prayers and the Liturgy of the Hours.
+// Today's Liturgy of the Hours as a list, the next one in the accent colour; after the last one,
+// tomorrow's. A click asks for that hour's text.
 Column {
     id: card
 
     property bool hour12: false
 
-    // { day(offset), next(nowMs) } or null while prayer times are off.
-    property var prayers: null
+    // HoursSource, or null while the Hours are off.
+    property var hours: null
     property var now: () => new Date()
-    property string title: "PRAYER TIMES"
-    property string emptyText: "Set a city in Settings → Weather for prayer times"
-    // Only the next one, when there's no room for the whole list.
-    property bool onlyNext: false
-    // The times can be clicked, to read that prayer.
-    property bool clickable: false
+    readonly property var words: C.LABELS[hours ? hours.language : "en"] || C.LABELS.en
     signal picked(string key)
 
-    visible: prayers !== null
+    visible: hours !== null
     spacing: 4
 
     property int tick: 0
-    readonly property var next: { tick; return prayers ? prayers.next(now().getTime()) : null }
+    readonly property var next: { tick; return hours ? hours.next(now().getTime()) : null }
     readonly property string nextKey: next ? next.key : ""
-    // Tomorrow's list once today's last prayer has passed.
+    // Tomorrow's list once today's last one has passed.
     readonly property var times: {
         tick
-        if (!prayers)
+        if (!hours)
             return []
-        const today = prayers.day(0)
-        const list = next && today.length && next.ms > today[today.length - 1].ms ? prayers.day(1) : today
+        const today = hours.day(0)
+        const list = next && today.length && next.ms > today[today.length - 1].ms ? hours.day(1) : today
         return list.map(p => {
             const d = new Date(p.ms)
             return { key: p.key, name: p.name, time: L.clockTime(d, card.hour12) }
-        }).filter(p => !card.onlyNext || p.key === card.nextKey)
+        })
     }
 
     Timer {
@@ -46,7 +42,8 @@ Column {
     }
 
     Text {
-        text: card.title
+        objectName: "hoursTitle"
+        text: card.words.hours
         bottomPadding: 4
         color: palette.placeholderText
         font.pixelSize: 12
@@ -55,11 +52,11 @@ Column {
     }
 
     Text {
-        objectName: "prayerNoPlace"
+        objectName: "hoursNone"
         visible: card.times.length === 0
         width: card.width
         wrapMode: Text.Wrap
-        text: card.emptyText
+        text: card.words.noHours
         color: palette.placeholderText
         font.pixelSize: 12
     }
@@ -69,15 +66,14 @@ Column {
         delegate: Item {
             required property var modelData
             readonly property bool isNext: modelData.key === card.nextKey
-            objectName: "prayerRow-" + modelData.key
+            objectName: "hourRow-" + modelData.key
             width: card.width
             height: 18
             MouseArea {
                 id: rowArea
                 anchors.fill: parent
-                enabled: card.clickable
-                hoverEnabled: enabled
-                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
                 onClicked: card.picked(modelData.key)
             }
             Text {

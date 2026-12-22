@@ -45,7 +45,6 @@ Item {
     property var timer: null
     property var weather: null
     property var calendar: null
-    property var prayers: null
     // HoursSource for the Liturgy of the Hours and RosaryModel for the Rosary tab, or null while they're off.
     property var hours: null
     property var rosary: null
@@ -482,24 +481,12 @@ Item {
                         hour12: panel.hour12
                     }
                 }
-                PrayerCard {
-                    objectName: "prayerLine"
-                    width: 200
-                    prayers: panel.prayers
-                    now: panel.now
-                    hour12: panel.hour12
-                }
-                PrayerCard {
+                HoursCard {
                     objectName: "hoursCard"
                     width: 200
-                    prayers: panel.hours
+                    hours: panel.hours
                     now: panel.now
                     hour12: panel.hour12
-                    readonly property var words: C.LABELS[panel.hours ? panel.hours.language : "en"] || C.LABELS.en
-                    title: words.hours
-                    emptyText: words.noHours
-                    onlyNext: panel.prayers !== null
-                    clickable: true
                     onPicked: key => panel.linkRequested(panel.hours.link(key))
                 }
             }

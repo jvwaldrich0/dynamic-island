@@ -198,8 +198,6 @@ FocusScope {
     property bool animateOnHoverOnly: true
     // Nobody is using the computer, so nobody is watching the animation.
     property bool userIdle: false
-    // { day(offset), next(nowMs) } for the Home tab's prayer times, or null while they're off.
-    property var prayers: null
     // HoursSource and RosaryModel, or null while they're off.
     property var hours: null
     property var rosary: null
@@ -595,10 +593,6 @@ FocusScope {
                     island.notificationAction(island.alert.serverId, "default", island.alert.desktopEntry || "", island.alert.origin || "")
                 else
                     island.notificationClicked(island.alert.desktopEntry || "", island.alert.origin || "")
-                island.alert = null
-                return
-            }
-            if (island.mode === "alert" && island.alert.kind === "prayer") {
                 island.alert = null
                 return
             }

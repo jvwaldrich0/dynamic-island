@@ -73,24 +73,35 @@ TestCase {
             compare(again.shape[key], saved[key], key)
     }
 
-    function test_prayer_defaults_off() {
-        const p = createTemporaryObject(prefsComp, tc, { location: tc.file + "-prayer" })
-        compare(p.prayer.enabled, false)
-        compare(p.prayer.adzan, false)
-        compare(p.prayer.method, "auto")
-        compare(L.toList(p.prayer.adjust).map(Number), [0, 0, 0, 0, 0])
-        compare(p.prayer.lastPlace, "")
-        verify(p.fullScreen.prayer)
-        compare(p.weather.country, "")
-    }
-
-    function test_reset_keeps_last_place() {
-        const p = createTemporaryObject(prefsComp, tc, { location: tc.file + "-prayer-reset" })
-        p.prayer.enabled = true
-        p.prayer.lastPlace = '{"lat":1,"lon":2,"country":"ID"}'
+    // Prayer times were removed; their settings can still be in the file.
+    function test_a_file_with_the_old_prayer_group_loads() {
+        const location = tc.file + "-old-prayer"
+        const old = oldPrayerComp.createObject(tc, { location: location })
+        old.enabled = true
+        old.lastPlace = '{"lat":1,"lon":2,"country":"ID"}'
+        old.sync()
+        old.destroy()
+        const catholic = oldCatholicComp.createObject(tc, { location: location })
+        catholic.hours = true
+        catholic.sync()
+        catholic.destroy()
+        wait(50)
+        failOnWarning(/.?/)
+        const p = createTemporaryObject(prefsComp, tc, { location: location })
+        verify(p.prayer === undefined)
+        verify(p.catholic.hours)
+        compare(p.weather.lastCountry, "")
         p.reset()
-        compare(p.prayer.enabled, false)
-        compare(p.prayer.lastPlace, '{"lat":1,"lon":2,"country":"ID"}')
+        verify(!p.catholic.hours)
+    }
+    Component { id: oldPrayerComp; Settings { category: "prayer"; property bool enabled: false; property string lastPlace: "" } }
+    Component { id: oldCatholicComp; Settings { category: "catholic"; property bool hours: false } }
+
+    function test_reset_keeps_the_last_country() {
+        const p = createTemporaryObject(prefsComp, tc, { location: tc.file + "-country" })
+        p.weather.lastCountry = "BR"
+        p.reset()
+        compare(p.weather.lastCountry, "BR")
     }
 
     function test_reset_keeps_calendars() {
