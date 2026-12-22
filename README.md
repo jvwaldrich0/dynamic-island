@@ -23,7 +23,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 - **One place for alerts.** Volume, brightness, notifications, downloads, meetings about to start.
 - **Music at a glance.** Cover, level meter and synced lyrics, with a seek bar when you point at it.
-- **Your own bar around it.** Twenty-seven addons, from the system tray to your graphics card, most with a popup of their own.
+- **Your own bar around it.** Twenty-nine addons, from the system tray to your graphics card, most with a popup of their own.
 - **Your day in one click.** Calendar, weather, next events, timer and to-dos.
 - **Works where you are.** The same build runs on Wayland and on X11.
 - **Yours to shape.** Notch or floating pill, any colour, any size, and every alert can be turned off.
@@ -39,7 +39,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 | | |
 |---|---|
-| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, Bluetooth, market prices, date, and every tab of the panel. See [Addons](#addons). |
+| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, Bluetooth, screen brightness, Night Light, market prices, date, and every tab of the panel. See [Addons](#addons). |
 | **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
 | **Window layouts** | Drag a window to the island and it opens into your layouts; let go over a tile and the window takes that place. You draw the layouts yourself. |
 | **Whole notifications** | The island widens to fit the message, stops before your addons and adds lines when there's no more room. It can also come off the notch as a floating island. |
@@ -135,6 +135,7 @@ The panel opens on Home. The other tabs are one click, or one number key, away.
 - **Rosary:** the day's mysteries, one prayer at a time (if turned on). See [Catholic prayer](#catholic-prayer).
 - **System:** how busy the processor is and how hot (a one minute graph), memory, graphics, drive space, battery, network speed, and the three apps using the most. Stop closes an app the normal way, after asking. It reads nothing while the tab is closed.
 - **Bluetooth:** on the left your paired devices, with how much battery each has left; click one to connect or disconnect it, or point at it and use the bin to forget it. On the right, Search looks for new devices for half a minute; click one to pair and connect it, with any code or PIN asked for right there. The two switches turn Bluetooth on or off and make the computer visible to other devices. Shown only when the computer has Bluetooth.
+- **Screens:** the brightness of each screen, and Night Light with how warm it gets.
 - **The `⋯` menu:** clipboard history, notes, a shelf for dragged files, quick links to sites and folders, and a colour picker.
 
 Deleting a note, clipboard item or task shows Undo for a few seconds.
@@ -198,6 +199,8 @@ A click opens the popup of the addons that have one. It grows out of its block w
 <img src="docs/addons-profile.webp" alt="The profile popup: photo, name, nickname and a line about you" width="49%">
 <img src="docs/addons-session.webp" alt="The session popup, asking before it shuts down" width="49%">
 <img src="docs/addons-todo.webp" alt="The to-do tab in its own popup, under a block with the number left" width="49%">
+<img src="docs/addons-brightness.webp" alt="The brightness popup, with a slider for each of two screens" width="49%">
+<img src="docs/addons-nightlight.webp" alt="The Night Light popup: a switch and a slider for how warm the screen gets" width="49%">
 <img src="docs/addons-timer.webp" alt="The timer tab in its own popup" width="49%">
 </div>
 
@@ -218,6 +221,8 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **Virtual desktops** | A mark for each desktop, as dots, numbers or names, with the one you're on highlighted | Goes to that desktop. Scrolling goes to the next or previous one |
 | **KDE Connect** | Your phone's battery, and whether it's charging. With more than one device, you choose which. | Your devices, with a button to ring, send the clipboard or send a file, for those the device allows |
 | **Bluetooth** | The connected device with the least battery, its icon and how much is left, and how many more are connected | A switch for Bluetooth, your paired devices to connect or disconnect with a click, and a way to pair a new one |
+| **Screen brightness** | How bright each screen is | A slider for each screen. Scrolling on the block changes them all |
+| **Night Light** | How warm Plasma's Night Light makes the screen, or that it's off | A switch and a slider for how warm it gets. Scrolling changes it too. By day, the screen shows the new warmth for a moment |
 | **Market prices** | Crypto, gold, silver and other metals, and stocks from B3 and the US exchanges, in the currency you choose, with the day's change. Several take turns. | All of them, each with its icon and a small chart of its day |
 | **The panel's tabs** | Timer, sound mixer, notifications, to-do, clipboard, notes, shelf, quick links, colours, rosary and updates, each as an icon with its number | That tab on its own |
 
@@ -225,6 +230,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 - **Place:** next to the island or in the screen's corners.
 - **Style:** notch or pill, the same as the island or not. Every addon can have its own block, share one with the addon before it, or each side can be a single block.
 - They move aside when the island grows. When there's no room left, the ones furthest from where their side starts fold away until there is. They also hide over full-screen apps.
+- Brightness and Night Light are also together in the panel, in the **Screens** tab. Night Light keeps the schedule you chose in System Settings. An external screen that Plasma doesn't list, which can happen on X11, is reached with `ddcutil` if it's installed; the screen has to allow DDC/CI in its own menu.
 - The global menu shows what apps share with Plasma, which Qt, KDE and most Electron apps do. Apps that were already open may need to be opened again. Firefox, Spotify and others that don't share theirs show their name and what their window can do. Some apps hide their own menu bar while the addon is on.
 - Claude's usage needs the [Usage for Claude](https://github.com/jvwaldrich0/plasmoid-usage-for-claude) widget and Claude Code installed, since it uses that widget's reader. The widget doesn't have to be on a panel.
 - Codex's usage comes from the files Codex keeps in `~/.codex/sessions`, so it's as old as the last time you used it. The popup says how old.

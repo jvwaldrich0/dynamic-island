@@ -76,6 +76,9 @@ Item {
     property var prices: null
     // BluetoothWatcher.
     property var bluetooth: null
+    // ScreenBrightness and NightLight.
+    property var screens: null
+    property var night: null
     // For the date's popup: CalendarSource for events and for holidays.
     property var calendar: null
     property var holidays: null

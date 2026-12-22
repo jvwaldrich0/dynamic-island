@@ -91,8 +91,11 @@ SystemStatus::SystemStatus(QObject *parent)
     });
 }
 
-void SystemStatus::onBrightnessChanged(const QString &display, int value, const QString &, const QString &)
+void SystemStatus::onBrightnessChanged(const QString &display, int value, const QString &client, const QString &)
 {
+    // Changed from the island itself, which already shows it.
+    if (client == QDBusConnection::sessionBus().baseService())
+        return;
     auto get = QDBusMessage::createMethodCall(QStringLiteral("org.kde.ScreenBrightness"), QStringLiteral("/org/kde/ScreenBrightness/") + display,
                                               QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Get"));
     get << QStringLiteral("org.kde.ScreenBrightness.Display") << QStringLiteral("MaxBrightness");

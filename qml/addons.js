@@ -37,7 +37,9 @@ const CATALOG = [
     // items are K.item's of market.js. Their keys are kept apart, in the prices group.
     { id: "prices", name: "Market prices", side: "right", options: { items: [{ kind: "crypto", symbol: "BTC" }], currency: "USD", rotate: true, change: true, icon: true, name: true } },
     // always: also with nothing connected, to connect something from it.
-    { id: "bluetooth", name: "Bluetooth", side: "right", options: { always: true, percent: true, name: false } }
+    { id: "bluetooth", name: "Bluetooth", side: "right", options: { always: true, percent: true, name: false } },
+    { id: "brightness", name: "Screen brightness", side: "right", options: { percent: true } },
+    { id: "nightlight", name: "Night Light", side: "right", options: { percent: true } }
 ]
 
 // What a click opens below the block: { kind, w, h }, or null. The kinds are AddonPopup's own cards
@@ -53,7 +55,8 @@ const POPUPS = {
     links: { kind: "links", w: 520, h: 260 }, color: { kind: "color", w: 620, h: 300, fixed: true }, rosary: { kind: "rosary", w: 760, h: 334 },
     updates: { kind: "updates", w: 520, h: 334 }, menu: { kind: "menu", w: 0, h: 0, pad: 6, corner: 14 },
     hours: { kind: "hours", w: 220, h: 0 }, phone: { kind: "phone", w: 300, h: 0 },
-    prices: { kind: "prices", w: 330, h: 0 }, bluetooth: { kind: "bluetooth", w: 280, h: 0 }
+    prices: { kind: "prices", w: 330, h: 0 }, bluetooth: { kind: "bluetooth", w: 280, h: 0 },
+    brightness: { kind: "brightness", w: 300, h: 0 }, nightlight: { kind: "nightlight", w: 300, h: 0 }
 }
 function popup(id) { return POPUPS[id] || null }
 // How much taller the tallest popup gets, for the window to have room for it.
@@ -61,7 +64,7 @@ function extraHeight(stretch) { return Math.round(334 * (stretch - 1)) }
 // A tab's height in its popup: stretched, but never past the room there is below the blocks. A fixed
 // one shows all it has already, and would only get empty space.
 function popupHeight(plan, stretch, room) { return plan.fixed ? plan.h : Math.max(plan.h, Math.min(Math.round(plan.h * stretch), room)) }
-const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu", "hours", "phone", "prices", "bluetooth"]
+const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu", "hours", "phone", "prices", "bluetooth", "brightness", "nightlight"]
 function isTab(kind) { return !OWN_CARDS.includes(kind) }
 
 // The Session popup's choices, of the ones this computer has: { key, label, icon, asks }. asks is the
@@ -211,7 +214,8 @@ function swapped(list, at, step) {
 // For the ones without an icon of their own in the catalog.
 const ICONS = { claude: "speedometer", date: "view-calendar", weather: "weather-clear", system: "cpu", gpu: "show-gpu-effects", battery: "battery-full",
     tray: "view-list-icons", music: "emblem-music-symbolic", menu: "application-menu", profile: "user-identity", session: "system-shutdown",
-    hours: "qrc:/data/cross.svg", desktops: "virtual-desktops", phone: "smartphone", prices: "office-chart-line", bluetooth: "network-bluetooth" }
+    hours: "qrc:/data/cross.svg", desktops: "virtual-desktops", phone: "smartphone", prices: "office-chart-line", bluetooth: "network-bluetooth",
+    brightness: "brightness-high-symbolic", nightlight: "redshift-status-on" }
 // Those with nothing to set but where they go.
 function hasOptions(id) { return Object.keys(entry(id).options).length > 0 || id === "hours" || id === "rosary" }
 function cardIcon(id) { return entry(id).icon || ICONS[id] || "" }
@@ -439,6 +443,29 @@ function pairingText(prompt) {
     case "pin": return "Type the PIN for " + name + ". It's often 0000 or 1234."
     }
     return ""
+}
+
+// --- Screens ---
+
+// Every screen's brightness, in the order they're listed.
+function brightnessText(displays) { return displays.filter(d => d.percent >= 0).map(d => d.percent + "%").join(" · ") }
+// Why there's a screen missing from the list, or "".
+function screensMissing(source) {
+    if (!source)
+        return ""
+    if (source.needsTool)
+        return "To change an external screen's brightness here, install ddcutil."
+    return source.displays.length ? "" : "No screen here lets its brightness be changed."
+}
+function nightState(night, hour12) {
+    if (!night || !night.on)
+        return "Off"
+    if (night.paused)
+        return "Paused"
+    const at = night.nextChange > 0 ? L.clockTime(new Date(night.nextChange), hour12) : ""
+    if (night.tinting)
+        return at ? "On until " + at : "On"
+    return at ? "Starts at " + at : "On"
 }
 
 // Black or white, whichever reads better on a colour.

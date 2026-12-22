@@ -90,6 +90,8 @@ Window {
         phones: kdeConnect
         prices: priceSource
         bluetooth: btWatcher
+        screens: screenBrightness
+        night: nightLight
         gpu: nvidiaStats
         session: userSession
         kzonesLayouts: windowTiler.kzonesLayouts
@@ -637,6 +639,11 @@ Window {
         enabled: A.isOn(root.addonList, "gpu") && !addonBar.asleep
     }
     UserSession { id: userSession }
+    ScreenBrightness {
+        id: screenBrightness
+        enabled: A.isOn(root.addonList, "brightness")
+    }
+    NightLight { id: nightLight }
     Loader {
         id: activeApp
         // Follows every window, so only while the addon is on.
@@ -701,6 +708,8 @@ Window {
             phones: kdeConnect
             prices: priceSource
             bluetooth: btWatcher
+            screens: screenBrightness
+            night: nightLight
             weather: weatherSource
             stats: SystemStats
             status: SystemStatus
@@ -830,6 +839,8 @@ Window {
                 updatePackages: updatesWatcher.packages
                 btDevices: btWatcher.devices
                 bluetooth: btWatcher
+                screens: screenBrightness
+                night: nightLight
                 onUpgradeRequested: updatesWatcher.upgrade()
                 idleAnimation: prefs.idle.animation || "builtin:aurora"
                 animateOnHoverOnly: prefs.idle.animateOnHoverOnly

@@ -33,6 +33,8 @@ QQC.ApplicationWindow {
     property var phones: null
     property var prices: null
     property var bluetooth: null
+    property var screens: null
+    property var night: null
     property var gpu: null
     property var session: null
     // KZones' saved layouts, to bring over.
@@ -1283,6 +1285,8 @@ QQC.ApplicationWindow {
                     phones: win.phones
                     prices: win.prices
                     bluetooth: win.bluetooth
+                    screens: win.screens
+                    night: win.night
                     gpu: win.gpu
                     session: win.session
                 }
