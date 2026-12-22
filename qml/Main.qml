@@ -756,6 +756,7 @@ Window {
                 updates: updatesWatcher.count
                 updatePackages: updatesWatcher.packages
                 btDevices: btWatcher.devices
+                bluetooth: btWatcher
                 onUpgradeRequested: updatesWatcher.upgrade()
                 idleAnimation: prefs.idle.animation || "builtin:aurora"
                 animateOnHoverOnly: prefs.idle.animateOnHoverOnly

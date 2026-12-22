@@ -876,6 +876,136 @@ Item {
             compare(keys[keys.indexOf("todo") + 1], "system")
         }
 
+        QtObject {
+            id: fakeBluetooth
+            property bool available: false
+            property bool powered: true
+            property bool discoverable: false
+            property string hostName: "desk"
+            property bool scanning: false
+            property var paired: []
+            property var nearby: []
+            property var prompt: ({})
+            property var calls: []
+            function called(what) { calls = calls.concat([what]) }
+            function toggle(path) { called("toggle " + path) }
+            function forget(path) { called("forget " + path) }
+            function setPowered(on) { called("power " + on) }
+            function setDiscoverable(on) { called("visible " + on) }
+            function scan() { called("scan"); scanning = true }
+            function stopScan() { if (scanning) called("stop"); scanning = false }
+            function pairDevice(path) { called("pair " + path) }
+            function cancelPairing() { called("cancel") }
+            function answer(yes, text) { called("answer " + yes + " " + (text || "")) }
+        }
+        function bluetoothDevice(name, more) {
+            return Object.assign({ path: name, name: name, icon: "audio-headset", connected: false, battery: -1, busy: false, failed: false }, more || {})
+        }
+        function openBluetooth() {
+            const { island } = make(null)
+            fakeBluetooth.available = true
+            fakeBluetooth.powered = true
+            fakeBluetooth.scanning = false
+            fakeBluetooth.paired = [bluetoothDevice("a", { connected: true, battery: 80 }), bluetoothDevice("b")]
+            fakeBluetooth.nearby = []
+            fakeBluetooth.prompt = {}
+            fakeBluetooth.calls = []
+            island.bluetooth = fakeBluetooth
+            const panel = openTab(island, "bluetooth")
+            return { island, panel, tab: findChild(island, "bluetoothTab") }
+        }
+        function test_bluetooth_tab_only_with_bluetooth() {
+            const { island, panel } = openBluetooth()
+            verify(panel.tabKeys.includes("bluetooth"))
+            // One more tab must not push the date out from beside the time.
+            panel.tab = "system"
+            tryVerify(() => findChild(panel, "panelDate").visible)
+            panel.tab = "bluetooth"
+            // The adapter is unplugged: back to Home instead of an empty tab.
+            fakeBluetooth.available = false
+            verify(!panel.tabKeys.includes("bluetooth"))
+            compare(panel.tab, "home")
+        }
+        function test_bluetooth_paired_devices() {
+            const { tab } = openBluetooth()
+            const row = findChild(tab, "bluetoothMine-b")
+            compare(findChild(findChild(tab, "bluetoothMine-a"), "bluetoothState").text, "80%")
+            mouseClick(row, 30, 20)
+            compare(fakeBluetooth.calls, ["toggle b"])
+            // Forgetting asks once more, and moving away takes the question back.
+            const bin = findChild(row, "bluetoothForget")
+            mouseMove(row, 40, 20)
+            tryVerify(() => bin.visible)
+            mouseClick(bin)
+            verify(row.confirming)
+            mouseMove(findChild(tab, "bluetoothMine-a"), 30, 20)
+            tryVerify(() => !row.confirming)
+            compare(fakeBluetooth.calls, ["toggle b"])
+            mouseMove(row, 30, 20)
+            tryVerify(() => bin.visible)
+            mouseClick(bin)
+            mouseClick(bin)
+            compare(fakeBluetooth.calls, ["toggle b", "forget b"])
+            mouseClick(findChild(tab, "bluetoothTabPower"))
+            mouseClick(findChild(tab, "bluetoothVisible"))
+            compare(fakeBluetooth.calls.slice(2), ["power false", "visible true"])
+            fakeBluetooth.powered = false
+            verify(!row.visible)
+            compare(findChild(tab, "bluetoothTabStatus").text, "Bluetooth is off")
+        }
+        function test_bluetooth_search_and_pair() {
+            const { island, panel, tab } = openBluetooth()
+            verify(findChild(tab, "bluetoothNearbyNone").visible)
+            mouseClick(findChild(tab, "bluetoothScan"))
+            compare(fakeBluetooth.calls, ["scan"])
+            // Searching keeps the panel open.
+            verify(panel.typing)
+            fakeBluetooth.nearby = [bluetoothDevice("Pad"), bluetoothDevice("Keys")]
+            verify(!findChild(tab, "bluetoothNearbyNone").visible)
+            const row = findChild(tab, "bluetoothNear-Keys")
+            waitForRendering(island)
+            mouseClick(row, 30, 20)
+            fakeBluetooth.scanning = false
+            fakeBluetooth.nearby = [bluetoothDevice("Pad"), bluetoothDevice("Keys", { busy: true })]
+            compare(findChild(tab, "bluetoothNear-Keys"), row)
+            verify(panel.typing)
+            mouseClick(row, 30, 20)
+            compare(fakeBluetooth.calls, ["scan", "pair Keys", "cancel"])
+            fakeBluetooth.nearby = [bluetoothDevice("Pad"), bluetoothDevice("Keys", { failed: true })]
+            compare(findChild(row, "bluetoothState").text, "Couldn't pair")
+            verify(!panel.typing)
+            // Leaving the tab ends the search.
+            fakeBluetooth.scanning = true
+            panel.tab = "system"
+            verify(!fakeBluetooth.scanning)
+        }
+        function test_bluetooth_pairing_questions() {
+            const { island, panel, tab } = openBluetooth()
+            verify(!panel.wantsKeyboard)
+            fakeBluetooth.prompt = { path: "x", name: "Phone", kind: "confirm", code: "012345" }
+            compare(findChild(tab, "bluetoothPromptCode").text, "012345")
+            compare(findChild(tab, "bluetoothPromptText").text, "Does Phone show this same code?")
+            waitForRendering(island)
+            mouseClick(findChild(tab, "bluetoothPromptYes"))
+            fakeBluetooth.prompt = { path: "x", name: "Keys", kind: "show", code: "654321" }
+            verify(!findChild(tab, "bluetoothPromptYes").visible)
+            verify(!panel.wantsKeyboard)
+            fakeBluetooth.prompt = { path: "x", name: "Old", kind: "pin", code: "" }
+            verify(panel.wantsKeyboard)
+            const input = findChild(tab, "bluetoothPromptInput")
+            verify(input.activeFocus)
+            // Digits go into the field, not to the panel's shortcuts, and nothing is sent empty.
+            keyClick(Qt.Key_Return)
+            keyClick(Qt.Key_1)
+            keyClick(Qt.Key_2)
+            compare(panel.tab, "bluetooth")
+            keyClick(Qt.Key_Return)
+            compare(fakeBluetooth.calls, ["answer true ", "answer true 12"])
+            waitForRendering(island)
+            mouseClick(findChild(tab, "bluetoothPromptNo"))
+            compare(fakeBluetooth.calls[2], "cancel")
+        }
+
         function test_keyboard_plays_and_seeks() {
             const { island } = make({ position: 60000000, length: 200000000 })
             island.toggleFromKeyboard()

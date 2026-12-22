@@ -4,6 +4,8 @@
 
 #include <QDBusAbstractAdaptor>
 #include <QDBusConnection>
+#include <QDBusPendingCall>
+#include <QDBusPendingReply>
 #include <QDBusMessage>
 #include <QDBusMetaType>
 #include <QSignalSpy>
@@ -135,15 +137,29 @@ class FakeBluez : public QDBusAbstractAdaptor
     Q_CLASSINFO("D-Bus Interface", "org.freedesktop.DBus.ObjectManager")
 public:
     explicit FakeBluez(QObject *parent) : QDBusAbstractAdaptor(parent) {}
-    bool powered = true, connected = false;
+    bool powered = true, connected = false, discoverable = false, trusted = false;
+    // The neighbour's: what BlueZ says of it changes with the search and the pairing.
+    bool found = false, paired = false, removed = false;
+    QStringList calls;
+Q_SIGNALS:
+    void InterfacesRemoved(const QDBusObjectPath &path, const QStringList &interfaces);
 public Q_SLOTS:
     BluezObjects GetManagedObjects()
     {
         const QString device = QStringLiteral("org.bluez.Device1");
+        QVariantMap other{{QStringLiteral("Alias"), QStringLiteral("A neighbour's")}, {QStringLiteral("Name"), QStringLiteral("A neighbour's")}, {QStringLiteral("Paired"), paired}, {QStringLiteral("Connected"), paired && connected}};
+        QVariantMap nameless{{QStringLiteral("Alias"), QStringLiteral("AA-BB")}};
+        if (found) {
+            other.insert(QStringLiteral("RSSI"), -60);
+            nameless.insert(QStringLiteral("RSSI"), -60);
+        }
+        if (removed)
+            return {{QDBusObjectPath(QStringLiteral("/org/bluez/hci0")), {{QStringLiteral("org.bluez.Adapter1"), {{QStringLiteral("Powered"), powered}}}}}};
         return {
-            {QDBusObjectPath(QStringLiteral("/org/bluez/hci0")), {{QStringLiteral("org.bluez.Adapter1"), {{QStringLiteral("Powered"), powered}}}}},
+            {QDBusObjectPath(QStringLiteral("/org/bluez/hci0/n")), {{device, nameless}}},
+            {QDBusObjectPath(QStringLiteral("/org/bluez/hci0")), {{QStringLiteral("org.bluez.Adapter1"), {{QStringLiteral("Powered"), powered}, {QStringLiteral("Discoverable"), discoverable}, {QStringLiteral("Alias"), QStringLiteral("desk")}}}}},
             {QDBusObjectPath(QStringLiteral("/org/bluez/hci0/a")), {{device, {{QStringLiteral("Alias"), QStringLiteral("Buds")}, {QStringLiteral("Paired"), true}, {QStringLiteral("Connected"), connected}}}}},
-            {QDBusObjectPath(QStringLiteral("/org/bluez/hci0/z")), {{device, {{QStringLiteral("Alias"), QStringLiteral("A neighbour's")}, {QStringLiteral("Paired"), false}}}}},
+            {QDBusObjectPath(QStringLiteral("/org/bluez/hci0/z")), {{device, other}}},
         };
     }
 };
@@ -152,19 +168,50 @@ class FakeAdapter : public QDBusAbstractAdaptor
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "org.bluez.Adapter1")
     Q_PROPERTY(bool Powered READ powered WRITE setPowered)
+    Q_PROPERTY(bool Discoverable READ discoverable WRITE setDiscoverable)
 public:
     FakeAdapter(QObject *parent, FakeBluez *bluez) : QDBusAbstractAdaptor(parent), m_bluez(bluez) {}
     bool powered() const { return m_bluez->powered; }
     void setPowered(bool on) { m_bluez->powered = on; }
+    bool discoverable() const { return m_bluez->discoverable; }
+    void setDiscoverable(bool on) { m_bluez->discoverable = on; }
+public Q_SLOTS:
+    void StartDiscovery() { m_bluez->calls << QStringLiteral("start"); m_bluez->found = true; }
+    void StopDiscovery() { m_bluez->calls << QStringLiteral("stop"); }
+    void RemoveDevice(const QDBusObjectPath &path)
+    {
+        m_bluez->calls << QStringLiteral("remove ") + path.path();
+        m_bluez->removed = true;
+    }
 
 private:
     FakeBluez *m_bluez;
+};
+class FakeAgentManager : public QDBusAbstractAdaptor
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.bluez.AgentManager1")
+public:
+    explicit FakeAgentManager(QObject *parent) : QDBusAbstractAdaptor(parent) {}
+    QString agent, owner;
+public Q_SLOTS:
+    void RegisterAgent(const QDBusObjectPath &path, const QString &, const QDBusMessage &message)
+    {
+        agent = path.path();
+        owner = message.service();
+    }
+    void UnregisterAgent(const QDBusObjectPath &) { agent.clear(); }
 };
 class FakeBluetoothDevice : public QDBusAbstractAdaptor
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "org.bluez.Device1")
+    Q_PROPERTY(bool Trusted READ trusted WRITE setTrusted)
 public:
+    bool trusted() const { return m_bluez->trusted; }
+    void setTrusted(bool on) { m_bluez->trusted = on; }
+    // Pair waits here for the test to finish it.
+    QDBusMessage pairing;
     FakeBluetoothDevice(QObject *parent, FakeBluez *bluez) : QDBusAbstractAdaptor(parent), m_bluez(bluez) {}
     bool near = true;
 public Q_SLOTS:
@@ -177,6 +224,12 @@ public Q_SLOTS:
         message.setDelayedReply(!near);
     }
     void Disconnect() { m_bluez->connected = false; }
+    void Pair(const QDBusMessage &message)
+    {
+        message.setDelayedReply(true);
+        pairing = message;
+    }
+    void CancelPairing() { m_bluez->calls << QStringLiteral("cancel"); }
 
 private:
     FakeBluez *m_bluez;
@@ -288,6 +341,122 @@ private Q_SLOTS:
         watcher.setPowered(false);
         QTRY_VERIFY(!watcher.powered());
         QVERIFY(!bluez->powered && watcher.available());
+        // Nothing to search with.
+        watcher.scan();
+        QVERIFY(!watcher.scanning());
+    }
+
+    void bluetoothPairing()
+    {
+        // The other test's connection still owns the name, on a different set of objects.
+        QDBusConnection::disconnectFromBus(QStringLiteral("bluez"));
+        auto bus = QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("bluez2"));
+        QObject root, hci, manager, neighbour;
+        auto *bluez = new FakeBluez(&root);
+        new FakeAdapter(&hci, bluez);
+        auto *agents = new FakeAgentManager(&manager);
+        auto *device = new FakeBluetoothDevice(&neighbour, bluez);
+        const QString path = QStringLiteral("/org/bluez/hci0/z");
+        QVERIFY(bus.registerObject(QStringLiteral("/"), &root));
+        QVERIFY(bus.registerObject(QStringLiteral("/org/bluez"), &manager));
+        QVERIFY(bus.registerObject(QStringLiteral("/org/bluez/hci0"), &hci));
+        QVERIFY(bus.registerObject(path, &neighbour));
+        QTRY_VERIFY(bus.registerService(QStringLiteral("org.bluez")));
+
+        BluetoothWatcher watcher;
+        QTRY_VERIFY(watcher.powered());
+        QCOMPARE(watcher.hostName(), QStringLiteral("desk"));
+        // Not found by a search of ours, so not one to pair.
+        QVERIFY(watcher.nearby().isEmpty());
+        watcher.pairDevice(path);
+        QVERIFY(!watcher.nearby().size());
+
+        watcher.scan();
+        QVERIFY(watcher.scanning());
+        // The one without a name is left out.
+        QTRY_COMPARE(watcher.nearby().size(), 1);
+        const auto near = [&](const char *key) { return watcher.nearby().value(0).toMap().value(QLatin1String(key)); };
+        QCOMPARE(near("name").toString(), QStringLiteral("A neighbour's"));
+
+        const auto ask = [&](const QString &method, const QVariantList &args) {
+            auto msg = QDBusMessage::createMethodCall(agents->owner, agents->agent, QStringLiteral("org.bluez.Agent1"), method);
+            msg.setArguments(args);
+            return bus.asyncCall(msg);
+        };
+        const auto object = [](const QString &p) { return QVariant::fromValue(QDBusObjectPath(p)); };
+        const auto kind = [&] { return watcher.prompt().value(QStringLiteral("kind")).toString(); };
+
+        // Refused on the device.
+        watcher.pairDevice(path);
+        QVERIFY(!watcher.scanning() && near("busy").toBool());
+        QTRY_VERIFY(!agents->agent.isEmpty() && device->pairing.type() == QDBusMessage::MethodCallMessage);
+        QVERIFY(bluez->calls.contains(QStringLiteral("stop")));
+        bus.send(device->pairing.createErrorReply(QStringLiteral("org.bluez.Error.AuthenticationFailed"), QString()));
+        QTRY_VERIFY(near("failed").toBool() && !near("busy").toBool());
+        QTRY_VERIFY(agents->agent.isEmpty());
+
+        // Cancelled here: it isn't a failure, and the question is refused.
+        device->pairing = QDBusMessage();
+        watcher.pairDevice(path);
+        QTRY_VERIFY(!agents->agent.isEmpty() && device->pairing.type() == QDBusMessage::MethodCallMessage);
+        QDBusPendingCall refused = ask(QStringLiteral("RequestConfirmation"), {object(path), 42u});
+        QTRY_COMPARE(kind(), QStringLiteral("confirm"));
+        QCOMPARE(watcher.prompt().value(QStringLiteral("code")).toString(), QStringLiteral("000042"));
+        watcher.cancelPairing();
+        QVERIFY(watcher.prompt().isEmpty());
+        QTRY_VERIFY(refused.isFinished() && refused.isError());
+        QTRY_VERIFY(bluez->calls.contains(QStringLiteral("cancel")));
+        bus.send(device->pairing.createErrorReply(QStringLiteral("org.bluez.Error.AuthenticationFailed"), QString()));
+        QTRY_VERIFY(!near("busy").toBool());
+        QVERIFY(!near("failed").toBool());
+
+        // And one that works, through every kind of question.
+        device->pairing = QDBusMessage();
+        watcher.pairDevice(path);
+        QTRY_VERIFY(!agents->agent.isEmpty() && device->pairing.type() == QDBusMessage::MethodCallMessage);
+        // Another device can't slip in.
+        QDBusPendingCall other = ask(QStringLiteral("RequestConfirmation"), {object(QStringLiteral("/org/bluez/hci0/a")), 1u});
+        QTRY_VERIFY(other.isFinished() && other.isError());
+        QVERIFY(watcher.prompt().isEmpty());
+        QDBusPendingCall shown = ask(QStringLiteral("DisplayPasskey"), {object(path), 7u, QVariant::fromValue<ushort>(0)});
+        QTRY_VERIFY(shown.isFinished() && !shown.isError());
+        QCOMPARE(kind(), QStringLiteral("show"));
+        QDBusPendingReply<uint> passkey = ask(QStringLiteral("RequestPasskey"), {object(path)});
+        QTRY_COMPARE(kind(), QStringLiteral("passkey"));
+        watcher.answer(true, QStringLiteral("12ab"));
+        QCOMPARE(kind(), QStringLiteral("passkey"));
+        watcher.answer(true, QStringLiteral("001234"));
+        QTRY_VERIFY(passkey.isFinished());
+        QCOMPARE(passkey.value(), 1234u);
+        QDBusPendingReply<QString> pin = ask(QStringLiteral("RequestPinCode"), {object(path)});
+        QTRY_COMPARE(kind(), QStringLiteral("pin"));
+        watcher.answer(true, QStringLiteral("0000"));
+        QTRY_VERIFY(pin.isFinished());
+        QCOMPARE(pin.value(), QStringLiteral("0000"));
+        QDBusPendingCall confirmed = ask(QStringLiteral("RequestConfirmation"), {object(path), 123456u});
+        QTRY_COMPARE(kind(), QStringLiteral("confirm"));
+        watcher.answer(true);
+        QTRY_VERIFY(confirmed.isFinished() && !confirmed.isError());
+        bluez->paired = true;
+        bus.send(device->pairing.createReply());
+        const auto mine = [&] {
+            for (const QVariant &d : watcher.paired())
+                if (d.toMap().value(QStringLiteral("path")).toString() == path)
+                    return d.toMap();
+            return QVariantMap();
+        };
+        QTRY_VERIFY(mine().value(QStringLiteral("connected")).toBool() && !mine().value(QStringLiteral("busy")).toBool());
+        QVERIFY(bluez->trusted && watcher.nearby().isEmpty());
+
+        watcher.setDiscoverable(true);
+        QTRY_VERIFY(watcher.discoverable());
+        // Only a paired device can be forgotten.
+        watcher.forget(QStringLiteral("/org/bluez/hci0/n"));
+        watcher.forget(path);
+        QTRY_VERIFY(bluez->calls.contains(QStringLiteral("remove ") + path));
+        QTRY_VERIFY(watcher.paired().isEmpty());
+        QVERIFY(!bluez->calls.contains(QStringLiteral("remove /org/bluez/hci0/n")));
+        QVERIFY(bus.unregisterService(QStringLiteral("org.bluez")));
     }
 
     void phones()
