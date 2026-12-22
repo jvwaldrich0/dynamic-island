@@ -35,7 +35,9 @@ const CATALOG = [
     // device is the id of the one the block shows, or "" for whichever is in reach.
     { id: "phone", name: "KDE Connect", side: "right", options: { percent: true, device: "" } },
     // items are K.item's of market.js. Their keys are kept apart, in the prices group.
-    { id: "prices", name: "Market prices", side: "right", options: { items: [{ kind: "crypto", symbol: "BTC" }], currency: "USD", rotate: true, change: true, icon: true, name: true } }
+    { id: "prices", name: "Market prices", side: "right", options: { items: [{ kind: "crypto", symbol: "BTC" }], currency: "USD", rotate: true, change: true, icon: true, name: true } },
+    // always: also with nothing connected, to connect something from it.
+    { id: "bluetooth", name: "Bluetooth", side: "right", options: { always: true, percent: true, name: false } }
 ]
 
 // What a click opens below the block: { kind, w, h }, or null. The kinds are AddonPopup's own cards
@@ -51,10 +53,10 @@ const POPUPS = {
     links: { kind: "links", w: 520, h: 260 }, color: { kind: "color", w: 620, h: 300 }, rosary: { kind: "rosary", w: 760, h: 334 },
     updates: { kind: "updates", w: 520, h: 334 }, menu: { kind: "menu", w: 0, h: 0, pad: 6, corner: 14 },
     hours: { kind: "hours", w: 220, h: 0 }, phone: { kind: "phone", w: 300, h: 0 },
-    prices: { kind: "prices", w: 330, h: 0 }
+    prices: { kind: "prices", w: 330, h: 0 }, bluetooth: { kind: "bluetooth", w: 280, h: 0 }
 }
 function popup(id) { return POPUPS[id] || null }
-const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu", "hours", "phone", "prices"]
+const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu", "hours", "phone", "prices", "bluetooth"]
 function isTab(kind) { return !OWN_CARDS.includes(kind) }
 
 // The Session popup's choices, of the ones this computer has: { key, label, icon, asks }. asks is the
@@ -355,6 +357,25 @@ function phoneMissing(source, options) {
     const chosen = source.devices.find(d => d.id === options.device)
     return !source.devices.length ? "No device is paired. Pair one in System Settings → KDE Connect."
         : (chosen ? chosen.name + " isn't" : "None of your devices is") + " in reach. The block comes back when it is."
+}
+
+// --- Bluetooth ---
+
+// What the block shows of BluetoothWatcher, or null for nothing: { icon, name, battery (-1 unknown),
+// more (how many others are connected), dim }. It's the connected device with the least battery.
+function bluetoothShown(source, options) {
+    if (!source || !source.available)
+        return null
+    const near = source.paired.filter(d => d.connected)
+    if (!source.powered || !near.length)
+        return options.always ? { icon: source.powered ? "network-bluetooth" : "network-bluetooth-inactive", name: "", battery: -1, more: 0, dim: true } : null
+    const told = near.filter(d => d.battery >= 0)
+    const d = told.length ? told.reduce((a, b) => b.battery < a.battery ? b : a) : near[0]
+    return { icon: d.icon, name: d.name, battery: d.battery, more: near.length - 1, dim: false }
+}
+function bluetoothState(device) {
+    return device.busy ? (device.connected ? "Disconnecting…" : "Connecting…") : device.failed ? "Couldn't connect"
+        : !device.connected ? "" : device.battery >= 0 ? device.battery + "%" : "Connected"
 }
 
 // Black or white, whichever reads better on a colour.

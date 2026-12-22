@@ -63,7 +63,7 @@ Item {
         id: loader
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
-                             gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices })[chip.addon.id] || tab
+                             gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices, bluetooth: bluetooth })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -355,6 +355,46 @@ Item {
             rows: chip.bar.prices ? chip.bar.prices.rows : []
             options: chip.options
             held: chip.bar.asleep || chip.hovered
+        }
+    }
+    Component {
+        id: bluetooth
+        Row {
+            id: radio
+            spacing: 6
+            readonly property var shown: A.bluetoothShown(chip.bar.bluetooth, chip.options)
+            readonly property var of: shown || { icon: "", name: "", battery: -1, more: 0, dim: false }
+            readonly property bool empty: !shown
+            Glyph {
+                objectName: "addonBluetoothIcon"
+                source: radio.of.icon
+                fallback: "network-bluetooth"
+                opacity: radio.of.dim ? 0.55 : 1
+            }
+            Label {
+                objectName: "addonBluetoothName"
+                visible: chip.options.name && radio.of.name !== ""
+                width: Math.min(implicitWidth, 140)
+                elide: Text.ElideRight
+                text: radio.of.name
+            }
+            UsageRing {
+                visible: radio.of.battery >= 0
+                anchors.verticalCenter: parent.verticalCenter
+                percent: Math.max(0, radio.of.battery)
+                tint: radio.of.battery <= 15 ? "#ff6b6b" : palette.windowText
+            }
+            Label {
+                objectName: "addonBluetoothBattery"
+                visible: chip.options.percent && radio.of.battery >= 0
+                text: radio.of.battery + "%"
+            }
+            Label {
+                objectName: "addonBluetoothMore"
+                visible: radio.of.more > 0
+                text: "+" + radio.of.more
+                color: palette.placeholderText
+            }
         }
     }
     // One of the panel's tabs: its icon, and a number when there's one to tell.

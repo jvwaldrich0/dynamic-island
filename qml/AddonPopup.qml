@@ -119,7 +119,7 @@ Item {
             // Built for each opening, so it starts on this month with no day picked.
             active: popup.visible
             focus: true
-            sourceComponent: !popup.addonId ? null : ({ agenda: agendaCard, gpu: gpuCard, profile: profileCard, session: sessionCard, menu: menuCard, hours: hoursCard, phone: phoneCard, prices: pricesCard })[popup.plan.kind] || tabCard
+            sourceComponent: !popup.addonId ? null : ({ agenda: agendaCard, gpu: gpuCard, profile: profileCard, session: sessionCard, menu: menuCard, hours: hoursCard, phone: phoneCard, prices: pricesCard, bluetooth: bluetoothCard })[popup.plan.kind] || tabCard
         }
     }
 
@@ -174,6 +174,18 @@ Item {
         PricesCard {
             rows: popup.bar.prices ? popup.bar.prices.rows : []
             maxHeight: popup.bar.height - popup.cardTop - 2 * popup.padding - 8
+        }
+    }
+    Component {
+        id: bluetoothCard
+        BluetoothCard {
+            source: popup.bar.bluetooth
+            accent: popup.bar.accent
+            maxHeight: popup.bar.height - popup.cardTop - 2 * popup.padding - 8
+            onPairing: {
+                popup.bar.closePopup()
+                popup.bar.bluetooth.pair()
+            }
         }
     }
     Component {
