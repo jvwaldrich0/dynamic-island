@@ -52,6 +52,24 @@ void InputRegion::setLayer(QWindow *window, bool overlay)
         LayerShellQt::Window::get(window)->setLayer(overlay ? LayerShellQt::Window::LayerOverlay : LayerShellQt::Window::LayerTop);
 }
 
+void InputRegion::setOverlay(QWindow *window)
+{
+    if (!window)
+        return;
+    window->setFlags(window->flags() | Qt::FramelessWindowHint | Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus);
+    if (KWindowSystem::isPlatformX11()) {
+        X11Window::makeOverlay(window);
+        return;
+    }
+    auto *layer = LayerShellQt::Window::get(window);
+    layer->setScope(QStringLiteral("dock"));
+    layer->setLayer(LayerShellQt::Window::LayerTop);
+    layer->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorTop) | LayerShellQt::Window::AnchorBottom | LayerShellQt::Window::AnchorLeft
+                      | LayerShellQt::Window::AnchorRight);
+    layer->setExclusiveZone(-1);
+    layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+}
+
 QRegion InputRegion::islandRegion(const QRectF &rect, qreal radius, qreal topRadius, qreal ear)
 {
     if (rect.isEmpty())

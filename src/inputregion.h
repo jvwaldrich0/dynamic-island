@@ -28,6 +28,9 @@ public:
     Q_INVOKABLE void setKeyboard(QWindow *window, bool on, bool exclusive = false);
     // Overlay sits above full-screen windows; Top, the usual layer, sits below them.
     Q_INVOKABLE void setLayer(QWindow *window, bool overlay);
+    // Makes a window that only shows things over the screen: above the other windows and below the
+    // island, never clicked or given the keyboard. Called before it's first shown.
+    Q_INVOKABLE void setOverlay(QWindow *window);
     // KWin blurs what's behind the shapes (for the see-through look), or nothing. Each is
     // { rect, radius, topRadius, ear }: the island's, then the addons'.
     Q_INVOKABLE void setBlur(QWindow *window, const QVariantList &shapes, bool on);

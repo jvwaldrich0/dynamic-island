@@ -1,6 +1,7 @@
 #include "bluetoothwatcher.h"
 #include "kdeconnect.h"
 #include "virtualdesktops.h"
+#include "windowtiler.h"
 
 #include <QDBusAbstractAdaptor>
 #include <QDBusConnection>
@@ -235,11 +236,46 @@ private:
     FakeBluez *m_bluez;
 };
 
+// Tiling.qml's part.
+class FakeTiling : public QObject
+{
+    Q_OBJECT
+public:
+    QStringList calls;
+    Q_INVOKABLE QVariant began(const QVariant &text) { calls << QStringLiteral("began ") + text.toString(); return true; }
+    Q_INVOKABLE QVariant moved(const QVariant &text) { calls << QStringLiteral("moved ") + text.toString(); return false; }
+    Q_INVOKABLE QVariant finished(const QVariant &) { return QStringLiteral("{\"x\":1}"); }
+    Q_INVOKABLE QVariant act(const QVariant &text) { return text; }
+};
+
 class TestServices : public QObject
 {
     Q_OBJECT
 
 private Q_SLOTS:
+    void tilerPassesCallsOnAndAnswersBack()
+    {
+        WindowTiler tiler;
+        FakeTiling tiling;
+        tiler.setProperty("handler", QVariant::fromValue<QObject *>(&tiling));
+        tiler.setEnabled(true);
+        const auto call = [](const QString &method, const QString &text) {
+            auto m = QDBusMessage::createMethodCall(QStringLiteral("io.github.jvwaldrich0.DynamicIsland.Tiling"), QStringLiteral("/Tiling"),
+                                                    QStringLiteral("io.github.jvwaldrich0.DynamicIsland.Tiling"), method);
+            m << text;
+            return QDBusConnection::sessionBus().call(m, QDBus::BlockWithGui, 2000);
+        };
+        QCOMPARE(call(QStringLiteral("began"), QStringLiteral("a")).arguments().value(0), QVariant(true));
+        QCOMPARE(call(QStringLiteral("moved"), QStringLiteral("b")).arguments().value(0), QVariant(false));
+        QCOMPARE(tiling.calls, QStringList({QStringLiteral("began a"), QStringLiteral("moved b")}));
+        QCOMPARE(call(QStringLiteral("finished"), QString()).arguments().value(0).toString(), QStringLiteral("{\"x\":1}"));
+        QCOMPARE(call(QStringLiteral("act"), QStringLiteral("[]")).arguments().value(0).toString(), QStringLiteral("[]"));
+        // Off, there is nothing left to call.
+        tiler.setEnabled(false);
+        QCOMPARE(call(QStringLiteral("moved"), QStringLiteral("c")).type(), QDBusMessage::ErrorMessage);
+        QCOMPARE(tiling.calls.size(), 2);
+    }
+
     void initTestCase()
     {
         // BlueZ is on the system bus: the private one stands in for that too.

@@ -30,6 +30,8 @@ QQC.ApplicationWindow {
     property var bluetooth: null
     property var gpu: null
     property var session: null
+    // KZones' saved layouts, to bring over.
+    property string kzonesLayouts: ""
     // The size of the island on its screen now, and that screen as "3072x1728".
     property real islandScale: prefs.shape.scale / 100
     property string screenSize: ""
@@ -133,6 +135,7 @@ QQC.ApplicationWindow {
             { label: "Quick buttons", icon: "view-grid" },
             { label: "Quick links", icon: "link" },
             { label: "Addons", icon: "preferences-plugin" },
+            { label: "Window layouts", icon: "view-split-left-right" },
             { label: "General", icon: "preferences-system" }
     ]
 
@@ -1255,6 +1258,17 @@ QQC.ApplicationWindow {
                     bluetooth: win.bluetooth
                     gpu: win.gpu
                     session: win.session
+                }
+            }
+            Page {
+                title: "Window layouts"
+                Own.TilingSettings {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Kirigami.Units.largeSpacing * 3
+                    Layout.rightMargin: Kirigami.Units.largeSpacing * 2
+                    prefs: win.prefs
+                    screenSize: win.screenSize
+                    kzones: win.kzonesLayouts
                 }
             }
             Page {

@@ -298,6 +298,20 @@ FocusScope {
     signal linkRequested(string url)
     signal diskUsageRequested()
 
+    // Tiling, while windows can be dragged here: the island turns into the layouts to drop them on.
+    property var tiling: null
+    // The pointer is still on the island after a drop; that isn't someone pointing at it.
+    property bool settling: false
+    Connections {
+        target: island.tiling
+        function onChoosingChanged() {
+            if (!island.tiling.choosing)
+                return
+            island.open = false
+            island.menuOpen = false
+        }
+    }
+
     // A short alert (volume, notification, device, charger, colour) that takes over the closed pill.
     property var alert: null
     function showAlert(a, ms) {
@@ -377,7 +391,7 @@ FocusScope {
     readonly property bool cyclePaused: swipePause.running
     property int wheelAccum: 0
     property bool swipeUsed: false
-    readonly property string mode: L.islandState(activities.length > 0, hovered, open, alert !== null, menuOpen, tourActive)
+    readonly property string mode: L.islandState(activities.length > 0, hovered, open, alert !== null, menuOpen, tourActive, tiling !== null && tiling.choosing)
     readonly property bool playing: player !== null && player.playbackStatus === L.Status.Playing
 
     // The music peek is taller when the song has a length, to fit its seek bar.
@@ -398,6 +412,7 @@ FocusScope {
             : { w: fitted(Math.max(activity === "music" ? 390 : 330, compactWidth) + timeInset), h: peekHasBar ? 78 : 60, r: peekHasBar ? 24 : 20 },
         // 14 + 18: panelLoader's top and bottom margins.
         tour: { w: 420, h: 116, r: 26 },
+        tiles: tiling ? { w: tiling.grid.w, h: tiling.grid.h, r: 26 } : { w: idleWidth, h: barHeight, r: cornerRadius },
         menu: { w: 290, h: 16 + menuRows.length * 36, r: 22 },
         open: { w: 860, h: panelLoader.item && panelLoader.item.fitHeight > 0 ? panelLoader.item.fitHeight + 14 + 18 : 420, r: 30 }
     })
@@ -409,8 +424,9 @@ FocusScope {
                               : mode === "alert" ? withTime(L.alertSize(alert.kind, barHeight, cornerRadius, alert))
                               : tucked ? { w: sliverWidth, h: 0, r: 6 }
                               : sizes[mode]
-    // In front of the full-screen app while it has something to show, until it has folded away.
-    readonly property bool wantsFront: coveredByFullScreen && (open || alert !== null || height > 0.5)
+    // In front of the full-screen app while it has something to show, until it has folded away, and
+    // of the tiles drawn over the screen.
+    readonly property bool wantsFront: (coveredByFullScreen && (open || alert !== null || height > 0.5)) || (tiling !== null && (tiling.dragging || tiling.flashing))
     // Where the island sits in its parent; the window's input region must track position too, not just size.
     readonly property rect inputRect: Qt.rect(x, y, width, height)
 
@@ -486,7 +502,7 @@ FocusScope {
     // island closes when the pointer stays away for a moment instead.
     Timer {
         interval: 300
-        running: island.openOnHover && island.hovered && !island.open && !island.menuOpen && island.mode !== "tour"
+        running: island.openOnHover && island.hovered && !island.settling && !island.open && !island.menuOpen && island.mode !== "tour"
         onTriggered: island.open = true
     }
 
@@ -572,6 +588,8 @@ FocusScope {
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         onPressed: island.pressedForTrace()
         onClicked: mouse => {
+            if (island.mode === "tiles")
+                return
             if (island.mode === "tour")
                 return
             if (mouse.button === Qt.RightButton) {
@@ -1452,6 +1470,13 @@ FocusScope {
                 island.notificationAction(island.alert.serverId, key, island.alert.desktopEntry || "", island.alert.origin || "")
             island.alert = null
         }
+    }
+
+    TileChoices {
+        objectName: "tileChoices"
+        anchors.fill: parent
+        tiling: island.tiling
+        shown: island.mode === "tiles"
     }
 
     Text {

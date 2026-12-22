@@ -23,7 +23,8 @@ Window {
     width: addonsOn ? Math.max(Math.ceil(900 * zoom), Screen.width) : Math.ceil(900 * zoom)
     // An app's menu can be long, and a popup steps down for a notification.
     readonly property bool menuOn: A.isOn(addonList, "menu")
-    height: Math.ceil(Math.max(addonsOn ? Math.min(640 + A.extraHeight(prefs.addons.popupHeight / 100), Screen.height / zoom * 0.85) : 0, 460, menuOn ? Math.min(760, Screen.height / zoom * 0.85) : 0) * zoom)
+    height: Math.ceil(Math.max(addonsOn ? Math.min(640 + A.extraHeight(prefs.addons.popupHeight / 100), Screen.height / zoom * 0.85) : 0, 460, menuOn ? Math.min(760, Screen.height / zoom * 0.85) : 0,
+                             prefs.tiling.enabled ? tiles.grid.h + 40 : 0) * zoom)
     visible: false
     color: "transparent"
     flags: Qt.FramelessWindowHint
@@ -89,6 +90,7 @@ Window {
         bluetooth: btWatcher
         gpu: nvidiaStats
         session: userSession
+        kzonesLayouts: windowTiler.kzonesLayouts
         islandScale: root.zoom
         screenSize: root.screenSize
         onChimeRequested: root.chime()
@@ -185,6 +187,44 @@ Window {
     Connections {
         target: fullScreen
         function onSwitched() { island.open = false }
+    }
+    WindowTiler {
+        id: windowTiler
+        handler: tiles
+        enabled: prefs.tiling.enabled
+    }
+    Tiling {
+        id: tiles
+        saved: prefs.tiling.layouts
+        savedInUse: prefs.tiling.inUse
+        onInUseEdited: text => prefs.tiling.inUse = text
+        reach: prefs.tiling.reach
+        thumb: prefs.tiling.thumb
+        innerGap: prefs.tiling.innerGap
+        outerGap: prefs.tiling.outerGap
+        overlay: prefs.tiling.overlay
+        edges: prefs.tiling.edges
+        restoreSize: prefs.tiling.restoreSize
+        ctrl: windowTiler.ctrl
+        alt: windowTiler.alt
+        islandScreen: root.screen ? root.screen.name : ""
+        screenSize: root.screen ? Qt.size(root.screen.width, root.screen.height) : Qt.size(1920, 1080)
+        screenWidths: {
+            const widths = {}
+            for (const s of Qt.application.screens)
+                widths[s.name] = s.width
+            return widths
+        }
+        zoom: root.zoom
+        drop: island.pill ? 6 : 0
+        closedSize: Qt.size(island.closedWidth, island.barHeight)
+        onDropped: island.settling = true
+    }
+    TileOverlay {
+        tiling: tiles
+        speed: prefs.tiling.speed
+        accent: prefs.style.accent
+        Component.onCompleted: InputRegion.setOverlay(this)
     }
     PanelShortcut {
         onActivated: island.toggleFromKeyboard()
@@ -599,6 +639,24 @@ Window {
         height: root.height / root.zoom
         scale: root.zoom
         transformOrigin: Item.TopLeft
+        // A window let go into a layout leaves the pointer over the island or an addon. Neither opens
+        // by itself until the pointer really moves there.
+        HoverHandler {
+            enabled: island.settling
+            property var from: null
+            onHoveredChanged: if (!hovered && from) { from = null; island.settling = false }
+            onPointChanged: {
+                if (!hovered)
+                    return
+                const p = point.position
+                if (!from)
+                    from = Qt.point(p.x, p.y)
+                else if (Math.hypot(p.x - from.x, p.y - from.y) > 16) {
+                    from = null
+                    island.settling = false
+                }
+            }
+        }
         AddonBar {
             id: addonBar
             island: island
@@ -616,7 +674,7 @@ Window {
             pill: prefs.addons.look === "same" ? prefs.style.look === "pill" : prefs.addons.look === "pill"
             barHeight: prefs.addonHeight
             popupStretch: prefs.addons.popupHeight / 100
-            openOnHover: prefs.addons.openOnHover
+            openOnHover: prefs.addons.openOnHover && !island.settling
             cornerRadius: prefs.shape.radius
             earSize: prefs.shape.ears
             fillOpacity: island.fillOpacity
@@ -639,7 +697,7 @@ Window {
             calendar: calendarSource
             holidays: holidaySource
             observances: prefs.calendar.observances
-            panelOpen: island.open
+            panelOpen: island.open || tiles.choosing
             onPopupOpened: id => {
                 if (id === "date" || id === "weather")
                     calendarSource.refreshIfStale()
@@ -727,6 +785,7 @@ Window {
                 colors: L.toList(prefs.tools.colors)
                 onColorPickRequested: SystemStatus.pickColor()
                 onCopyRequested: text => clipboardHistory.copyText(text)
+                tiling: prefs.tiling.enabled ? tiles : null
                 extraTool: prefs.panel.extraTool
                 onExtraToolChanged: prefs.panel.extraTool = extraTool
                 focus: true

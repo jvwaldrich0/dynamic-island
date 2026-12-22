@@ -21,7 +21,8 @@ QtObject {
         fullScreen: { levels: true, jobs: true, privacy: true, devices: true, power: true, allNotifications: false, urgent: [], prayer: true },
         addons: { place: "island", look: "same", joined: false, gap: 10, list: "", popupHeight: 100, openOnHover: true },
         chime: { sound: "glass", file: "", volume: 60 },
-        notification: { fit: true, width: 640, detach: true }
+        notification: { fit: true, width: 640, detach: true },
+        tiling: { enabled: true, reach: 40, thumb: 132, innerGap: 8, outerGap: 8, overlay: "ctrl", edges: true, restoreSize: true, speed: 320 }
     })
 
     // look: "notch" (joined to the top edge) or "pill" (floating below it).
@@ -260,6 +261,27 @@ QtObject {
         property int popupHeight: prefs.defaults.addons.popupHeight
         // Pointing at an addon opens its popup, without a click.
         property bool openOnHover: prefs.defaults.addons.openOnHover
+    }
+
+    // Window layouts (tiles.js). The layouts themselves are the user's own, so reset leaves them alone.
+    property Settings tiling: Settings {
+        location: prefs.location
+        category: "tiling"
+        property bool enabled: prefs.defaults.tiling.enabled
+        // JSON text: the layouts, "" for the ones it comes with, and the one in use on each screen.
+        property string layouts: ""
+        property string inUse: ""
+        // How close to the island a dragged window opens the choices, and how wide each of them is.
+        property int reach: prefs.defaults.tiling.reach
+        property int thumb: prefs.defaults.tiling.thumb
+        property int innerGap: prefs.defaults.tiling.innerGap
+        property int outerGap: prefs.defaults.tiling.outerGap
+        // The tiles on the screen itself while dragging: "ctrl" (held), "always" or "never".
+        property string overlay: prefs.defaults.tiling.overlay
+        property bool edges: prefs.defaults.tiling.edges
+        property bool restoreSize: prefs.defaults.tiling.restoreSize
+        // Milliseconds the preview takes to move to a tile; 0 for no animation.
+        property int speed: prefs.defaults.tiling.speed
     }
 
     function reset() {

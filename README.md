@@ -9,7 +9,7 @@
 
 **A notch at the top of your screen that shows what's playing, takes over Plasma's popups<br>opens into a panel with your music, calendar, weather and tools,<br>and keeps the addons you pick beside it.**
 
-[Install](#install) · [Using it](#using-it) · [What it does](#what-it-does) · [Addons](#addons) · [Make it yours](#make-it-yours) · [Privacy](#privacy)
+[Install](#install) · [Using it](#using-it) · [What it does](#what-it-does) · [Addons](#addons) · [Window layouts](#window-layouts) · [Make it yours](#make-it-yours) · [Privacy](#privacy)
 
 <a href="docs/demo.mp4"><img src="docs/demo.webp" alt="The island with addons on both sides: a song starts, a message arrives, then the date, graphics card, profile and session popups open one after another, and the panel goes through Home, Music and To-Do" width="820"></a>
 
@@ -41,6 +41,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 |---|---|
 | **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, Bluetooth, market prices, date, and every tab of the panel. See [Addons](#addons). |
 | **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
+| **Window layouts** | Drag a window to the island and it opens into your layouts; let go over a tile and the window takes that place. You draw the layouts yourself. |
 | **Whole notifications** | The island widens to fit the message, stops before your addons and adds lines when there's no more room. It can also come off the notch as a floating island. |
 | **Notification sounds** | Three short chimes made for it, or your own file. See [Sounds](#sounds). |
 | **X11** | Runs on Plasma 6 on X11 as well as Wayland. See [On X11](#on-x11). |
@@ -96,6 +97,7 @@ Then open **Dynamic Island** from the app menu. To start it at login, turn on Se
 | Middle-click the pill | Plays or pauses |
 | Swipe on the touchpad | Switches between music and the timer |
 | Right-click the pill | Quick menu: pause notifications for an hour, start a 5, 10 or 25 minute timer, hide the island for an hour, open Settings |
+| Drag a window to the island | Opens your window layouts; let go over a tile to put the window there |
 | Point at an addon | Opens its popup after a moment; move away to close it. In Settings → Addons you can have it open only on a click |
 | Click an addon | Opens its popup at once; click again or move away to close it |
 | Press <kbd>Meta</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> | Opens clipboard history with the search box ready |
@@ -232,6 +234,30 @@ A click opens the popup of the addons that have one. It grows out of its block w
 <div align="center">
 <img src="docs/settings-addons.webp" alt="Addons settings: a column of cards for each side of the island, the options of the one picked, and the addons not in use below" width="620">
 </div>
+
+## Window layouts
+
+Drag a window to the island and it turns into your layouts. The tile under the pointer lights up, a preview grows out of it to the place it stands for, and letting go puts the window there. Layouts that don't fit side by side go in more rows.
+
+<p align="center">
+<img src="docs/layouts.webp" alt="A window held over the island, which shows seven layouts in two rows; the chosen tile is lit and its place on the screen is previewed" width="820">
+</p>
+
+| While dragging | |
+|---|---|
+| Hold Alt | The window fills every tile from the one you were on to the one you're on now |
+| Hold Ctrl | The tiles of the layout in use show on the screen itself, to drop on (or always, or never) |
+| Touch the left, right or bottom edge | Snaps to the nearest tile of the layout in use |
+| Drag a snapped window away | It gets its own size back |
+| Esc | Leaves the window where it was |
+
+Each screen remembers the layout last used on it. The island opens its layouts only on its own screen; Ctrl and the edges work on all of them.
+
+Draw your layouts in Settings → Window layouts, on the page or over the whole screen: click a tile to split it, hold Ctrl to split the other way, right-click to take a tile out, and drag the edges between tiles. There you also set the gaps, how close to the island a window has to come, the size of the drawings and the speed of the preview. **Copy as text** and **Paste from text** move layouts between computers, and read what Tiling Shell and KZones save. If you have KZones, one button brings its layouts and gaps over; turn KZones off after that, or both will act on the same drag.
+
+Ctrl+Alt+arrows move the active window from tile to tile and Ctrl+Alt+D goes to the next layout. More actions, such as a key per tile, one per layout or tiling every window at once, wait for keys in System Settings → Shortcuts → KWin, under "Island layouts".
+
+The idea comes from [Tiling Shell](https://github.com/domferr/tilingshell) for GNOME and [KZones](https://github.com/gerritdevriese/kzones). The code here is its own.
 
 ## Make it yours
 
