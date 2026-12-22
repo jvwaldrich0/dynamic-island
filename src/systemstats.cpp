@@ -138,7 +138,7 @@ QString SystemStats::appKey(const QString &cgroupText, const QString &exePath)
 
 QString SystemStats::desktopName(const QString &key)
 {
-    if (key == QLatin1String("desktop:plasma-kwin_wayland.service"))
+    if (key == QLatin1String("desktop:plasma-kwin_wayland.service") || key == QLatin1String("desktop:plasma-kwin_x11.service"))
         return QStringLiteral("Window manager");
     if (key == QLatin1String("desktop:plasma-plasmashell.service"))
         return QStringLiteral("Plasma desktop");
@@ -347,7 +347,7 @@ void SystemStats::sampleApps()
             if (key.startsWith(QLatin1String("desktop:"))) {
                 const QString n = desktopName(key);
                 nameIcon.first = n.isEmpty() || n.startsWith(QLatin1Char('/')) ? it->comm : n;
-                if (key == QLatin1String("desktop:plasma-kwin_wayland.service"))
+                if (key == QLatin1String("desktop:plasma-kwin_wayland.service") || key == QLatin1String("desktop:plasma-kwin_x11.service"))
                     nameIcon.second = QStringLiteral("kwin");
                 else if (key == QLatin1String("desktop:plasma-plasmashell.service"))
                     nameIcon.second = QStringLiteral("plasmashell");

@@ -1,3 +1,6 @@
+#include "x11window.h"
+
+#include <KWindowSystem>
 #include <LayerShellQt/Window>
 #include <QApplication>
 #include <QQmlApplicationEngine>
@@ -20,6 +23,11 @@ int main(int argc, char *argv[])
         return 1;
 
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+    if (KWindowSystem::isPlatformX11()) {
+        X11Window::get(window)->show();
+        return app.exec();
+    }
+
     auto *layer = LayerShellQt::Window::get(window);
     // KWin maps unknown scopes to a normal window, which Show Desktop hides.
     layer->setScope(QStringLiteral("dock"));

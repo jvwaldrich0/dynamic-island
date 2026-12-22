@@ -3,6 +3,7 @@
 #include "capslockwatcher.h"
 #include "fullscreenwatcher.h"
 #include "inputregion.h"
+#include "x11window.h"
 #include <QDBusConnection>
 #include "jobwatcher.h"
 #include "notificationwatcher.h"
@@ -237,6 +238,21 @@ private Q_SLOTS:
         // An empty mask means "no mask" on Wayland: the whole window would take clicks.
         QCOMPARE(InputRegion::maskRect(QRectF(380, 0, 120, 0)), QRect(380, 0, 1, 1));
         QCOMPARE(InputRegion::maskRect(QRectF(300, 0, 300.4, 32)), QRect(300, 0, 301, 32));
+    }
+
+    void x11WindowSitsAtTheTopCentre()
+    {
+        QCOMPARE(X11Window::topCentre(QRect(0, 0, 1920, 1080), 900), QPoint(510, 0));
+        // A primary screen to the right of, and lower than, another one.
+        QCOMPARE(X11Window::topCentre(QRect(1920, 200, 2560, 1440), 900), QPoint(2750, 200));
+    }
+
+    void x11InputCoversThePillOnScaledScreens()
+    {
+        QCOMPARE(X11Window::toDevice(QRect(300, 0, 301, 32), 1), QRect(300, 0, 301, 32));
+        // 375.0 to 751.25: rounded outwards, never inwards.
+        QCOMPARE(X11Window::toDevice(QRect(300, 0, 301, 32), 1.25), QRect(375, 0, 377, 40));
+        QCOMPARE(X11Window::toDevice(QRect(301, 1, 1, 1), 1.25), QRect(376, 1, 2, 2));
     }
 
     void connectedBluetoothDevices()

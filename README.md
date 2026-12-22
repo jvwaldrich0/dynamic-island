@@ -1,6 +1,8 @@
 # Dynamic Island for KDE Plasma
 
-A notch at the top of your screen for KDE Plasma 6 on Wayland. It shows what's playing, replaces Plasma's volume and notification popups, and opens into a small panel with a calendar, weather, a timer and a few tools.
+> This fork of [Alnyz's Dynamic Island](https://github.com/Alnyz/dynamic-island) also runs on Plasma 6 on X11. See [On X11](#on-x11).
+
+A notch at the top of your screen for KDE Plasma 6 on Wayland or X11. It shows what's playing, replaces Plasma's volume and notification popups, and opens into a small panel with a calendar, weather, a timer and a few tools.
 
 A 16-second demo, recorded on my laptop with demo data:
 
@@ -14,7 +16,7 @@ I wanted something like the Dynamic Island on macOS for my Arch setup, inspired 
 
 ### Requirements
 
-- KDE Plasma 6 on Wayland. It uses KWin and Plasma services, so it won't work on X11 or other desktops. For Plasma 5 on X11, see the [`port/plasma5-x11`](https://github.com/Alnyz/dynamic-island/tree/port/plasma5-x11) branch, maintained by [@viktorg1](https://github.com/viktorg1).
+- KDE Plasma 6 on Wayland or X11. It uses KWin and Plasma services, so it won't work on other desktops. For Plasma 5 on X11, see the [`port/plasma5-x11`](https://github.com/Alnyz/dynamic-island/tree/port/plasma5-x11) branch, maintained by [@viktorg1](https://github.com/viktorg1).
 - It uses Plasma's private music and volume modules. A Plasma update can change those and break the music or mixer parts.
 - Browser downloads only show if Plasma's browser integration add-on is installed in the browser.
 
@@ -22,7 +24,7 @@ Packages on Arch:
 
 ```sh
 sudo pacman -S --needed cmake ninja qt6-base qt6-declarative qt6-shadertools \
-    layer-shell-qt kirigami kcalendarcore kguiaddons kconfig kidletime kglobalaccel kwindowsystem \
+    layer-shell-qt kirigami kcalendarcore kguiaddons kconfig kidletime kglobalaccel kwindowsystem libxcb \
     plasma-workspace plasma-pa wireplumber networkmanager bluez-utils spectacle
 ```
 
@@ -47,6 +49,13 @@ Run the tests with:
 ```sh
 cd build && ctest
 ```
+
+### On X11
+
+The same build runs on both; it picks the right way when it starts. X11 has no layer shell, so there the island is a borderless window that KWin treats as an on-screen display, centred at the top of the primary screen. The approach comes from [@viktorg1](https://github.com/viktorg1)'s Plasma 5 port. What differs:
+
+- A tab you type in (clipboard history, notes, To-Do) takes the keyboard as soon as it shows, and closing the panel gives it back to the window you were in.
+- While KWin's compositing is off (Alt+Shift+F12), nothing can be see-through, so the island is clipped to its shape and its edges look rougher.
 
 ## Using it
 

@@ -49,6 +49,7 @@ private Q_SLOTS:
     void testDesktopName()
     {
         QCOMPARE(SystemStats::desktopName("desktop:plasma-kwin_wayland.service"), "Window manager");
+        QCOMPARE(SystemStats::desktopName("desktop:plasma-kwin_x11.service"), "Window manager");
         QCOMPARE(SystemStats::desktopName("desktop:plasma-plasmashell.service"), "Plasma desktop");
         QCOMPARE(SystemStats::desktopName("desktop:sound"), "Sound");
         QCOMPARE(SystemStats::desktopName("desktop:plasma-kded6.service"), "kded6");
