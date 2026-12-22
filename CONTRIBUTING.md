@@ -44,6 +44,7 @@ All tests must pass before a pull request is merged. A change to how something b
 
 - `qml/`: the interface. `Island.qml` is the pill and the panel, `Main.qml` wires the sources to it.
 - `qml/logic.js`: plain functions with no interface (layouts, parsing, timing). Put logic here when you can; it's the easiest part to test, in `tests/tst_logic.qml`.
+- `qml/addons.js`: the list of addons, their options and where the blocks go. A new addon needs an entry in `CATALOG`, its look in `qml/AddonChip.qml` and its options in `qml/AddonsSettings.qml`.
 - `src/`: small C++ helpers for things QML can't do (D-Bus, files, the window region). Each one is a QML type; add new files to `qt_add_qml_module` in `CMakeLists.txt`.
 - Plasma's private MPRIS module is used only in `qml/MprisPlayers.qml`. Keep it that way, so a Plasma update that changes the module breaks one file, not many.
 

@@ -1,0 +1,151 @@
+.pragma library
+
+// The addons: small blocks beside the island. Each has an id, the side it starts on and options of
+// its own. A new one needs an entry here, a component in AddonChip.qml and, if it has options, a
+// row in AddonsSettings.qml.
+const CATALOG = [
+    { id: "claude", name: "Claude usage", side: "left", options: { limit: "session", remaining: false, hidden: [] } },
+    { id: "date", name: "Date", side: "left", options: { format: "short", time: false } },
+    { id: "weather", name: "Weather", side: "right", options: { city: false } },
+    { id: "system", name: "Processor and memory", side: "right", options: { cpu: true, memory: true, heat: false } },
+    { id: "battery", name: "Battery", side: "right", options: { percent: true } },
+    { id: "tray", name: "System tray", side: "right", options: { size: 18, passive: false, hidden: [] } }
+]
+
+function entry(id) { return CATALOG.find(c => c.id === id) }
+function name(id) { return entry(id).name }
+
+// The saved list, in order: { id, on, side, options }. Addons this version doesn't know are left
+// out, and ones the list doesn't have yet come at the end, switched off.
+function parse(text) {
+    let saved = []
+    try { saved = JSON.parse(text) } catch (e) {}
+    if (!Array.isArray(saved))
+        saved = []
+    const out = []
+    for (const s of saved.concat(CATALOG.map(c => ({ id: c.id })))) {
+        const c = s && entry(s.id)
+        if (!c || out.some(o => o.id === s.id))
+            continue
+        const options = {}
+        for (const key in c.options) {
+            const own = s.options ? s.options[key] : undefined
+            const same = typeof own === typeof c.options[key] && Array.isArray(own) === Array.isArray(c.options[key])
+            options[key] = same && own !== null ? own : c.options[key]
+        }
+        out.push({ id: s.id, on: s.on === true, side: s.side === "left" || s.side === "right" ? s.side : c.side, options: options })
+    }
+    return out
+}
+
+function change(list, id, what) { return list.map(a => a.id === id ? Object.assign({}, a, what) : a) }
+function setOption(list, id, key, value) {
+    return list.map(a => a.id === id ? Object.assign({}, a, { options: Object.assign({}, a.options, { [key]: value }) }) : a)
+}
+function onSide(list, side) { return list.filter(a => a.side === side) }
+
+// Swaps an addon with the one before (-1) or after (1) it on its own side.
+function move(list, id, step) {
+    const from = list.findIndex(a => a.id === id)
+    let to = from + step
+    while (to >= 0 && to < list.length && list[to].side !== list[from].side)
+        to += step
+    if (to < 0 || to >= list.length)
+        return list
+    const out = list.slice()
+    out[from] = list[to]
+    out[to] = list[from]
+    return out
+}
+
+// The ids of the switched-on addons on a side, one list per block: all in one, or each on its own.
+function blocks(list, side, joined) {
+    const ids = onSide(list, side).filter(a => a.on).map(a => a.id)
+    return joined ? (ids.length ? [ids] : []) : ids.map(id => [id])
+}
+
+function isOn(list, id) { return list.some(a => a.id === id && a.on) }
+
+// The room a side has for its blocks, from the island (its curves and the distance to it left out)
+// to the screen's edge, or the other way round.
+function room(o) {
+    const outer = (o.place === "edges" ? o.gap : 0) + o.ear
+    const inner = (o.place === "edges" ? 4 : o.gap) + 2 * o.ear
+    return (o.side === "left" ? o.islandX : o.screen - o.islandX - o.islandWidth) - outer - inner
+}
+// Where a side's row of blocks starts, for its current width.
+function rowX(o) {
+    if (o.place === "edges")
+        return o.side === "left" ? o.gap + o.ear : o.screen - o.gap - o.ear - o.width
+    return o.side === "left" ? o.islandX - o.gap - 2 * o.ear - o.width : o.islandX + o.islandWidth + o.gap + 2 * o.ear
+}
+// Where each block starts in its row, and the row's width. Folded and empty blocks are 0 wide.
+function starts(widths, spacing) {
+    const xs = []
+    let x = 0
+    for (const w of widths) {
+        xs.push(x)
+        x += w > 0 ? w + spacing : 0
+    }
+    return { xs: xs, width: Math.max(0, x - spacing) }
+}
+// Which blocks fit, given their widths from left to right: the ones furthest from where the side
+// starts (the island, or the screen's corner) go first. spare is what's left for one to open out.
+function fitting(widths, spacing, available, fromRight) {
+    const fits = widths.map(() => false)
+    let used = 0
+    const order = widths.map((_, i) => i)
+    if (fromRight)
+        order.reverse()
+    for (const i of order) {
+        // An empty block takes no room.
+        const need = widths[i] ? widths[i] + (used > 0 ? spacing : 0) : 0
+        if (used + need > available)
+            break
+        fits[i] = true
+        used += need
+    }
+    return { fits: fits, spare: Math.max(0, available - used) }
+}
+
+// Electron apps all call their icon the same, so those go by their title.
+function trayId(item) { return /^chrome_status_icon/.test(item.id) ? item.title || item.id : item.id || item.title }
+function trayName(item) { return /^chrome_status_icon/.test(item.title || "") ? "Unnamed app" : item.title || item.id }
+function trayShown(items, options) {
+    return items.filter(i => (options.passive || i.status !== "Passive") && !options.hidden.includes(trayId(i)))
+}
+
+function claudeAccounts(accounts, options) { return accounts.filter(a => !options.hidden.includes(a.id)) }
+// The limits the block shows for an account.
+function claudeLimits(account, which) {
+    return (account.limits || []).filter(l => which === "both" ? l.key === "session" || l.key === "weekly" : l.key === which)
+}
+function limitName(limit) {
+    return limit.key === "session" ? "Session" : limit.key === "weekly" ? "Week" : limit.key === "extra" ? "Extra usage" : limit.model || limit.key
+}
+// A limit whose window has reset since the last reading has no number.
+function hasPercent(limit) { return typeof limit.percent === "number" }
+function percentText(limit, remaining) {
+    if (!hasPercent(limit))
+        return "–"
+    const used = Math.round(limit.percent)
+    return (remaining ? Math.max(0, 100 - used) : used) + "%"
+}
+// Orange from 80% used and red from 95%.
+function usageColor(percent, plain) { return percent >= 95 ? "#ff453a" : percent >= 80 ? "#ff9f0a" : plain }
+function resetText(seconds, nowMs) {
+    if (!seconds)
+        return ""
+    const min = Math.max(1, Math.ceil((seconds * 1000 - nowMs) / 60000))
+    if (min < 60)
+        return "resets in " + min + " min"
+    const h = Math.floor(min / 60)
+    return h < 24 ? "resets in " + h + " h" + (min % 60 ? " " + min % 60 + " min" : "") : "resets in " + Math.floor(h / 24) + " d" + (h % 24 ? " " + h % 24 + " h" : "")
+}
+// What tells the accounts apart in their rings: the first letter, or a number when letters repeat.
+function marks(accounts) {
+    if (accounts.length < 2)
+        return accounts.map(() => "")
+    const letters = accounts.map(a => (a.name || "?").trim().charAt(0).toUpperCase())
+    return new Set(letters).size === letters.length ? letters : letters.map((_, i) => String(i + 1))
+}

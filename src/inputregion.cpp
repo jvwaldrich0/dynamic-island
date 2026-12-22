@@ -13,14 +13,23 @@ QRect InputRegion::maskRect(const QRectF &rect)
     return r.isEmpty() ? QRect(r.topLeft(), QSize(1, 1)) : r;
 }
 
-void InputRegion::set(QWindow *window, const QRectF &rect)
+QRegion InputRegion::inputRegion(const QList<QRectF> &rects)
+{
+    QRegion region;
+    for (const QRectF &rect : rects)
+        if (!rect.isEmpty())
+            region += maskRect(rect);
+    return region.isEmpty() ? QRegion(maskRect(rects.value(0))) : region;
+}
+
+void InputRegion::set(QWindow *window, const QList<QRectF> &rects)
 {
     if (!window)
         return;
     if (KWindowSystem::isPlatformX11())
-        X11Window::get(window)->setInput(maskRect(rect));
+        X11Window::get(window)->setInput(inputRegion(rects));
     else
-        window->setMask(QRegion(maskRect(rect)));
+        window->setMask(inputRegion(rects));
 }
 
 void InputRegion::setKeyboard(QWindow *window, bool on, bool exclusive)
@@ -61,14 +70,24 @@ QRegion InputRegion::islandRegion(const QRectF &rect, qreal radius, qreal topRad
     return QRegion(path.toFillPolygon().toPolygon());
 }
 
-void InputRegion::setBlur(QWindow *window, const QRectF &rect, qreal radius, qreal topRadius, qreal ear, bool on)
+void InputRegion::setBlur(QWindow *window, const QVariantList &shapes, bool on)
 {
     if (!window)
         return;
+    QRegion outline;
+    QRegion region;
+    for (const QVariant &value : shapes) {
+        const QVariantMap shape = value.toMap();
+        const QRectF rect = shape.value(QStringLiteral("rect")).toRectF();
+        const qreal radius = shape.value(QStringLiteral("radius")).toReal();
+        const qreal topRadius = shape.value(QStringLiteral("topRadius")).toReal();
+        const qreal ear = shape.value(QStringLiteral("ear")).toReal();
+        outline += islandRegion(rect, radius, topRadius, ear);
+        // KWin cuts the region in whole pixels, so keep its steps 1px inside the smooth outline.
+        const bool pill = topRadius > 0;
+        region += islandRegion(rect.adjusted(1, pill ? 1 : 0, -1, -1), qMax(0.0, radius - 1), pill ? qMax(0.0, topRadius - 1) : 0, ear);
+    }
     if (KWindowSystem::isPlatformX11())
-        X11Window::get(window)->setOutline(islandRegion(rect, radius, topRadius, ear));
-    // KWin cuts the region in whole pixels, so keep its steps 1px inside the smooth outline.
-    const bool pill = topRadius > 0;
-    const QRegion region = islandRegion(rect.adjusted(1, pill ? 1 : 0, -1, -1), qMax(0.0, radius - 1), pill ? qMax(0.0, topRadius - 1) : 0, ear);
+        X11Window::get(window)->setOutline(outline);
     KWindowEffects::enableBlurBehind(window, on && !region.isEmpty(), region);
 }

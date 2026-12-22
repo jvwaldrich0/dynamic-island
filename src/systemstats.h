@@ -73,6 +73,9 @@ public:
     static bool hasMonitor();
     Q_INVOKABLE void openMonitor();
     Q_INVOKABLE void sample();
+    // How busy the processor was since the last call, -1 the first time. For the System addon, which
+    // can run beside the tab: it leaves the tab's readings alone.
+    Q_INVOKABLE int cpuSinceLast();
     // SIGTERM to the user's own processes in that group; false for desktop parts and unknown keys.
     Q_INVOKABLE bool quitApp(const QString &key);
     // Wi-Fi name, "Wired" or "Offline"; asks nmcli without blocking.
@@ -114,6 +117,7 @@ private:
     bool m_havePrevApps = false;
 
     CpuTimes m_prevCpu;
+    CpuTimes m_lastCpu;
     bool m_havePrevCpu = false;
     qint64 m_prevRx = 0;
     qint64 m_prevTx = 0;

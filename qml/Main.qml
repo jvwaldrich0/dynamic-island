@@ -3,11 +3,15 @@ import org.kde.kirigami as Kirigami
 import Island
 import "logic.js" as L
 import "catholic.js" as C
+import "addons.js" as A
 
 Window {
     id: root
 
-    width: 900
+    // The island alone needs 900; the addons can go as far as the screen's corners.
+    readonly property var addonList: A.parse(prefs.addons.list)
+    readonly property bool addonsOn: addonList.some(a => a.on)
+    width: addonsOn ? Math.max(900, Screen.width) : 900
     height: 460
     visible: false
     color: "transparent"
@@ -30,12 +34,14 @@ Window {
     }
 
     function updateInputRegion() {
-        InputRegion.set(root, island.inputRect)
+        InputRegion.set(root, [root.islandRect].concat(addonBar.shapes.map(s => s.rect)))
         updateBlur()
     }
     function updateBlur() {
-        InputRegion.setBlur(root, island.inputRect, island.blurRadius, island.blurTopRadius, island.blurEar, island.blurBehind && island.translucent && island.height > 0.5)
+        InputRegion.setBlur(root, [{ rect: root.islandRect, radius: island.blurRadius, topRadius: island.blurTopRadius, ear: island.blurEar }].concat(addonBar.shapes),
+                            island.blurBehind && island.translucent && (island.height > 0.5 || addonBar.shapes.length > 0))
     }
+    readonly property rect islandRect: Qt.rect(stage.x + island.x, stage.y + island.y, island.width, island.height)
 
     Prefs {
         id: prefs
@@ -51,6 +57,8 @@ Window {
         prayerPlace: prayerTimes.place
         appConfig: AppConfig
         blur: blurSettings
+        tray: trayHost
+        claude: claudeUsage
         onTourRequested: {
             settingsWindow.close()
             island.startTour()
@@ -570,139 +578,184 @@ Window {
         onTriggered: if (source.player) MprisSeeks.askPosition(source.player.identity || "", source.player.track || "")
     }
 
-    Island {
-        id: island
-        anchors.horizontalCenter: parent.horizontalCenter
-        // The pill floats a little below the screen edge.
-        y: 6 * island.pillAmount
-        pill: prefs.style.look === "pill"
-        palette.accent: prefs.style.accent
-        player: source.player
-        playerChoices: source.choices
-        onPlayerPicked: p => source.pin(p)
-        onVolumeStep: steps => {
-            const out = soundSource.defaultOutput
-            if (!out)
-                return
-            const v = L.volumeAfterSteps(out.volume, steps, 65536)
-            const muted = L.mutedAfter(v, out.muted, steps > 0)
-            out.volume = v
-            if (muted !== out.muted)
-                out.muted = muted
-        }
-        artUrl: source.artUrl
-        lightTheme: prefs.style.theme === "light" || (prefs.style.theme === "system" && Kirigami.Theme.backgroundColor.hslLightness > 0.5)
-        customColor: prefs.style.color || "transparent"
-        fillOpacity: L.islandOpacity(prefs.style.opacity, prefs.style.translucent) / 100
-        blurBehind: prefs.style.translucent
-        onBlurRadiusChanged: root.updateBlur()
-        onBlurTopRadiusChanged: root.updateBlur()
-        onBlurEarChanged: root.updateBlur()
-        onTranslucentChanged: root.updateBlur()
-        onBlurBehindChanged: root.updateBlur()
-        audioLevel: prefs.style.liveBars ? soundSource.outputLevel : -1
-        pillLyrics: prefs.behaviour.pillLyrics
-        coverTinted: coverColor.valid
-        coverTint: coverColor.valid ? coverColor.color : "transparent"
-        timer: timerModel
-        weather: weatherSource
-        calendar: calendarSource
-        sound: soundSource
-        micApps: prefs.show.privacy ? soundSource.recorders : []
-        jobs: jobsModel.summary
-        cameraApps: cameraWatcher.apps
-        onNotificationClicked: (entry, origin) => WindowActivator.activate(entry, WindowActivator.originHint(origin), true)
-        onNotificationAction: (serverId, key, entry, origin) => {
-            notificationWatcher.invokeAction(serverId, key)
-            // The app gets the click but can't raise itself on Wayland; bring its window forward
-            // once it has switched to the right tab or chat.
-            if (key === "default" && entry)
-                Qt.callLater(() => activateLater.activateSoon(entry, origin))
-        }
-        onLinkRequested: url => Qt.openUrlExternally(url)
-        onDiskUsageRequested: SystemStatus.openDiskUsage()
-        clipboard: clipboardHistory
-        notes: notesStore
-        todos: todoStore
-        lyrics: lyricsSource
-        holidays: holidaySource
-        observances: prefs.calendar.observances
-        onTodoDone: id => todoStore.setDone(id, true)
-        history: history
-        newNotifications: history.newCount
-        onNotificationsLeft: history.leave()
-        links: L.parseLinks(prefs.tools.links)
-        colors: L.toList(prefs.tools.colors)
-        onColorPickRequested: SystemStatus.pickColor()
-        onCopyRequested: text => clipboardHistory.copyText(text)
-        extraTool: prefs.panel.extraTool
-        onExtraToolChanged: prefs.panel.extraTool = extraTool
-        focus: true
-        onWantsKeyboardChanged: InputRegion.setKeyboard(root, wantsKeyboard, openedByKeyboard)
-        onOpenedByKeyboardChanged: InputRegion.setKeyboard(root, wantsKeyboard, openedByKeyboard)
+    TrayHost {
+        id: trayHost
+        enabled: A.isOn(root.addonList, "tray")
+    }
+    ClaudeUsage {
+        id: claudeUsage
+        enabled: A.isOn(root.addonList, "claude")
+    }
+    AddonBar {
+        id: addonBar
+        anchors.fill: parent
+        addons: root.addonList
+        place: prefs.addons.place
+        joined: prefs.addons.joined
+        gap: prefs.addons.gap
+        islandRect: root.islandRect
+        pill: prefs.addons.look === "same" ? prefs.style.look === "pill" : prefs.addons.look === "pill"
         barHeight: prefs.shape.height
-        alwaysTime: prefs.shape.alwaysTime
-        idleWidth: prefs.shape.idleWidth
-        compactWidth: prefs.shape.compactWidth
         cornerRadius: prefs.shape.radius
         earSize: prefs.shape.ears
-        cycleInterval: prefs.behaviour.cycleSeconds * 1000
-        swipeHold: prefs.behaviour.swipeHoldSeconds * 1000
-        openOnHover: prefs.behaviour.openOnHover
-        quickHidden: L.toList(prefs.quickButtons.hidden)
-        panelTime: prefs.panel.time
-        panelDate: prefs.panel.date
+        fillOpacity: island.fillOpacity
+        lightLook: island.lightLook
+        theme: island.theme
         hour12: prefs.panel.hour12
-        battery: SystemStatus.battery
-        charging: SystemStatus.charging
-        batteryState: SystemStatus.batteryState
-        batteryMinutes: SystemStatus.batteryMinutes
-        idleMode: prefs.idle.mode
-        glances: ({ events: prefs.idle.events, battery: prefs.idle.battery, time: prefs.idle.time, weather: prefs.idle.weather, updates: prefs.idle.updates, todo: prefs.idle.todo, meetings: prefs.show.meetings })
-        prayers: prefs.prayer.enabled ? prayerTimes : null
-        hours: prefs.catholic.hours ? hoursSource : null
-        rosary: prefs.catholic.rosary ? rosaryModel : null
-        updates: updatesWatcher.count
-        updatePackages: updatesWatcher.packages
-        btDevices: btWatcher.devices
-        onUpgradeRequested: updatesWatcher.upgrade()
-        idleAnimation: prefs.idle.animation || "builtin:aurora"
-        animateOnHoverOnly: prefs.idle.animateOnHoverOnly
+        folded: fullScreen.active || island.hiddenByUser
         userIdle: SystemStatus.userIdle
-        onSettingsRequested: root.showSettings()
-        onTourFinished: prefs.behaviour.tourSeen = true
-        dnd: SystemStatus.dnd
-        onMenuAction: key => {
-            if (key === "dnd-hour") {
-                SystemStatus.setDnd(true)
-                dndHour.restart()
-            } else if (key === "dnd-off") {
-                dndHour.stop()
-                SystemStatus.setDnd(false)
-            } else if (key === "hide-hour") {
-                island.hiddenByUser = true
-                hideHour.restart()
-            } else if (key === "show") {
-                island.hiddenByUser = false
-            } else if (key === "settings") {
-                root.showSettings()
+        tray: trayHost
+        claude: claudeUsage
+        weather: weatherSource
+        stats: SystemStats
+        status: SystemStatus
+        onTabRequested: tab => island.openTabFromKeyboard(tab)
+        // Every block reports each step of an animation; once per round is enough.
+        onShapesChanged: Qt.callLater(root.updateInputRegion)
+    }
+
+    // The island keeps its own 900 wide space in the middle, however wide the window is.
+    Item {
+        id: stage
+        width: 900
+        height: parent.height
+        anchors.horizontalCenter: parent.horizontalCenter
+        focus: true
+        onXChanged: root.updateInputRegion()
+        Island {
+            id: island
+            anchors.horizontalCenter: parent.horizontalCenter
+            // The pill floats a little below the screen edge.
+            y: 6 * island.pillAmount
+            pill: prefs.style.look === "pill"
+            palette.accent: prefs.style.accent
+            player: source.player
+            playerChoices: source.choices
+            onPlayerPicked: p => source.pin(p)
+            onVolumeStep: steps => {
+                const out = soundSource.defaultOutput
+                if (!out)
+                    return
+                const v = L.volumeAfterSteps(out.volume, steps, 65536)
+                const muted = L.mutedAfter(v, out.muted, steps > 0)
+                out.volume = v
+                if (muted !== out.muted)
+                    out.muted = muted
             }
+            artUrl: source.artUrl
+            lightTheme: prefs.style.theme === "light" || (prefs.style.theme === "system" && Kirigami.Theme.backgroundColor.hslLightness > 0.5)
+            customColor: prefs.style.color || "transparent"
+            fillOpacity: L.islandOpacity(prefs.style.opacity, prefs.style.translucent) / 100
+            blurBehind: prefs.style.translucent
+            onBlurRadiusChanged: root.updateBlur()
+            onBlurTopRadiusChanged: root.updateBlur()
+            onBlurEarChanged: root.updateBlur()
+            onTranslucentChanged: root.updateBlur()
+            onBlurBehindChanged: root.updateBlur()
+            audioLevel: prefs.style.liveBars ? soundSource.outputLevel : -1
+            pillLyrics: prefs.behaviour.pillLyrics
+            coverTinted: coverColor.valid
+            coverTint: coverColor.valid ? coverColor.color : "transparent"
+            timer: timerModel
+            weather: weatherSource
+            calendar: calendarSource
+            sound: soundSource
+            micApps: prefs.show.privacy ? soundSource.recorders : []
+            jobs: jobsModel.summary
+            cameraApps: cameraWatcher.apps
+            onNotificationClicked: (entry, origin) => WindowActivator.activate(entry, WindowActivator.originHint(origin), true)
+            onNotificationAction: (serverId, key, entry, origin) => {
+                notificationWatcher.invokeAction(serverId, key)
+                // The app gets the click but can't raise itself on Wayland; bring its window forward
+                // once it has switched to the right tab or chat.
+                if (key === "default" && entry)
+                    Qt.callLater(() => activateLater.activateSoon(entry, origin))
+            }
+            onLinkRequested: url => Qt.openUrlExternally(url)
+            onDiskUsageRequested: SystemStatus.openDiskUsage()
+            clipboard: clipboardHistory
+            notes: notesStore
+            todos: todoStore
+            lyrics: lyricsSource
+            holidays: holidaySource
+            observances: prefs.calendar.observances
+            onTodoDone: id => todoStore.setDone(id, true)
+            history: history
+            newNotifications: history.newCount
+            onNotificationsLeft: history.leave()
+            links: L.parseLinks(prefs.tools.links)
+            colors: L.toList(prefs.tools.colors)
+            onColorPickRequested: SystemStatus.pickColor()
+            onCopyRequested: text => clipboardHistory.copyText(text)
+            extraTool: prefs.panel.extraTool
+            onExtraToolChanged: prefs.panel.extraTool = extraTool
+            focus: true
+            onWantsKeyboardChanged: InputRegion.setKeyboard(root, wantsKeyboard, openedByKeyboard)
+            onOpenedByKeyboardChanged: InputRegion.setKeyboard(root, wantsKeyboard, openedByKeyboard)
+            barHeight: prefs.shape.height
+            alwaysTime: prefs.shape.alwaysTime
+            idleWidth: prefs.shape.idleWidth
+            compactWidth: prefs.shape.compactWidth
+            cornerRadius: prefs.shape.radius
+            earSize: prefs.shape.ears
+            cycleInterval: prefs.behaviour.cycleSeconds * 1000
+            swipeHold: prefs.behaviour.swipeHoldSeconds * 1000
+            openOnHover: prefs.behaviour.openOnHover
+            quickHidden: L.toList(prefs.quickButtons.hidden)
+            panelTime: prefs.panel.time
+            panelDate: prefs.panel.date
+            hour12: prefs.panel.hour12
+            battery: SystemStatus.battery
+            charging: SystemStatus.charging
+            batteryState: SystemStatus.batteryState
+            batteryMinutes: SystemStatus.batteryMinutes
+            idleMode: prefs.idle.mode
+            glances: ({ events: prefs.idle.events, battery: prefs.idle.battery, time: prefs.idle.time, weather: prefs.idle.weather, updates: prefs.idle.updates, todo: prefs.idle.todo, meetings: prefs.show.meetings })
+            prayers: prefs.prayer.enabled ? prayerTimes : null
+            hours: prefs.catholic.hours ? hoursSource : null
+            rosary: prefs.catholic.rosary ? rosaryModel : null
+            updates: updatesWatcher.count
+            updatePackages: updatesWatcher.packages
+            btDevices: btWatcher.devices
+            onUpgradeRequested: updatesWatcher.upgrade()
+            idleAnimation: prefs.idle.animation || "builtin:aurora"
+            animateOnHoverOnly: prefs.idle.animateOnHoverOnly
+            userIdle: SystemStatus.userIdle
+            onSettingsRequested: root.showSettings()
+            onTourFinished: prefs.behaviour.tourSeen = true
+            dnd: SystemStatus.dnd
+            onMenuAction: key => {
+                if (key === "dnd-hour") {
+                    SystemStatus.setDnd(true)
+                    dndHour.restart()
+                } else if (key === "dnd-off") {
+                    dndHour.stop()
+                    SystemStatus.setDnd(false)
+                } else if (key === "hide-hour") {
+                    island.hiddenByUser = true
+                    hideHour.restart()
+                } else if (key === "show") {
+                    island.hiddenByUser = false
+                } else if (key === "settings") {
+                    root.showSettings()
+                }
+            }
+            onPressedForTrace: root.traceStep("click")
+            onPanelReady: {
+                root.traceStep("panel built")
+                root.traceFrame = root.trace
+            }
+            onOpenChanged: if (open) {
+                root.traceStep("open")
+                // Opening the panel (Meta+N) brings a hidden island back.
+                hiddenByUser = false
+                SystemStatus.refresh()
+                calendarSource.refreshIfStale()
+            }
+            onInputRectChanged: root.updateInputRegion()
+            coveredByFullScreen: fullScreen.active
+            onWantsFrontChanged: InputRegion.setLayer(root, wantsFront)
         }
-        onPressedForTrace: root.traceStep("click")
-        onPanelReady: {
-            root.traceStep("panel built")
-            root.traceFrame = root.trace
-        }
-        onOpenChanged: if (open) {
-            root.traceStep("open")
-            // Opening the panel (Meta+N) brings a hidden island back.
-            hiddenByUser = false
-            SystemStatus.refresh()
-            calendarSource.refreshIfStale()
-        }
-        onInputRectChanged: root.updateInputRegion()
-        coveredByFullScreen: fullScreen.active
-        onWantsFrontChanged: InputRegion.setLayer(root, wantsFront)
     }
 
     // The tour waits until startup's burst of alerts is over.

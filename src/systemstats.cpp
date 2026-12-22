@@ -185,6 +185,14 @@ bool SystemStats::quitApp(const QString &key)
     return sent;
 }
 
+int SystemStats::cpuSinceLast()
+{
+    const CpuTimes now = parseProcStat(read(QStringLiteral("/proc/stat")));
+    const int percent = m_lastCpu.total > 0 ? cpuPercent(m_lastCpu, now) : -1;
+    m_lastCpu = now;
+    return percent;
+}
+
 void SystemStats::sample()
 {
     // CPU use and its history.

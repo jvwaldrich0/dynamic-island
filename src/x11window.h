@@ -19,8 +19,8 @@ public:
 
     // Shows the window and keeps it in place from then on.
     void show();
-    // Clicks outside rect (window coordinates) fall through to whatever is underneath.
-    void setInput(const QRect &rect);
+    // Clicks outside region (window coordinates) fall through to whatever is underneath.
+    void setInput(const QRegion &region);
     // The visible outline. Only used while compositing is off, when see-through pixels would be black.
     void setOutline(const QRegion &region);
     // Takes the keyboard, or gives it back to the window that had it.
@@ -46,7 +46,7 @@ private:
 
     QWindow *m_window;
     QPointer<QScreen> m_screen;
-    QRect m_input;
+    QRegion m_input;
     QRegion m_outline;
     WId m_previousFocus = 0;
     bool m_composited = true;

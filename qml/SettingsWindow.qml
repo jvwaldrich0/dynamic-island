@@ -5,6 +5,8 @@ import QtQuick.Dialogs
 import QtCore
 import org.kde.kirigami as Kirigami
 import Island
+// By folder: the module only finds its own files inside the app, not when the tests load this window.
+import "." as Own
 import "logic.js" as L
 import "catholic.js" as C
 
@@ -19,6 +21,9 @@ QQC.ApplicationWindow {
     property var appConfig: null
     // BlurSettings: KWin's blur strength. Passed in, like appConfig, so tests load without it.
     property var blur: null
+    // TrayHost and ClaudeUsage, for the lists of icons and accounts on the Addons page.
+    property var tray: null
+    property var claude: null
     signal tourRequested()
 
     title: "Dynamic Island settings"
@@ -111,6 +116,7 @@ QQC.ApplicationWindow {
             { label: "Catholic prayer", source: "qrc:/data/cross.svg" },
             { label: "Quick buttons", icon: "view-grid" },
             { label: "Quick links", icon: "link" },
+            { label: "Addons", icon: "preferences-plugin" },
             { label: "General", icon: "preferences-system" }
     ]
 
@@ -1217,6 +1223,17 @@ QQC.ApplicationWindow {
                         opacity: 0.7
                         font: Kirigami.Theme.smallFont
                     }
+                }
+            }
+            Page {
+                title: "Addons"
+                Own.AddonsSettings {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Kirigami.Units.largeSpacing * 3
+                    Layout.rightMargin: Kirigami.Units.largeSpacing * 2
+                    prefs: win.prefs
+                    tray: win.tray
+                    claude: win.claude
                 }
             }
             Page {

@@ -41,6 +41,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 | | |
 |---|---|
 | **X11** | Runs on Plasma 6 on X11 as well as Wayland. See [On X11](#on-x11). |
+| **Addons** | Small blocks beside the island: system tray, Claude usage, date, weather and more. See [Addons](#addons). |
 | **Catholic prayer** | A rosary tab and the Liturgy of the Hours, each with its own switch. |
 | **The time, always** | The clock can stay on the closed pill during music, timers and alerts. |
 | **Wider pill** | Up to 760 px, set separately for idle and for music or a timer. |
@@ -192,6 +193,31 @@ The gear button in the panel opens Settings.
 | **Alerts** | Which ones show, which show over full-screen apps, and which apps are urgent. |
 | **Panel** | Quick buttons, quick links, calendars, weather and prayer. |
 
+### Addons
+
+Small blocks beside the island, all off by default. Turn them on in Settings → Addons.
+
+<div align="center">
+<img src="docs/addons.webp" alt="Claude usage and the date left of the island; the weather, processor and memory, and tray icons on the right" width="820">
+<img src="docs/addons-corners.webp" alt="The same addons joined in two pills, one in each corner of the screen" width="820">
+<img src="docs/addons-claude.webp" alt="Pointing at the Claude block lists each account's session and weekly limits and when they reset" width="49%">
+<img src="docs/settings-addons.webp" alt="Addons settings: place, style, distance, and each side's addons in order" width="49%">
+</div>
+
+| Addon | Shows | Click |
+|---|---|---|
+| **System tray** | The icons of your apps, without the ones you hide. Plasma's own tray keeps working. | Left, middle, right click and scroll do what they do in Plasma's tray |
+| **Claude usage** | How much of the session, the week or both is used, or left, for each account. Pointing at it lists every limit and when it resets. | Reads it again |
+| **Date** | Short, long or in numbers, with the time if you like | Opens Home |
+| **Weather** | The temperature, with the city if you like | Opens Home |
+| **Processor and memory** | Use of each, and the processor's temperature | Opens System |
+| **Battery** | The level, on computers that have one | Opens System |
+
+- **Place:** each addon goes left or right of the island, in the order you choose, next to it or in the screen's corners.
+- **Style:** notch or pill, the same as the island or not. Every addon can have its own block, or each side can share one.
+- They move aside when the island grows. When there's no room left, the ones furthest from where their side starts fold away until there is. They also hide over full-screen apps.
+- Claude usage needs the [Usage for Claude](https://github.com/jvwaldrich0/plasmoid-usage-for-claude) widget and Claude Code installed, since it uses that widget's reader. The widget doesn't have to be on a panel.
+
 ### Calendar
 
 - Public holidays and festivals come from Google's public holiday calendar for your country. That's the country your weather location is in, or else the one from your system language (en_IN gives India, for example). Pick another country, or turn festivals or holidays off, in Settings → Calendar.
@@ -232,6 +258,7 @@ There is no account. What you write and what you copy stays on your computer. Th
 | Lyrics, while they're on screen | [BetterLyrics](https://lyrics-api.boidu.dev) (also for QQ Music), [lrc.red](https://lrc.red), then [LRCLIB](https://lrclib.net) | Artist, title, album and length |
 | The cover | The address your player gives, or the iTunes Search API when it gives none | Artist and title, to iTunes only |
 | Is the internet up? | ping.archlinux.org, once a minute while Wi-Fi is on | Nothing else |
+| Claude usage (off by default) | Anthropic, by running your own Claude Code's `/usage` every 5 minutes | Whatever Claude Code sends; the island never opens your sign-in |
 | Waiting updates (off by default) | Your Arch mirrors, through `checkupdates` | Nothing else |
 | Earthquakes (Indonesia only) | BMKG's public list, every 2 minutes | Nothing; the distance is worked out on your computer |
 

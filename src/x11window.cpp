@@ -122,23 +122,26 @@ QRect X11Window::toDevice(const QRect &rect, qreal ratio)
     return QRect(from, QSize(qMax(1, to.x() - from.x()), qMax(1, to.y() - from.y())));
 }
 
-void X11Window::setInput(const QRect &rect)
+void X11Window::setInput(const QRegion &region)
 {
-    m_input = rect;
+    m_input = region;
     applyInput();
 }
 
 void X11Window::applyInput()
 {
     auto *x11 = qGuiApp->nativeInterface<QNativeInterface::QX11Application>();
-    if (!x11 || !m_window->handle() || m_input.isNull())
+    if (!x11 || !m_window->handle() || m_input.isEmpty())
         return;
     // Only the input shape: on X11 QWindow::setMask also clips what is drawn, which would cut the
     // pill off while it grows.
-    const QRect r = toDevice(m_input, m_window->devicePixelRatio());
-    const xcb_rectangle_t box{qint16(r.x()), qint16(r.y()), quint16(r.width()), quint16(r.height())};
+    QList<xcb_rectangle_t> boxes;
+    for (const QRect &rect : m_input) {
+        const QRect r = toDevice(rect, m_window->devicePixelRatio());
+        boxes << xcb_rectangle_t{qint16(r.x()), qint16(r.y()), quint16(r.width()), quint16(r.height())};
+    }
     xcb_shape_rectangles(x11->connection(), XCB_SHAPE_SO_SET, XCB_SHAPE_SK_INPUT, XCB_CLIP_ORDERING_UNSORTED,
-                         xcb_window_t(m_window->winId()), 0, 0, 1, &box);
+                         xcb_window_t(m_window->winId()), 0, 0, uint32_t(boxes.size()), boxes.constData());
     xcb_flush(x11->connection());
 }
 

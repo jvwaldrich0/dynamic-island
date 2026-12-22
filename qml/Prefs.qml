@@ -19,7 +19,8 @@ QtObject {
         show: { levels: true, notifications: true, privacy: true, devices: true, meetings: true, power: true, jobs: true, internet: true, disk: true, events: true, quakes: true, vpn: true, memory: true, heat: true },
         idle: { mode: "glances", events: true, battery: true, time: true, weather: true, updates: false, todo: true, animateOnHoverOnly: true },
         history: { save: true, days: 7, system: true, apps: true, others: true, off: [] },
-        fullScreen: { levels: true, jobs: true, privacy: true, devices: true, power: true, allNotifications: false, urgent: [], prayer: true }
+        fullScreen: { levels: true, jobs: true, privacy: true, devices: true, power: true, allNotifications: false, urgent: [], prayer: true },
+        addons: { place: "island", look: "same", joined: false, gap: 10, list: "" }
     })
 
     // look: "notch" (joined to the top edge) or "pill" (floating below it).
@@ -214,6 +215,19 @@ QtObject {
         property bool date: prefs.defaults.panel.date
         // Times of day as 3:45 PM instead of 15:45, everywhere on the island.
         property bool hour12: prefs.defaults.panel.hour12
+    }
+
+    // The blocks beside the island. place is "island" (next to it) or "edges" (the screen's corners),
+    // look "same" (as the island), "notch" or "pill"; joined makes one block per side. list is JSON
+    // text: the addons in order, each with its side and options (A.parse in addons.js).
+    property Settings addons: Settings {
+        location: prefs.location
+        category: "addons"
+        property string place: prefs.defaults.addons.place
+        property string look: prefs.defaults.addons.look
+        property bool joined: prefs.defaults.addons.joined
+        property int gap: prefs.defaults.addons.gap
+        property string list: prefs.defaults.addons.list
     }
 
     function reset() {

@@ -457,7 +457,7 @@ FocusScope {
 
     // Notch: flush with the screen top, with small curves into the panel. Pill: four rounded corners.
     // Switching shrinks the curves away first, then rounds the top corners.
-    Shape {
+    NotchShape {
         id: notch
         objectName: "islandShape"
         // 0 is notch, 1 is pill.
@@ -467,32 +467,15 @@ FocusScope {
         property real pillR: Math.min(island.size.h / 2, Math.max(island.size.r, island.barHeight / 2))
         Behavior on notchR { NumberAnimation { duration: 350 } }
         Behavior on pillR { NumberAnimation { duration: 350 } }
-        readonly property real r: notchR + (pillR - notchR) * p
-        readonly property real ear: island.earSize * Math.max(0, 1 - 2 * p)
-        readonly property real topR: r * Math.max(0, 2 * p - 1)
-        // Only one of the two is ever non-zero, so one arc serves both.
-        readonly property real corner: ear + topR
-        readonly property int turn: topR > 0 ? PathArc.Clockwise : PathArc.Counterclockwise
+        r: notchR + (pillR - notchR) * p
+        ear: island.earSize * Math.max(0, 1 - 2 * p)
+        topR: r * Math.max(0, 2 * p - 1)
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
-
-        ShapePath {
-            objectName: "islandFill"
-            fillColor: Qt.rgba(island.palette.window.r, island.palette.window.g, island.palette.window.b, island.fillOpacity)
-            // A thin edge in the cover's colour while the music turn shows; a faint one in the light theme.
-            readonly property bool tintEdge: island.coverTinted && island.musicShown
-            strokeWidth: tintEdge || island.lightLook ? 1 : -1
-            strokeColor: tintEdge ? Qt.rgba(island.coverTint.r, island.coverTint.g, island.coverTint.b, 0.55) : Qt.rgba(0, 0, 0, 0.14)
-            startX: notch.topR - notch.ear; startY: 0
-            PathLine { x: island.width + notch.ear - notch.topR; y: 0 }
-            PathArc { x: island.width; y: notch.corner; radiusX: notch.corner; radiusY: notch.corner; direction: notch.turn }
-            PathLine { x: island.width; y: island.height - notch.r }
-            PathArc { x: island.width - notch.r; y: island.height; radiusX: notch.r; radiusY: notch.r }
-            PathLine { x: notch.r; y: island.height }
-            PathArc { x: 0; y: island.height - notch.r; radiusX: notch.r; radiusY: notch.r }
-            PathLine { x: 0; y: notch.corner }
-            PathArc { x: notch.topR - notch.ear; y: 0; radiusX: notch.corner; radiusY: notch.corner; direction: notch.turn }
-        }
+        fill: Qt.rgba(island.palette.window.r, island.palette.window.g, island.palette.window.b, island.fillOpacity)
+        // A thin edge in the cover's colour while the music turn shows; a faint one in the light theme.
+        readonly property bool tintEdge: island.coverTinted && island.musicShown
+        edged: tintEdge || island.lightLook
+        edge: tintEdge ? Qt.rgba(island.coverTint.r, island.coverTint.g, island.coverTint.b, 0.55) : Qt.rgba(0, 0, 0, 0.14)
     }
 
     readonly property bool musicShown: activity === "music" && player !== null && (mode === "compact" || mode === "peek")
