@@ -63,7 +63,13 @@ Column {
                         Text {
                             anchors.right: percent.left
                             anchors.rightMargin: 8
-                            text: A.resetText(limit.modelData.resetsAt, detail.now)
+                            objectName: "claudeReset"
+                            // The shorter one, after \x9C, takes over where the block had little room to widen.
+                            readonly property string when: A.resetText(limit.modelData.resetsAt, detail.now)
+                            text: when + "\x9C" + when.replace("resets in ", "")
+                            width: Math.max(0, parent.width - label.implicitWidth - percent.width - 20)
+                            horizontalAlignment: Text.AlignRight
+                            elide: Text.ElideRight
                             color: palette.placeholderText
                             font.pixelSize: 11
                         }

@@ -559,6 +559,19 @@ TestCase {
         tryCompare(block, "height", 32)
     }
 
+    Component { id: detailComp; ClaudeDetail { x: 20; y: 100 } }
+    function test_reset_times_never_run_into_the_name() {
+        const accounts = [{ id: "1", name: "Work", status: "ok", limits: [{ key: "session", percent: 42, resetsAt: 7800 }] }]
+        const detail = createTemporaryObject(detailComp, tc, { accounts: accounts, now: 0, width: 170 })
+        const reset = findChild(detail, "claudeReset")
+        verify(reset.width < 120)
+        const short = reset.contentWidth
+        verify(short > 30 && short <= reset.width)
+        // With room for it, the whole sentence.
+        detail.width = 300
+        tryVerify(() => reset.contentWidth > short)
+    }
+
     // --- Settings ---
 
     Component { id: prefsComp; Prefs { location: tc.file } }
