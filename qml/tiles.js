@@ -230,9 +230,11 @@ function edgeAgain(tiles, edge) { return edges(tiles).find(e => e.vertical === e
 
 // --- On a screen.
 
-// Pixels of a tile in an area, with `outer` pixels kept free around the screen's edge and `inner`
+// Pixels of a tile in an area, with `wanted` pixels kept free around the screen's edge and `inner`
 // between tiles. Neighbours share the rounding, so the gap is the same everywhere.
-function pixels(t, area, inner, outer) {
+function pixels(t, area, inner, wanted) {
+    // A wide gap still leaves windows half of a small screen.
+    const outer = Math.min(wanted, Math.floor(Math.min(area.w, area.h) / 4))
     const edge = (v, size) => Math.round(outer + v * (size - 2 * outer))
     const pad = (v, near) => v <= SAME || v >= 1 - SAME ? 0 : near ? Math.floor(inner / 2) : Math.ceil(inner / 2)
     const x0 = edge(t.x, area.w) + pad(t.x, true), x1 = edge(right(t), area.w) - pad(right(t), false)

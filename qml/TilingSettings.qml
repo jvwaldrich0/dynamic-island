@@ -229,7 +229,7 @@ ColumnLayout {
         Amount { Kirigami.FormData.label: "Opens this close to the island:"; key: "reach"; to: 300; step: 10 }
         Amount { Kirigami.FormData.label: "Size of the layouts in it:"; key: "thumb"; from: 90; to: 220; step: 2 }
         Amount { Kirigami.FormData.label: "Gap between windows:"; key: "innerGap"; to: 60 }
-        Amount { Kirigami.FormData.label: "Gap around the screen:"; key: "outerGap"; to: 60 }
+        Amount { Kirigami.FormData.label: "Gap around the screen:"; key: "outerGap"; to: 400; step: 5 }
         Amount { Kirigami.FormData.label: "Preview animation:"; key: "speed"; to: 800; step: 20; unit: " ms" }
         QQC.ComboBox {
             objectName: "tilingOverlay"
