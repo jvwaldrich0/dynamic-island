@@ -63,7 +63,6 @@ Column {
             anchors.right: parent.right
             text: "Upcoming"
             color: backArea.containsMouse ? palette.windowText : palette.accent
-            Behavior on color { ColorAnimation { duration: 150 } }
             font.pixelSize: 12
             MouseArea {
                 id: backArea

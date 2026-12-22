@@ -429,7 +429,6 @@ Item {
                         height: 24
                         radius: 12
                         color: quitArea.containsMouse ? palette.dark : palette.button
-                        Behavior on color { ColorAnimation { duration: 150 } }
                         Text {
                             id: quitLabel
                             anchors.centerIn: parent

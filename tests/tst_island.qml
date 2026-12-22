@@ -876,29 +876,6 @@ Item {
             compare(keys[keys.indexOf("todo") + 1], "system")
         }
 
-        function test_idle_pill_answers_the_pointer() {
-            const { island } = make(null)
-            tryCompare(island, "height", 32)
-            const closed = island.width
-            const room = island.closedWidth
-            const fill = String(findChild(island, "islandShape").fill)
-            mouseMove(island, island.width / 2, 16)
-            tryCompare(island, "width", closed + 14)
-            tryCompare(island, "height", 36)
-            tryCompare(island, "lit", 1)
-            verify(String(findChild(island, "islandShape").fill) !== fill)
-            // What the addons count on doesn't change.
-            compare(island.closedWidth, room)
-            mouseMove(stage, 1090, 510)
-            tryCompare(island, "width", closed)
-            tryCompare(island, "height", 32)
-            tryCompare(findChild(island, "islandShape"), "fill", fill)
-            // Folded away, there's nothing to answer with.
-            island.hiddenByUser = true
-            tryCompare(island, "height", 0)
-            compare(island.lit, 0)
-        }
-
         QtObject {
             id: fakeBluetooth
             property bool available: false

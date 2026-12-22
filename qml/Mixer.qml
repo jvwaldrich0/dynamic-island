@@ -285,7 +285,7 @@ Item {
         signal clicked()
         height: 38
         radius: 12
-        color: deviceArea.containsMouse ? palette.alternateBase : Qt.alpha(palette.alternateBase, 0)
+        color: deviceArea.containsMouse ? palette.alternateBase : "transparent"
         Behavior on color { ColorAnimation { duration: 150 } }
         Rectangle {
             id: disc

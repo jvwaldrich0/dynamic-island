@@ -21,8 +21,7 @@ Rectangle {
 
     height: 40
     radius: 10
-    color: hovered ? palette.button : Qt.alpha(palette.button, 0)
-    Behavior on color { ColorAnimation { duration: 150 } }
+    color: hovered ? palette.button : "transparent"
     HoverHandler {
         id: hover
         onHoveredChanged: if (!hovered) row.confirming = false
@@ -39,8 +38,6 @@ Rectangle {
         height: 28
         radius: 14
         color: row.of.connected ? row.accent : palette.mid
-        scale: hop.value
-        Hop { id: hop; pointed: row.hovered; high: 1.1 }
         Behavior on color { ColorAnimation { duration: 160 } }
         SequentialAnimation on opacity {
             running: row.of.busy
@@ -93,8 +90,7 @@ Rectangle {
         width: row.confirming ? sure.implicitWidth + 20 : 26
         height: 26
         radius: 13
-        color: row.confirming ? "#ff453a" : forgetArea.containsMouse ? palette.mid : Qt.alpha(palette.mid, 0)
-        Behavior on color { ColorAnimation { duration: 150 } }
+        color: row.confirming ? "#ff453a" : forgetArea.containsMouse ? palette.mid : "transparent"
         Kirigami.Icon {
             visible: !row.confirming
             anchors.centerIn: parent

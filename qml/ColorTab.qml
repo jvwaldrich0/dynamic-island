@@ -80,7 +80,6 @@ Item {
                 height: 50
                 radius: 14
                 color: rowArea.containsMouse && tab.formats ? palette.alternateBase : palette.base
-                Behavior on color { ColorAnimation { duration: 150 } }
                 border.color: palette.button
                 Text {
                     x: 16

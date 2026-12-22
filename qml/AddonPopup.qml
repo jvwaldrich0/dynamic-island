@@ -14,7 +14,7 @@ Item {
     readonly property var plan: A.popup(addonId) || { kind: "", w: 0, h: 0 }
     readonly property var options: addonId ? bar.addonFor(addonId).options : ({})
     // Typing a note or a search holds it open, and it needs the keyboard for that.
-    readonly property bool wantsKeyboard: open && content.item !== null && content.item.wantsKeyboard === true
+    readonly property bool wantsKeyboard: open && !bar.peeking && content.item !== null && content.item.wantsKeyboard === true
     readonly property bool typing: content.item !== null && content.item.typing === true
     onWantsKeyboardChanged: if (wantsKeyboard) content.item.forceActiveFocus()
     // The clicked addon's block, which it grows out of and goes back behind: { x, y, w, h }.
@@ -103,7 +103,11 @@ Item {
         border.width: popup.bar.lightLook ? 1 : 0
         border.color: Qt.rgba(0, 0, 0, 0.14)
     }
-    HoverHandler { id: hover }
+    HoverHandler {
+        id: hover
+        // Gone into: it's being used.
+        onHoveredChanged: if (hovered) popup.bar.peeking = false
+    }
 
     // Only what's in it is clipped: Qt's software renderer moves a clip a frame late, which would
     // square off the background's corners.

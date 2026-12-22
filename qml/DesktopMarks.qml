@@ -63,21 +63,15 @@ Item {
                     radius: 3
                     color: palette.windowText
                     opacity: area.containsMouse ? 0.8 : 0.35
-                    scale: area.containsMouse ? 1.5 : 1
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
-                    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
                 }
                 Text {
                     id: label
                     visible: !marks.dots
                     anchors.centerIn: parent
                     width: Math.min(implicitWidth, 120)
-                    scale: area.pressed ? 0.9 : area.containsMouse ? 1.12 : 1
-                    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
                     elide: Text.ElideRight
                     text: marks.options.style === "names" && mark.modelData.name ? mark.modelData.name : mark.index + 1
                     color: mark.current ? A.textOn(palette.accent) : area.containsMouse ? palette.windowText : palette.placeholderText
-                    Behavior on color { ColorAnimation { duration: 150 } }
                     font.pixelSize: 12
                     font.weight: Font.DemiBold
                 }

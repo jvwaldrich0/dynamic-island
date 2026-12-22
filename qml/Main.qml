@@ -616,6 +616,7 @@ Window {
             pill: prefs.addons.look === "same" ? prefs.style.look === "pill" : prefs.addons.look === "pill"
             barHeight: prefs.addonHeight
             popupStretch: prefs.addons.popupHeight / 100
+            openOnHover: prefs.addons.openOnHover
             cornerRadius: prefs.shape.radius
             earSize: prefs.shape.ears
             fillOpacity: island.fillOpacity

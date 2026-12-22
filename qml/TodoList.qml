@@ -147,15 +147,13 @@ Column {
                 width: 24
                 height: 24
                 radius: 12
-                color: deleteArea.containsMouse ? "#3a1d1d" : Qt.alpha("#3a1d1d", 0)
-                Behavior on color { ColorAnimation { duration: 150 } }
+                color: deleteArea.containsMouse ? "#3a1d1d" : "transparent"
                 anchors.verticalCenter: parent.verticalCenter
 
                 Text {
                     anchors.centerIn: parent
                     text: "✕"
                     color: deleteArea.containsMouse ? "#ff8a8a" : palette.mid
-                    Behavior on color { ColorAnimation { duration: 150 } }
                     font.pixelSize: 12
                 }
 
@@ -175,7 +173,6 @@ Column {
         visible: todo.doneCount > 0
         text: "Clear " + todo.doneCount + " done"
         color: clearArea.containsMouse ? palette.windowText : palette.placeholderText
-        Behavior on color { ColorAnimation { duration: 150 } }
         font.pixelSize: 12
         MouseArea {
             id: clearArea
