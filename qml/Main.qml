@@ -85,6 +85,7 @@ Window {
         tray: trayHost
         assistants: [claudeUsage, codexUsage]
         phones: kdeConnect
+        prices: priceSource
         gpu: nvidiaStats
         session: userSession
         islandScale: root.zoom
@@ -568,6 +569,17 @@ Window {
         id: kdeConnect
         enabled: A.isOn(root.addonList, "phone")
     }
+    PriceSource {
+        id: priceSource
+        readonly property var options: root.addonList.find(a => a.id === "prices").options
+        // Nobody is looking while the screen is off or an app fills it.
+        enabled: A.isOn(root.addonList, "prices") && !addonBar.asleep
+        list: options.items
+        currency: options.currency
+        keys: ({ brapi: prefs.prices.brapi, twelve: prefs.prices.twelve })
+        saved: prefs.prices.last
+        onEdited: text => prefs.prices.last = text
+    }
     NvidiaStats {
         id: nvidiaStats
         enabled: A.isOn(root.addonList, "gpu") && !addonBar.asleep
@@ -615,6 +627,7 @@ Window {
             hours: hoursSource
             desktops: virtualDesktops
             phones: kdeConnect
+            prices: priceSource
             weather: weatherSource
             stats: SystemStats
             status: SystemStatus

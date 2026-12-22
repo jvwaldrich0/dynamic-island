@@ -967,6 +967,27 @@ TestCase {
         tryVerify(() => bar.shapes.length === 0)
     }
 
+    QtObject {
+        id: fakePrices
+        property var rows: []
+    }
+    function test_prices() {
+        const row = (id, name, price, more) => Object.assign({ id: id, name: name, kind: "us", logo: "", short: name, symbol: id, price: price, brief: price, change: 1.5, points: [[0, 1], [1, 2]], old: false, note: "", problem: "" }, more)
+        fakePrices.rows = []
+        const bar = make(["prices"], { prices: fakePrices })
+        compare(bar.shapes.length, 0)
+        fakePrices.rows = [row("a", "Gold", "$4,000"), row("b", "PETR4", "R$40", { old: true, note: "Price from 2 h ago" })]
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        compare(findChild(block, "addonPrice").text, "$4,000")
+        press(block)
+        tryCompare(findChild(bar, "addonPopup"), "grown", 1)
+        const second = findChild(bar, "price-b")
+        compare(findChild(second, "priceNow").text, "R$40")
+        compare(findChild(second, "priceNote").text, "Price from 2 h ago")
+        verify(findChild(second, "priceChart").visible)
+        verify(!findChild(findChild(bar, "price-a"), "priceNote").visible)
+    }
 
     QtObject {
         id: fakePhones
@@ -1041,6 +1062,45 @@ TestCase {
         bar.addons = A.parse(prefs.addons.list)
         compare(names(), ["Codex"])
         prefs.reset()
+    }
+    function test_choosing_prices() {
+        const prefs = createTemporaryObject(prefsComp, tc)
+        prefs.reset()
+        fakePrices.rows = [{ id: "crypto:BTC", problem: "Not found" }]
+        const item = createTemporaryObject(pageComp, tc, { prefs: prefs, prices: fakePrices })
+        findChild(item, "addonOn-prices").toggle()
+        findChild(item, "addonOn-prices").toggled()
+        const symbols = () => A.parse(prefs.addons.list).find(a => a.id === "prices").options.items.map(i => i.kind + ":" + i.symbol)
+        compare(symbols(), ["crypto:BTC"])
+        compare(findChild(item, "priceProblem-crypto:BTC").text, "Not found")
+        const add = (kind, text) => {
+            const box = findChild(item, "priceKind")
+            box.currentIndex = box.indexOfValue(kind)
+            findChild(item, "priceSymbol").text = text
+            findChild(item, "priceAdd").clicked()
+        }
+        const key = findChild(item, "priceKey-brapi")
+        verify(!key.visible)
+        add("metal", "gold bar")
+        verify(findChild(item, "priceWrong").visible)
+        add("b3", "petr4.sa")
+        verify(!findChild(item, "priceWrong").visible)
+        add("us", "aapl")
+        add("us", "AAPL")
+        compare(symbols(), ["crypto:BTC", "b3:PETR4", "us:AAPL"])
+        verify(key.visible)
+        key.text = " mine "
+        key.editingFinished()
+        compare(prefs.prices.brapi, "mine")
+        findChild(item, "priceUp-us:AAPL").clicked()
+        findChild(item, "priceRemove-crypto:BTC").clicked()
+        compare(symbols(), ["us:AAPL", "b3:PETR4"])
+        // The key is the user's own data, and isn't in the addon's options.
+        verify(!prefs.addons.list.includes("mine"))
+        prefs.reset()
+        compare(prefs.prices.brapi, "mine")
+        prefs.prices.brapi = ""
+        fakePrices.rows = []
     }
     function test_settings_say_why_the_phone_is_missing() {
         const prefs = createTemporaryObject(prefsComp, tc)

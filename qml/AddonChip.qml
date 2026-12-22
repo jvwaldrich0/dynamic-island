@@ -63,7 +63,7 @@ Item {
         id: loader
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
-                             gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone })[chip.addon.id] || tab
+                             gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -346,6 +346,15 @@ Item {
                 visible: chip.options.percent && handset.charge >= 0
                 text: handset.charge + "%"
             }
+        }
+    }
+    Component {
+        id: prices
+        PriceTicker {
+            height: chip.height
+            rows: chip.bar.prices ? chip.bar.prices.rows : []
+            options: chip.options
+            held: chip.bar.asleep || chip.hovered
         }
     }
     // One of the panel's tabs: its icon, and a number when there's one to tell.

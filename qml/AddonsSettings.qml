@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "addons.js" as A
 import "logic.js" as L
+import "market.js" as K
 
 // The Addons page: how the blocks beside the island look, then each side's addons in order.
 ColumnLayout {
@@ -14,6 +15,8 @@ ColumnLayout {
     // The AI usage sources (A.allAccounts) and KdeConnect.
     property var assistants: []
     property var phones: null
+    // PriceSource.
+    property var prices: null
     // NvidiaStats and UserSession.
     property var gpu: null
     property var session: null
@@ -355,6 +358,145 @@ ColumnLayout {
             Option { addon: "phone"; key: "percent"; text: "With the percentage" }
         }
     }
+    Component {
+        id: pricesOptions
+        ColumnLayout {
+            id: market
+            readonly property var options: page.list.find(a => a.id === "prices").options
+            readonly property var items: K.items(options.items)
+            readonly property bool full: items.length >= K.MOST
+            function set(items) { page.setOption("prices", "items", items) }
+            function add() {
+                const item = K.item(kindBox.currentValue, symbolField.text)
+                wrong.visible = !item
+                if (!item)
+                    return
+                set(K.items(items.concat([item])))
+                symbolField.clear()
+            }
+            Repeater {
+                model: market.items.length
+                delegate: RowLayout {
+                    id: followed
+                    required property int index
+                    readonly property var item: market.items[index] || { kind: "crypto", symbol: "" }
+                    readonly property var read: page.prices ? page.prices.rows.find(r => r.id === K.id(item)) || null : null
+                    spacing: 0
+                    PriceIcon {
+                        Layout.rightMargin: 8
+                        implicitWidth: 22
+                        implicitHeight: 22
+                        kind: followed.item.kind
+                        symbol: followed.item.symbol
+                        logo: followed.read ? followed.read.logo || "" : ""
+                    }
+                    ColumnLayout {
+                        Layout.preferredWidth: 220
+                        Layout.maximumWidth: 220
+                        spacing: 0
+                        QQC.Label {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: K.name(followed.item) + "  ·  " + K.KINDS[followed.item.kind].label
+                        }
+                        QQC.Label {
+                            objectName: "priceProblem-" + K.id(followed.item)
+                            Layout.fillWidth: true
+                            visible: text !== ""
+                            wrapMode: Text.WordWrap
+                            color: Kirigami.Theme.neutralTextColor
+                            text: followed.read ? followed.read.problem : ""
+                        }
+                    }
+                    Tool {
+                        objectName: "priceUp-" + K.id(followed.item)
+                        icon.name: "go-up"
+                        text: "Earlier"
+                        enabled: followed.index > 0
+                        onClicked: market.set(A.swapped(market.items, followed.index, -1))
+                    }
+                    Tool {
+                        objectName: "priceDown-" + K.id(followed.item)
+                        icon.name: "go-down"
+                        text: "Later"
+                        enabled: followed.index < market.items.length - 1
+                        onClicked: market.set(A.swapped(market.items, followed.index, 1))
+                    }
+                    Tool {
+                        objectName: "priceRemove-" + K.id(followed.item)
+                        icon.name: "edit-delete-remove"
+                        text: "Remove"
+                        onClicked: market.set(market.items.filter(i => K.id(i) !== K.id(followed.item)))
+                    }
+                }
+            }
+            RowLayout {
+                enabled: !market.full
+                QQC.ComboBox {
+                    id: kindBox
+                    objectName: "priceKind"
+                    textRole: "label"
+                    valueRole: "key"
+                    model: Object.keys(K.KINDS).map(k => ({ key: k, label: K.KINDS[k].label }))
+                    onActivated: wrong.visible = false
+                }
+                QQC.TextField {
+                    id: symbolField
+                    objectName: "priceSymbol"
+                    Layout.preferredWidth: 110
+                    placeholderText: K.KINDS[kindBox.currentValue || "crypto"].hint
+                    onAccepted: market.add()
+                    onTextEdited: wrong.visible = false
+                }
+                QQC.Button {
+                    objectName: "priceAdd"
+                    text: "Add"
+                    enabled: symbolField.text.trim() !== ""
+                    onClicked: market.add()
+                }
+            }
+            Note {
+                id: wrong
+                objectName: "priceWrong"
+                visible: false
+                text: kindBox.currentValue === "metal" ? "The metals are XAU (gold), XAG (silver), XPT (platinum) and XPD (palladium)." : "That isn't a symbol. It looks like " + K.KINDS[kindBox.currentValue || "crypto"].hint + "."
+            }
+            Note { visible: market.full; text: "That's as many as it can follow." }
+            Repeater {
+                model: ["b3", "us"]
+                delegate: ColumnLayout {
+                    id: service
+                    required property string modelData
+                    readonly property var kind: K.KINDS[modelData]
+                    visible: kindBox.currentValue === modelData || market.items.some(i => i.kind === modelData)
+                    Note {
+                        textFormat: Text.StyledText
+                        text: "These need a free key of your own from <a href='" + service.kind.site + "'>" + service.kind.service + "</a>. It stays on this computer and is sent only there."
+                        onLinkActivated: link => Qt.openUrlExternally(link)
+                    }
+                    RowLayout {
+                        QQC.Label { text: service.kind.service + " key:" }
+                        QQC.TextField {
+                            objectName: "priceKey-" + service.kind.key
+                            Layout.preferredWidth: 220
+                            echoMode: activeFocus ? TextInput.Normal : TextInput.Password
+                            text: page.prefs.prices[service.kind.key]
+                            onEditingFinished: page.prefs.prices[service.kind.key] = text.trim()
+                        }
+                    }
+                }
+            }
+            Choice {
+                addon: "prices"; key: "currency"; label: "Currency:"
+                model: K.CURRENCIES.map(c => ({ key: c, label: c }))
+            }
+            Option { addon: "prices"; key: "rotate"; text: "Take turns on the block; otherwise only the first" }
+            Option { addon: "prices"; key: "icon"; text: "With the icon" }
+            Option { addon: "prices"; key: "name"; text: "With the name" }
+            Option { addon: "prices"; key: "change"; text: "With the day's change" }
+            Note { text: "Prices can be late: up to 30 minutes for stocks. Kraken gives the crypto prices, gold-api.com the metals and the European Central Bank the exchange rates." }
+        }
+    }
     Component { id: timerOptions; Option { addon: "timer"; key: "info"; text: "With the time left" } }
     Component { id: mixerOptions; Option { addon: "mixer"; key: "info"; text: "With the volume" } }
     Component { id: todoOptions; Option { addon: "todo"; key: "info"; text: "With the number left to do" } }
@@ -493,7 +635,7 @@ ColumnLayout {
                         sourceComponent: ({ claude: claudeOptions, date: dateOptions, weather: weatherOptions, system: systemOptions, battery: batteryOptions, tray: trayOptions,
                                            gpu: gpuOptions, music: musicOptions, profile: profileOptions, menu: menuOptions, session: sessionOptions, notifications: notificationsOptions,
                                            rosary: rosaryOptions, timer: timerOptions, mixer: mixerOptions, todo: todoOptions, shelf: shelfOptions, updates: updatesOptions,
-                                           hours: hoursOptions, desktops: desktopsOptions, phone: phoneOptions })[row.addonId] || noOptions
+                                           hours: hoursOptions, desktops: desktopsOptions, phone: phoneOptions, prices: pricesOptions })[row.addonId] || noOptions
                     }
                     QQC.CheckBox {
                         objectName: "addonJoined-" + row.addonId

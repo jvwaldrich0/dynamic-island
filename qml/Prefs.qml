@@ -235,6 +235,16 @@ QtObject {
         property bool hour12: prefs.defaults.panel.hour12
     }
 
+    // The Market prices addon's keys, which are the user's own, and the prices last read, as JSON.
+    // Data, so reset leaves them alone.
+    property Settings prices: Settings {
+        location: prefs.location
+        category: "prices"
+        property string brapi: ""
+        property string twelve: ""
+        property string last: ""
+    }
+
     // The blocks beside the island. place is "island" (next to it) or "edges" (the screen's corners),
     // look "same" (as the island), "notch" or "pill"; joined makes one block per side. list is JSON
     // text: the addons in order, each with its side and options (A.parse in addons.js).
