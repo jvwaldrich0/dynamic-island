@@ -255,7 +255,12 @@ function at(tiles, fx, fy) {
     return best
 }
 
-function bounds(tiles, list) {
+// The box around some tiles. While the pointer goes from one layout to the next, the list can still
+// be the last one's for a moment, with numbers this one doesn't have.
+function bounds(tiles, all) {
+    const list = all.filter(i => i < tiles.length)
+    if (!list.length)
+        return tile(0, 0, 0, 0)
     const x = Math.min(...list.map(i => tiles[i].x)), y = Math.min(...list.map(i => tiles[i].y))
     return tile(x, y, round(Math.max(...list.map(i => right(tiles[i]))) - x), round(Math.max(...list.map(i => bottom(tiles[i]))) - y))
 }
