@@ -588,7 +588,7 @@ Window {
             closedWidth: island.closedWidth
             alertRect: island.notifying ? Qt.rect((width - island.size.w) / 2, 0, island.size.w, island.size.h + (island.detached ? 12 : island.drop)) : Qt.rect(0, 0, 0, 0)
             pill: prefs.addons.look === "same" ? prefs.style.look === "pill" : prefs.addons.look === "pill"
-            barHeight: prefs.shape.height
+            barHeight: prefs.addonHeight
             cornerRadius: prefs.shape.radius
             earSize: prefs.shape.ears
             fillOpacity: island.fillOpacity

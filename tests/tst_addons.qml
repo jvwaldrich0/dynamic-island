@@ -464,6 +464,51 @@ TestCase {
         compare(bar.shapes[1].rect.x, 1000 + gap)
         compare(bar.shapes[1].rect.height, 32)
     }
+    function test_a_height_of_their_own_data() {
+        const out = []
+        for (const pill of [false, true])
+            for (const height of [20, 32, 80])
+                out.push({ tag: (pill ? "pill " : "notch ") + height, pill: pill, height: height })
+        return out
+    }
+    function test_a_height_of_their_own(d) {
+        // Beside an island 50 high.
+        const list = A.setOption(on(A.parse(""), ["date", "tray", "battery", "music", "system", "session", "profile", "todo"]), "tray", "size", 28)
+        const bar = make([], { pill: d.pill, barHeight: d.height, height: 700, islandRect: Qt.rect(700, d.pill ? 6 : 0, 200, 50), addons: list, island: playing({}) })
+        const pods = ["left0", "left1", "right0", "right1", "right2", "right3"].map(n => pod(bar, n)).filter(p => p && !p.empty)
+        verify(pods.length >= 4)
+        tryVerify(() => pods.every(p => p.height === d.height))
+        for (const p of pods) {
+            compare(p.mapToItem(bar, 0, 0).y, d.pill ? 6 : 0)
+            for (const chip of p.chips.filter(c => !c.empty)) {
+                const seen = drawn(chip)
+                verify(seen.length > 0, chip.addon.id)
+                for (const item of seen) {
+                    const y = item.mapToItem(p, 0, 0).y
+                    verify(y >= -0.5 && y + item.height <= d.height + 0.5, chip.addon.id + " " + item + " " + y + " " + item.height)
+                    verify(Math.abs(y + item.height / 2 - d.height / 2) <= 1, chip.addon.id + " " + item + " " + y + " " + item.height)
+                }
+            }
+        }
+        const chip = findChild(bar, "addon-date")
+        bar.togglePopup(chip)
+        const popup = findChild(bar, "addonPopup")
+        compare(popup.cardTop, (d.pill ? 6 : 0) + d.height + 8)
+    }
+    // The texts, icons and pictures that show in an item.
+    function drawn(item) {
+        let out = []
+        for (const c of item.children) {
+            if (!c.visible || c.opacity === 0 || c.width <= 0)
+                continue
+            if ((typeof c.text === "string" && c.text !== "" && c.contentHeight > 0) || (c.isMask !== undefined && c.source !== undefined) || c.fallbackIcon !== undefined)
+                out.push(c)
+            else
+                out = out.concat(drawn(c))
+        }
+        return out
+    }
+
     function test_corners() {
         const bar = make(["date", "battery"], { place: "edges", pill: true })
         const left = settled(pod(bar, "left0")), right = settled(pod(bar, "right0"))

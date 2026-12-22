@@ -9,7 +9,7 @@ QtObject {
 
     readonly property var defaults: ({
         style: { look: "notch", accent: "#0a84ff", coverTint: true, liveBars: true, theme: "dark", translucent: false, color: "", opacity: -1 },
-        shape: { alwaysTime: true, height: 32, idleWidth: 180, compactWidth: 260, radius: 12, ears: 8, scale: 100, followScreen: true, scaleScreen: "" },
+        shape: { alwaysTime: true, height: 32, idleWidth: 180, compactWidth: 260, radius: 12, ears: 8, scale: 100, followScreen: true, scaleScreen: "", addonHeight: -1 },
         behaviour: { cycleSeconds: 6, swipeHoldSeconds: 15, pausedMinutes: 5, openOnHover: false, coverLookup: true, lyrics: true, pillLyrics: true, lyricSourcesOff: [], pauseOnUnplug: true },
         weather: { city: "", latitude: 0, longitude: 0, fahrenheit: false, country: "" },
         catholic: { hours: false, hourTimes: ["06:00", "07:00", "09:00", "12:00", "15:00", "18:00", "21:00"], hoursOff: ["terce", "none"], rosary: false, language: "auto" },
@@ -60,6 +60,14 @@ QtObject {
         property int scale: prefs.defaults.shape.scale
         property bool followScreen: prefs.defaults.shape.followScreen
         property string scaleScreen: prefs.defaults.shape.scaleScreen
+        // The height of the blocks beside the island; -1 for the island's own, until one of the two is moved.
+        property int addonHeight: prefs.defaults.shape.addonHeight
+    }
+    readonly property int addonHeight: shape.addonHeight < 0 ? shape.height : shape.addonHeight
+    // Moving either one leaves the other as it was.
+    function setIslandHeight(height) {
+        shape.addonHeight = addonHeight
+        shape.height = height
     }
 
     property Settings behaviour: Settings {

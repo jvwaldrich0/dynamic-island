@@ -401,7 +401,7 @@ QQC.ApplicationWindow {
                         Kirigami.FormData.label: "Height:"
                         from: 20; to: 80; suffix: " px"
                         value: win.prefs.shape.height
-                        onMoved: v => win.prefs.shape.height = v
+                        onMoved: v => win.prefs.setIslandHeight(v)
                     }
                     QQC.CheckBox {
                         objectName: "alwaysTime"

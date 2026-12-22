@@ -104,6 +104,24 @@ TestCase {
         compare(p.weather.lastCountry, "BR")
     }
 
+    function test_island_and_addon_heights_are_independent() {
+        const p = createTemporaryObject(prefsComp, tc, { location: tc.file + "-heights" })
+        compare(p.addonHeight, 32)
+        // A setup from before the addons had their own: both as the island was.
+        p.shape.height = 44
+        compare(p.addonHeight, 44)
+        p.setIslandHeight(60)
+        compare(p.shape.height, 60)
+        compare(p.addonHeight, 44)
+        p.shape.addonHeight = 24
+        compare(p.shape.height, 60)
+        compare(p.addonHeight, 24)
+        p.reset()
+        compare(p.addonHeight, 32)
+        p.shape.addonHeight = 50
+        compare(p.shape.height, 32)
+    }
+
     function test_reset_keeps_calendars() {
         const p = createTemporaryObject(prefsComp, tc)
         p.calendar.icsUrls = ["https://a.example/x.ics"]

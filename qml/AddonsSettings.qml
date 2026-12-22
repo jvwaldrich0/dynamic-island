@@ -64,6 +64,19 @@ ColumnLayout {
             }
             QQC.Label { text: page.prefs.addons.gap + " px" }
         }
+        QQC.Label { text: "Height:" }
+        RowLayout {
+            QQC.Slider {
+                objectName: "addonsHeight"
+                Layout.preferredWidth: 200
+                from: 20
+                to: 80
+                stepSize: 1
+                value: page.prefs.addonHeight
+                onMoved: page.prefs.shape.addonHeight = Math.round(value)
+            }
+            QQC.Label { text: page.prefs.addonHeight + " px" }
+        }
         Item { implicitWidth: 1; implicitHeight: 1 }
         QQC.CheckBox {
             objectName: "addonsJoined"
