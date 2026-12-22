@@ -63,7 +63,7 @@ Item {
         id: loader
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
-                             gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops })[chip.addon.id] || tab
+                             gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -323,6 +323,29 @@ Item {
             height: chip.height
             source: chip.bar.desktops
             options: chip.options
+        }
+    }
+    Component {
+        id: phone
+        Row {
+            id: handset
+            spacing: 6
+            readonly property var device: chip.bar.phones ? A.phoneShown(chip.bar.phones.devices, chip.options) : null
+            readonly property int charge: device ? device.battery : -1
+            readonly property bool empty: !device
+            Glyph { source: A.phoneIcon(handset.device ? handset.device.type : "") }
+            UsageRing {
+                objectName: "addonPhoneRing"
+                visible: handset.charge >= 0
+                anchors.verticalCenter: parent.verticalCenter
+                percent: handset.charge
+                tint: handset.device && handset.device.charging ? "#30d158" : handset.charge <= 20 ? "#ff6b6b" : palette.windowText
+            }
+            Label {
+                objectName: "addonPhone"
+                visible: chip.options.percent && handset.charge >= 0
+                text: handset.charge + "%"
+            }
         }
     }
     // One of the panel's tabs: its icon, and a number when there's one to tell.

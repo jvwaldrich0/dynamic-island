@@ -171,6 +171,28 @@ TestCase {
         compare(A.readText(noon / 1000 - 7200, noon), "Last used 2 h ago")
         compare(A.readText(noon / 1000 - 86400, noon), "Last used yesterday")
     }
+    function test_the_phone_the_block_shows() {
+        const far = { id: "a", name: "Old", reachable: false, battery: -1 }
+        const computer = { id: "b", name: "Desk", reachable: true, battery: -1 }
+        const phone = { id: "c", name: "Phone", reachable: true, battery: 80, charging: true }
+        const any = { device: "" }
+        compare(A.phoneShown([far, computer, phone], any).id, "c")
+        compare(A.phoneShown([far, computer], any).id, "b")
+        compare(A.phoneShown([far], any), null)
+        compare(A.phoneShown([far, computer, phone], { device: "b" }).id, "b")
+        // The one chosen is away: not another one's battery in its place.
+        compare(A.phoneShown([far, phone], { device: "a" }), null)
+        compare(A.phoneShown([phone], { device: "unpaired" }).id, "c")
+        compare(A.phoneState(phone), "80%, charging")
+        compare(A.phoneState(far), "Out of reach")
+        const missing = (devices, available, o) => A.phoneMissing({ enabled: true, available: available, devices: devices }, o || any)
+        verify(missing([], false).includes("isn't installed"))
+        verify(missing([], true).includes("paired"))
+        verify(missing([far], true).includes("in reach"))
+        verify(missing([far, phone], true, { device: "a" }).startsWith("Old isn't in reach"))
+        compare(missing([phone], true), "")
+        compare(A.phoneMissing({ enabled: false, available: true, devices: [] }, any), "")
+    }
     function test_accounts_are_told_apart() {
         compare(A.marks([{ name: "Work" }]), [""])
         compare(A.marks([{ name: "work" }, { name: "Personal" }]), ["W", "P"])
@@ -946,6 +968,45 @@ TestCase {
     }
 
 
+    QtObject {
+        id: fakePhones
+        property bool enabled: true
+        property bool available: true
+        property var devices: []
+        property var calls: []
+        function run(id, action) { calls = calls.concat([id + " " + action]) }
+    }
+    function test_phone() {
+        const phone = (props) => Object.assign({ id: "p", name: "Phone", type: "phone", reachable: true, battery: 80, charging: false, actions: ["ring", "file"] }, props)
+        const tablet = { id: "t", name: "Tablet", type: "tablet", reachable: false, battery: -1, charging: false, actions: [] }
+        fakePhones.calls = []
+        fakePhones.devices = [tablet]
+        const bar = make(["phone"], { phones: fakePhones })
+        compare(bar.shapes.length, 0)
+        fakePhones.devices = [tablet, phone()]
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        compare(findChild(block, "addonPhone").text, "80%")
+        const plain = String(findChild(block, "addonPhoneRing").tint)
+        fakePhones.devices = [tablet, phone({ charging: true })]
+        verify(String(findChild(block, "addonPhoneRing").tint) !== plain)
+        press(block)
+        tryCompare(findChild(bar, "addonPopup"), "grown", 1)
+        const row = findChild(bar, "phone-p")
+        compare(findChild(row, "phoneState").text, "80%, charging")
+        compare(findChild(findChild(bar, "phone-t"), "phoneState").text, "Out of reach")
+        verify(findChild(row, "phoneAction-ring"))
+        verify(!findChild(row, "phoneAction-clipboard"))
+        verify(!findChild(findChild(bar, "phone-t"), "phoneAction-ring"))
+        press(findChild(row, "phoneAction-ring"))
+        compare(fakePhones.calls, ["p ring"])
+        verify(bar.popupOpen)
+        press(findChild(row, "phoneAction-file"))
+        compare(fakePhones.calls, ["p ring", "p file"])
+        verify(!bar.popupOpen)
+        fakePhones.devices = []
+        tryVerify(() => bar.shapes.length === 0)
+    }
 
     // --- Settings ---
 
@@ -961,7 +1022,7 @@ TestCase {
     function test_order_and_choice_of_assistants() {
         const prefs = createTemporaryObject(prefsComp, tc)
         prefs.reset()
-        const item = createTemporaryObject(pageComp, tc, { prefs: prefs, assistants: [fakeClaude, fakeCodex] })
+        const item = createTemporaryObject(pageComp, tc, { prefs: prefs, assistants: [fakeClaude, fakeCodex], phones: fakePhones })
         const options = () => A.parse(prefs.addons.list).find(a => a.id === "claude").options
         findChild(item, "addonOn-claude").toggle()
         findChild(item, "addonOn-claude").toggled()
@@ -979,6 +1040,27 @@ TestCase {
         compare(options().hidden, ["1"])
         bar.addons = A.parse(prefs.addons.list)
         compare(names(), ["Codex"])
+        prefs.reset()
+    }
+    function test_settings_say_why_the_phone_is_missing() {
+        const prefs = createTemporaryObject(prefsComp, tc)
+        prefs.reset()
+        fakePhones.available = false
+        fakePhones.devices = []
+        const item = createTemporaryObject(pageComp, tc, { prefs: prefs, phones: fakePhones })
+        findChild(item, "addonOn-phone").toggle()
+        findChild(item, "addonOn-phone").toggled()
+        const note = findChild(item, "phoneMissing")
+        verify(note.visible && note.text.includes("isn't installed"))
+        fakePhones.available = true
+        const device = (id, name) => ({ id: id, name: name, type: "phone", reachable: true, battery: 50, charging: false, actions: [] })
+        fakePhones.devices = [device("x", "One"), device("y", "Two")]
+        verify(!note.visible)
+        const choice = findChild(item, "addonOption-phone-device")
+        choice.currentIndex = 2
+        choice.activated(2)
+        compare(A.parse(prefs.addons.list).find(a => a.id === "phone").options.device, "y")
+        fakePhones.devices = []
         prefs.reset()
     }
 

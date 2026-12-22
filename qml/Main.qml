@@ -84,6 +84,7 @@ Window {
         blur: blurSettings
         tray: trayHost
         assistants: [claudeUsage, codexUsage]
+        phones: kdeConnect
         gpu: nvidiaStats
         session: userSession
         islandScale: root.zoom
@@ -563,6 +564,10 @@ Window {
         id: virtualDesktops
         enabled: A.isOn(root.addonList, "desktops")
     }
+    KdeConnect {
+        id: kdeConnect
+        enabled: A.isOn(root.addonList, "phone")
+    }
     NvidiaStats {
         id: nvidiaStats
         enabled: A.isOn(root.addonList, "gpu") && !addonBar.asleep
@@ -609,6 +614,7 @@ Window {
             assistants: [claudeUsage, codexUsage]
             hours: hoursSource
             desktops: virtualDesktops
+            phones: kdeConnect
             weather: weatherSource
             stats: SystemStats
             status: SystemStatus

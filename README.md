@@ -23,7 +23,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 - **One place for alerts.** Volume, brightness, notifications, downloads, meetings about to start.
 - **Music at a glance.** Cover, level meter and synced lyrics, with a seek bar when you point at it.
-- **Your own bar around it.** Twenty-four addons, from the system tray to your graphics card, most with a popup of their own.
+- **Your own bar around it.** Twenty-five addons, from the system tray to your graphics card, most with a popup of their own.
 - **Your day in one click.** Calendar, weather, next events, timer and to-dos.
 - **Works where you are.** The same build runs on Wayland and on X11.
 - **Yours to shape.** Notch or floating pill, any colour, any size, and every alert can be turned off.
@@ -39,7 +39,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 | | |
 |---|---|
-| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, date, and every tab of the panel. See [Addons](#addons). |
+| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, date, and every tab of the panel. See [Addons](#addons). |
 | **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
 | **Whole notifications** | The island widens to fit the message, stops before your addons and adds lines when there's no more room. It can also come off the notch as a floating island. |
 | **Notification sounds** | Three short chimes made for it, or your own file. See [Sounds](#sounds). |
@@ -210,6 +210,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **Session** | A power button | Lock, sleep, hibernate, log in as someone else, log out, restart and shut down: the ones you keep. The last three ask first. |
 | **Liturgy of the Hours** | The next Hour and its time, whether or not the Hours are on Home | The day's Hours; clicking one opens its text |
 | **Virtual desktops** | A mark for each desktop, as dots, numbers or names, with the one you're on highlighted | Goes to that desktop. Scrolling goes to the next or previous one |
+| **KDE Connect** | Your phone's battery, and whether it's charging. With more than one device, you choose which. | Your devices, with a button to ring, send the clipboard or send a file, for those the device allows |
 | **The panel's tabs** | Timer, sound mixer, notifications, to-do, clipboard, notes, shelf, quick links, colours, rosary and updates, each as an icon with its number | That tab on its own |
 
 - **Place:** each addon goes left or right of the island, in the order you choose, next to it or in the screen's corners.
@@ -219,6 +220,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 - Claude's usage needs the [Usage for Claude](https://github.com/jvwaldrich0/plasmoid-usage-for-claude) widget and Claude Code installed, since it uses that widget's reader. The widget doesn't have to be on a panel.
 - Codex's usage comes from the files Codex keeps in `~/.codex/sessions`, so it's as old as the last time you used it. The popup says how old.
 - Antigravity isn't there: Google [doesn't support](https://discuss.ai.google.dev/t/policy-clarification-using-agy-p-usage-output-format-json-for-a-personal-local-dashboard-google-ai-pro/203369) other apps asking its command-line tool for the limits on personal plans, and has no public way to read them.
+- KDE Connect needs `kdeconnect` installed and a paired device. Without either, or with the device out of reach, the block takes no room and Settings says why.
 
 <div align="center">
 <img src="docs/settings-addons.webp" alt="Addons settings: place, style, distance, and each side's addons in order, with the options of the ones that are on" width="620">
@@ -302,7 +304,7 @@ There is no account. What you write and what you copy stays on your computer. Th
 | Waiting updates (off by default) | Your Arch mirrors, through `checkupdates` | Nothing else |
 | Earthquakes (Indonesia only) | BMKG's public list, every 2 minutes | Nothing; the distance is worked out on your computer |
 
-Lyrics, each lyrics source and cover lookups can be turned off in Settings → Behaviour. The Liturgy of the Hours sends nothing until you click an hour. Codex's usage is read on your computer.
+Lyrics, each lyrics source and cover lookups can be turned off in Settings → Behaviour. The Liturgy of the Hours sends nothing until you click an hour. Codex's usage and KDE Connect are read on your computer.
 
 <details>
 <summary><b>Where things are stored</b></summary>

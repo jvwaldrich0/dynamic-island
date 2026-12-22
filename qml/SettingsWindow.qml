@@ -22,9 +22,10 @@ QQC.ApplicationWindow {
     property var appConfig: null
     // BlurSettings: KWin's blur strength. Passed in, like appConfig, so tests load without it.
     property var blur: null
-    // TrayHost and the AI usage sources, for the lists on the Addons page.
+    // TrayHost, the AI usage sources and KdeConnect, for the lists on the Addons page.
     property var tray: null
     property var assistants: []
+    property var phones: null
     property var gpu: null
     property var session: null
     // The size of the island on its screen now, and that screen as "3072x1728".
@@ -1247,6 +1248,7 @@ QQC.ApplicationWindow {
                     prefs: win.prefs
                     tray: win.tray
                     assistants: win.assistants
+                    phones: win.phones
                     gpu: win.gpu
                     session: win.session
                 }

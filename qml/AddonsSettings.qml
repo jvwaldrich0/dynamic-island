@@ -11,8 +11,9 @@ ColumnLayout {
     id: page
     required property var prefs
     property var tray: null
-    // The AI usage sources (A.allAccounts).
+    // The AI usage sources (A.allAccounts) and KdeConnect.
     property var assistants: []
+    property var phones: null
     // NvidiaStats and UserSession.
     property var gpu: null
     property var session: null
@@ -338,6 +339,22 @@ ColumnLayout {
             model: [{ key: "dots", label: "Dots" }, { key: "numbers", label: "Numbers" }, { key: "names", label: "Names" }]
         }
     }
+    Component {
+        id: phoneOptions
+        ColumnLayout {
+            Note {
+                objectName: "phoneMissing"
+                visible: text !== ""
+                text: A.phoneMissing(page.phones, page.list.find(a => a.id === "phone").options)
+            }
+            Choice {
+                visible: page.phones !== null && page.phones.devices.length > 1
+                addon: "phone"; key: "device"; label: "Device:"
+                model: [{ key: "", label: "Whichever is in reach" }].concat(page.phones ? page.phones.devices.map(d => ({ key: d.id, label: d.name })) : [])
+            }
+            Option { addon: "phone"; key: "percent"; text: "With the percentage" }
+        }
+    }
     Component { id: timerOptions; Option { addon: "timer"; key: "info"; text: "With the time left" } }
     Component { id: mixerOptions; Option { addon: "mixer"; key: "info"; text: "With the volume" } }
     Component { id: todoOptions; Option { addon: "todo"; key: "info"; text: "With the number left to do" } }
@@ -476,7 +493,7 @@ ColumnLayout {
                         sourceComponent: ({ claude: claudeOptions, date: dateOptions, weather: weatherOptions, system: systemOptions, battery: batteryOptions, tray: trayOptions,
                                            gpu: gpuOptions, music: musicOptions, profile: profileOptions, menu: menuOptions, session: sessionOptions, notifications: notificationsOptions,
                                            rosary: rosaryOptions, timer: timerOptions, mixer: mixerOptions, todo: todoOptions, shelf: shelfOptions, updates: updatesOptions,
-                                           hours: hoursOptions, desktops: desktopsOptions })[row.addonId] || noOptions
+                                           hours: hoursOptions, desktops: desktopsOptions, phone: phoneOptions })[row.addonId] || noOptions
                     }
                     QQC.CheckBox {
                         objectName: "addonJoined-" + row.addonId

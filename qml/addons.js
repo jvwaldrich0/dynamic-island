@@ -31,7 +31,9 @@ const CATALOG = [
     { id: "rosary", name: "Rosary", icon: "qrc:/data/rosary.svg", side: "right", options: {} },
     { id: "updates", name: "Updates", icon: "system-software-update", side: "right", options: { info: true } },
     { id: "hours", name: "Liturgy of the Hours", side: "right", options: {} },
-    { id: "desktops", name: "Virtual desktops", side: "left", options: { style: "dots" } }
+    { id: "desktops", name: "Virtual desktops", side: "left", options: { style: "dots" } },
+    // device is the id of the one the block shows, or "" for whichever is in reach.
+    { id: "phone", name: "KDE Connect", side: "right", options: { percent: true, device: "" } }
 ]
 
 // What a click opens below the block: { kind, w, h }, or null. The kinds are AddonPopup's own cards
@@ -46,10 +48,10 @@ const POPUPS = {
     clipboard: { kind: "clipboard", w: 620, h: 334 }, notes: { kind: "notes", w: 720, h: 334 }, shelf: { kind: "shelf", w: 520, h: 260 },
     links: { kind: "links", w: 520, h: 260 }, color: { kind: "color", w: 620, h: 300 }, rosary: { kind: "rosary", w: 760, h: 334 },
     updates: { kind: "updates", w: 520, h: 334 }, menu: { kind: "menu", w: 0, h: 0, pad: 6, corner: 14 },
-    hours: { kind: "hours", w: 220, h: 0 }
+    hours: { kind: "hours", w: 220, h: 0 }, phone: { kind: "phone", w: 300, h: 0 }
 }
 function popup(id) { return POPUPS[id] || null }
-const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu", "hours"]
+const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu", "hours", "phone"]
 function isTab(kind) { return !OWN_CARDS.includes(kind) }
 
 // The Session popup's choices, of the ones this computer has: { key, label, icon, asks }. asks is the
@@ -324,6 +326,33 @@ function limitName(limit) {
 }
 // How old a reading is, for the assistants that only tell when they're used.
 function readText(seconds, nowMs) { return seconds > 0 ? "Last used " + L.agoText(seconds * 1000, nowMs) : "" }
+
+// --- KDE Connect ---
+
+const PHONE_ACTIONS = [{ key: "ring", label: "Ring" }, { key: "clipboard", label: "Send clipboard" }, { key: "file", label: "Send a file…" }]
+function phoneIcon(type) {
+    return ({ phone: "smartphone-symbolic", tablet: "tablet-symbolic", desktop: "computer-symbolic", laptop: "computer-laptop-symbolic", tv: "video-television-symbolic" })[type] || "smartphone-symbolic"
+}
+function phoneState(device) {
+    return !device.reachable ? "Out of reach" : device.battery < 0 ? "" : device.battery + "%" + (device.charging ? ", charging" : "")
+}
+// The device the block shows, or null: the one chosen, else the first in reach, one with a battery if there is.
+function phoneShown(devices, options) {
+    const near = devices.filter(d => d.reachable)
+    if (devices.some(d => d.id === options.device))
+        return near.find(d => d.id === options.device) || null
+    return near.find(d => d.battery >= 0) || near[0] || null
+}
+// Why the block isn't there, or "".
+function phoneMissing(source, options) {
+    if (!source || !source.enabled || phoneShown(source.devices, options))
+        return ""
+    if (!source.available)
+        return "It needs KDE Connect, which isn't installed."
+    const chosen = source.devices.find(d => d.id === options.device)
+    return !source.devices.length ? "No device is paired. Pair one in System Settings → KDE Connect."
+        : (chosen ? chosen.name + " isn't" : "None of your devices is") + " in reach. The block comes back when it is."
+}
 
 // Black or white, whichever reads better on a colour.
 function textOn(color) { return L.wantsDarkText(color) ? "#000000" : "#ffffff" }
