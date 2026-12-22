@@ -372,6 +372,14 @@ Item {
             compare(1921 - p[2].x - p[2].w, 15)
         }
 
+        function test_wide_gap_around_the_screen() {
+            const whole = T.tile(0, 0, 1, 1)
+            compare(T.pixels(whole, { x: 0, y: 0, w: 3840, h: 2160 }, 15, 400), { x: 400, y: 400, w: 3040, h: 1360 })
+            compare(T.pixels(whole, { x: 0, y: 0, w: 1280, h: 720 }, 15, 400), { x: 180, y: 180, w: 920, h: 360 })
+            const page = createTemporaryObject(settingsComponent, test.parent)
+            compare(findChild(page, "tiling-outerGap").to, 400)
+        }
+
         // --- Editing by hand
 
         function test_editor_splits_where_clicked() {
