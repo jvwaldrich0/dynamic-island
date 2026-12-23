@@ -3,11 +3,14 @@ import QtQuick.Shapes
 import "market.js" as K
 
 // The followed prices in the addon's popup: each one's name, its day as a small chart, the price
-// and the day's change.
+// and the day's change. Under them, the news about them.
 Flickable {
     id: card
     // K.rows of the source.
     property var rows: []
+    // NewsSource, or null for none.
+    property var news: null
+    signal picked(string url)
     property real maxHeight: 600
     implicitHeight: Math.min(contentHeight, maxHeight)
     height: implicitHeight
@@ -122,6 +125,60 @@ Flickable {
                     visible: text !== ""
                     text: row.of.note
                     wrapMode: Text.WordWrap
+                    color: palette.placeholderText
+                    font.pixelSize: 11
+                }
+            }
+        }
+        Text {
+            objectName: "newsTitle"
+            visible: !!card.news && card.news.on
+            text: "News"
+            topPadding: 4
+            color: palette.placeholderText
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
+            font.letterSpacing: 0.6
+        }
+        Text {
+            objectName: "newsNote"
+            visible: text !== ""
+            text: card.news ? card.news.note : ""
+            color: palette.placeholderText
+            font.pixelSize: 12
+        }
+        Repeater {
+            model: card.news ? card.news.rows : []
+            delegate: Column {
+                id: entry
+                required property var modelData
+                required property int index
+                objectName: "news-" + index
+                width: list.width
+                spacing: 2
+                Accessible.role: Accessible.Link
+                Accessible.name: modelData.title
+                Accessible.onPressAction: card.picked(modelData.link)
+                HoverHandler { id: over; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: card.picked(entry.modelData.link) }
+                Text {
+                    objectName: "newsHeadline"
+                    width: parent.width
+                    text: entry.modelData.title
+                    // It comes from the internet: never as HTML.
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    color: over.hovered ? palette.accent : palette.windowText
+                    font.pixelSize: 13
+                }
+                Text {
+                    objectName: "newsAbout"
+                    width: parent.width
+                    text: entry.modelData.note
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
                     color: palette.placeholderText
                     font.pixelSize: 11
                 }

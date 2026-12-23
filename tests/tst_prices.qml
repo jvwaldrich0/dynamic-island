@@ -258,6 +258,94 @@ TestCase {
         compare(s.urls.length, 2)
     }
 
+    function feed(entries) {
+        return '<?xml version="1.0"?><rss version="2.0"><channel><title>Google News</title><link>https://news.google.com/x</link>' + entries.map(e =>
+            "<item><title>" + e[0] + " - Site &amp; Co</title><link>" + (e[2] || "https://news.google.com/rss/articles/" + e[1]) + "</link><pubDate>" + new Date(noon - e[1] * 3600000).toUTCString()
+            + '</pubDate><source url="https://example.com">Site &amp; Co</source></item>').join("") + "</channel></rss>"
+    }
+    function test_what_news_are_searched() {
+        const words = (item, language) => decodeURIComponent(K.newsUrl(item, language).match(/q=([^&]*)/)[1])
+        compare(words(btc, "en"), '(intitle:"Bitcoin" OR intitle:"BTC") crypto when:7d')
+        compare(words({ kind: "crypto", symbol: "XRP" }, "en"), '(intitle:"XRP") crypto when:7d')
+        verify(words(gold, "pt").startsWith('intitle:"ouro" '))
+        verify(words(gold, "en").startsWith('intitle:"Gold" '))
+        // Each exchange's own language, whichever was chosen.
+        verify(K.newsUrl(petr, "en").includes("hl=pt-BR"))
+        verify(K.newsUrl(aapl, "pt").includes("hl=en-US"))
+        verify(K.newsUrl(btc, "pt").startsWith("https://news.google.com/rss/search?"))
+    }
+    function test_reading_news() {
+        const list = K.readNews(feed([["Old &lt;b&gt;", 5], ["New", 1], ["Elsewhere", 2, "file:///etc/passwd"]]))
+        compare(list.map(n => n.title), ["New", "Old <b>"])
+        compare([list[0].source, list[0].at], ["Site & Co", noon - 3600000])
+        compare(K.readNews(feed([])), [])
+        compare(K.readNews("<html>Before you continue</html>"), null)
+        const of = (from, n) => ({ at: noon, list: Array.from({ length: n }, (x, i) => ({ title: from + i, source: "S", link: "l", at: noon - i * minute })) })
+        const kept = { "crypto:BTC": of("a", 30), "metal:XAU": of("b", 1) }
+        compare(K.newsRows([btc], kept, noon).length, 5)
+        const rows = K.newsRows([btc, gold, petr, aapl, { kind: "us", symbol: "X" }], kept, noon)
+        compare(rows.map(r => r.title), ["a0", "b0", "a1"])
+        compare(rows[2].note, "BTC · S · 1 min ago")
+        // The same one about two of them is there once.
+        compare(K.newsRows([btc, gold], { "crypto:BTC": of("a", 2), "metal:XAU": of("a", 2) }, noon).length, 2)
+    }
+    Component {
+        id: newsMaker
+        NewsSource {
+            property real clockNow: tc.noon
+            property var urls: []
+            property var answer: [200, tc.feed([["One", 1]])]
+            now: () => clockNow
+            fetch: (url, done) => {
+                urls = urls.concat([url])
+                const a = answer
+                if (a)
+                    Qt.callLater(() => done(a[0], a[1]))
+            }
+            Component.onCompleted: pause.interval = 1
+        }
+    }
+    function test_news_only_when_looked_at() {
+        const s = createTemporaryObject(newsMaker, tc, { items: [btc, gold], language: "en" })
+        wait(30)
+        compare(s.urls.length, 0)
+        s.look()
+        compare(s.note, "Looking for news…")
+        tryVerify(() => s.kept["metal:XAU"] !== undefined)
+        wait(30)
+        compare([s.urls.length, s.rows.length, s.note], [2, 1, ""])
+        s.clockNow += 14 * minute
+        s.look()
+        compare(s.urls.length, 2)
+        s.clockNow += minute
+        s.look()
+        tryVerify(() => s.urls.length === 4)
+        // Another language starts over; off asks nothing and shows nothing.
+        s.language = "off"
+        s.look()
+        wait(30)
+        compare([s.urls.length, s.rows.length, s.note], [4, 0, ""])
+    }
+    function test_news_that_fail_wait() {
+        const s = createTemporaryObject(newsMaker, tc, { items: [btc, gold], language: "en", answer: [0, ""] })
+        s.look()
+        tryCompare(s, "note", K.PROBLEMS.offline)
+        s.look()
+        wait(30)
+        compare(s.urls.length, 1)
+        s.clockNow += minute
+        s.answer = [429, ""]
+        s.look()
+        tryCompare(s, "note", K.PROBLEMS.limit)
+        s.clockNow += 29 * minute
+        s.look()
+        compare(s.urls.length, 2)
+        s.clockNow += minute
+        s.answer = [200, feed([])]
+        s.look()
+        tryCompare(s, "note", "No news this week")
+    }
+
     Component {
         id: ticker
         PriceTicker { height: 32; turnMs: 60 }

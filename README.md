@@ -232,7 +232,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **Network** | How good the Wi-Fi signal is, or that the cable is in use, with a shield while a VPN is on. The network's name too, if you like | The panel's Network tab, whole |
 | **Screen brightness** | How bright each screen is | A slider for each screen. Scrolling on the block changes them all |
 | **Night Light** | How warm Plasma's Night Light makes the screen, or that it's off | A switch and a slider for how warm it gets. Scrolling changes it too. By day, the screen shows the new warmth for a moment |
-| **Market prices** | Crypto, gold, silver and other metals, and stocks from B3 and the US exchanges, in the currency you choose, with the day's change. Several take turns. | All of them, each with its icon and a small chart of its day |
+| **Market prices** | Crypto, gold, silver and other metals, and stocks from B3 and the US exchanges, in the currency you choose, with the day's change. Several take turns. | All of them, each with its icon and a small chart of its day, and the latest news about them. A click opens one in the browser |
 | **The panel's tabs** | Timer, sound mixer, notifications, to-do, clipboard, notes, shelf, quick links, colours, rosary and updates, each as an icon with its number | That tab on its own |
 
 - **Arranging them:** in Settings → Addons, drag each one to the left or the right of the island, in the order you want, or out of use. A click opens its options. From the keyboard, the arrows move the chosen one and <kbd>Delete</kbd> takes it out.
@@ -248,6 +248,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 - Not every Bluetooth device says how much battery it has. Pairing a new one opens Plasma's own window, from `bluedevil`.
 - The network addon needs NetworkManager, which Plasma uses too.
 - Market prices are for a glance, not for trading. Crypto is read every 5 minutes and compared with 24 hours before; metals every 10 minutes, compared with the last price read the day before, so their change shows from the second day. Stocks need a free key of your own, from [brapi.dev](https://brapi.dev) for B3 and [Twelve Data](https://twelvedata.com) for the US. They are read every 10 to 30 minutes, less often with a long list to stay within the free plans, and only while the exchange is open. Without internet the last prices stay, with their age.
+- The news are the week's, from Google News, with what you follow in the headline. Choose English or Portuguese, or turn them off, in Settings → Addons → Market prices.
 
 <div align="center">
 <img src="docs/settings-addons.webp" alt="Addons settings: a column of cards for each side of the island, the options of the one picked, and the addons not in use below" width="620">
@@ -445,6 +446,7 @@ There is no account. What you write and what you copy stays on your computer. Th
 | Metal prices (off by default) | [gold-api.com](https://gold-api.com), every 10 minutes | The metals you follow |
 | B3 stocks (off by default) | [brapi.dev](https://brapi.dev), every 30 minutes or more, and once at each start for the logos | The symbols you follow and your own key |
 | US stocks (off by default) | [Twelve Data](https://twelvedata.com), every 10 minutes or more | The symbols you follow and your own key |
+| News about what you follow (off by default, with the prices) | [Google News](https://news.google.com), when you open the Market prices popup, at most every 15 minutes | The names and symbols you follow |
 | Exchange rates, for prices in another currency | [Frankfurter](https://frankfurter.dev), twice a day | Nothing |
 | Currency conversions in the search | The European Central Bank, through KDE's unit converter, which gets the day's rates | Nothing else |
 | Waiting updates (off by default) | Your Arch mirrors, through `checkupdates` | Nothing else |

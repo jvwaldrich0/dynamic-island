@@ -1184,6 +1184,34 @@ TestCase {
         id: fakePrices
         property var rows: []
     }
+    QtObject {
+        id: fakeNews
+        property bool on: true
+        property string note: ""
+        property var rows: []
+    }
+    function test_news_under_the_prices() {
+        fakePrices.rows = [{ id: "a", name: "Gold", kind: "metal", logo: "", short: "Gold", symbol: "XAU", price: "$4", brief: "$4", change: 1, points: [], old: false, note: "", problem: "" }]
+        fakeNews.rows = []
+        fakeNews.note = "Looking for news…"
+        const bar = make(["prices"], { prices: fakePrices, news: fakeNews })
+        let opened = ""
+        bar.linkRequested.connect(url => opened = url)
+        press(settled(pod(bar, "right0")))
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        compare(findChild(bar, "newsNote").text, "Looking for news…")
+        fakeNews.note = ""
+        fakeNews.rows = [{ title: "Gold <b>up</b>", link: "https://news.google.com/1", note: "Gold · S · 1 h ago" }]
+        tryVerify(() => findChild(bar, "news-0") !== null)
+        const entry = findChild(bar, "news-0")
+        compare(findChild(entry, "newsHeadline").textFormat, Text.PlainText)
+        tryVerify(() => entry.height > 0 && !popup.switching)
+        mouseClick(entry)
+        compare(opened, "https://news.google.com/1")
+        tryCompare(popup, "open", false)
+        fakePrices.rows = []
+    }
     function test_prices() {
         const row = (id, name, price, more) => Object.assign({ id: id, name: name, kind: "us", logo: "", short: name, symbol: id, price: price, brief: price, change: 1.5, points: [[0, 1], [1, 2]], old: false, note: "", problem: "" }, more)
         fakePrices.rows = []

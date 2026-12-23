@@ -729,6 +729,11 @@ Window {
         saved: prefs.prices.last
         onEdited: text => prefs.prices.last = text
     }
+    NewsSource {
+        id: newsSource
+        items: priceSource.items
+        language: priceSource.options.news
+    }
     NvidiaStats {
         id: nvidiaStats
         enabled: A.isOn(root.addonList, "gpu") && !addonBar.asleep
@@ -806,6 +811,7 @@ Window {
             desktops: virtualDesktops
             phones: kdeConnect
             prices: priceSource
+            news: newsSource
             bluetooth: btWatcher
             network: networkControl
             screens: screenBrightness
@@ -821,6 +827,8 @@ Window {
             onPopupOpened: id => {
                 if (id === "date" || id === "weather")
                     calendarSource.refreshIfStale()
+                else if (id === "prices")
+                    newsSource.look()
             }
             onWantsKeyboardChanged: root.updateKeyboard()
             onLinkRequested: url => Qt.openUrlExternally(url)

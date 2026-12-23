@@ -34,8 +34,8 @@ const CATALOG = [
     { id: "desktops", name: "Virtual desktops", side: "left", options: { style: "dots" } },
     // device is the id of the one the block shows, or "" for whichever is in reach.
     { id: "phone", name: "KDE Connect", side: "right", options: { percent: true, device: "" } },
-    // items are K.item's of market.js. Their keys are kept apart, in the prices group.
-    { id: "prices", name: "Market prices", side: "right", options: { items: [{ kind: "crypto", symbol: "BTC" }], currency: "USD", rotate: true, change: true, icon: true, name: true } },
+    // items are K.item's of market.js; news is a key of K.NEWS, or "off". Their keys are kept apart, in the prices group.
+    { id: "prices", name: "Market prices", side: "right", options: { items: [{ kind: "crypto", symbol: "BTC" }], currency: "USD", news: "en", rotate: true, change: true, icon: true, name: true } },
     // always: also with nothing connected, to connect something from it.
     { id: "bluetooth", name: "Bluetooth", side: "right", options: { always: true, percent: true, name: false } },
     { id: "network", name: "Network: Wi-Fi, cable, VPN and proxy", side: "right", options: { name: false, vpn: true } },

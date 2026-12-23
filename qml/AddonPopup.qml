@@ -182,7 +182,12 @@ Item {
         id: pricesCard
         PricesCard {
             rows: popup.bar.prices ? popup.bar.prices.rows : []
+            news: popup.bar.news
             maxHeight: popup.room
+            onPicked: url => {
+                popup.bar.closePopup()
+                popup.bar.linkRequested(url)
+            }
         }
     }
     Component {
