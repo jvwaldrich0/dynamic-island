@@ -41,7 +41,7 @@ Rectangle {
         width: 28
         height: 28
         radius: 14
-        color: row.of.connected ? row.accent : palette.mid
+        color: row.of.connected ? row.accent : Qt.alpha(palette.windowText, 0.14)
         Behavior on color { ColorAnimation { duration: 160 } }
         SequentialAnimation on opacity {
             running: row.of.busy

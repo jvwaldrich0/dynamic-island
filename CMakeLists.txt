@@ -33,6 +33,8 @@ qt_add_resources(dynamic-island "kwin" PREFIX "/" FILES data/kwin/fullscreen.js 
 # The coins of the Market prices addon (K.COINS).
 file(GLOB COINS RELATIVE ${CMAKE_SOURCE_DIR} CONFIGURE_DEPENDS data/coins/*.svg)
 qt_add_resources(dynamic-island "coins" PREFIX "/" FILES ${COINS})
+file(GLOB NETWORK RELATIVE ${CMAKE_SOURCE_DIR} CONFIGURE_DEPENDS data/network/*.svg)
+qt_add_resources(dynamic-island "network" PREFIX "/" FILES ${NETWORK})
 qt_add_shaders(dynamic-island "shaders" PREFIX "/" FILES shaders/aurora.frag shaders/wave.frag shaders/fireflies.frag)
 target_link_libraries(dynamic-island PRIVATE Qt6::Widgets Qt6::Quick Qt6::DBus Qt6::Network Qt6::Concurrent KF6::CalendarCore KF6::GuiAddons KF6::ConfigCore KF6::IdleTime KF6::GlobalAccel KF6::WindowSystem KF6::Runner KF6::Service KF6::KIOGui Plasma::Activities Plasma::ActivitiesStats PkgConfig::DBUS1 PkgConfig::XCB LayerShellQt::Interface)
 
