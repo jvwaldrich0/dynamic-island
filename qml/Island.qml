@@ -45,6 +45,8 @@ FocusScope {
     readonly property real blurRadius: notch.r
     readonly property real blurTopRadius: notch.topR
     readonly property real blurEar: notch.ear
+    // Where the outline starts: below the top bar, while there is one.
+    readonly property real inBar: notch.y
     // The speakers' level (0..1) for the bars, or -1; wantsLevel says when it's needed.
     property real audioLevel: -1
     readonly property bool wantsLevel: playing && mode === "compact" && activity === "music"
@@ -126,7 +128,11 @@ FocusScope {
     readonly property bool notifying: mode === "alert" && alert.kind === "notification"
     readonly property bool detached: detachAlerts && !pill && notifying
     // How far below the top edge the island is; follows the notch/pill morph.
-    readonly property real drop: 6 * notch.look + 12 * lift
+    readonly property real drop: 6 * notch.look + (12 + topBar) * lift
+    // How much of the top the bar takes (AddonBar.stripBottom), and whether the island is part of it.
+    // Then only what hangs below the bar has an outline, and a notification comes off its lower edge.
+    property real topBar: 0
+    property bool joinedUp: false
     // 0 on the edge, 1 hanging free. stretch is the pull just before it lets go.
     property real lift: 0
     property real stretch: 0
@@ -599,7 +605,7 @@ FocusScope {
     Shape {
         id: neck
         objectName: "islandNeck"
-        readonly property real gap: 12 * island.lift
+        readonly property real gap: island.lift > 0 ? Math.max(0, island.drop - 6 * notch.look - island.topBar) : 0
         readonly property real held: Math.max(0, 1 - gap / 9)
         readonly property real waist: Math.max(0, (width / 2 - notch.topR) * held * held)
         readonly property real foot: Math.min(width / 2 - notch.topR, waist + 2.2 * gap * held)
@@ -634,10 +640,16 @@ FocusScope {
         property real pillR: Math.min(island.size.h / 2, Math.max(island.size.r, island.barHeight / 2))
         Behavior on notchR { NumberAnimation { duration: 350 } }
         Behavior on pillR { NumberAnimation { duration: 350 } }
-        r: notchR + (pillR - notchR) * p
-        ear: island.earSize * Math.max(0, 1 - 2 * p)
+        r: Math.min(notchR + (pillR - notchR) * p, hanging ? height * 0.6 : Infinity)
+        ear: Math.min(island.earSize * Math.max(0, 1 - 2 * p), hanging ? height * 0.4 : Infinity)
         topR: r * Math.max(0, 2 * p - 1)
-        anchors.fill: parent
+        // Coming off the bar it's whole again: cut in two there, the seam would show as it moves.
+        // It covers the bar's own faint edge.
+        y: island.joinedUp && off === 0 && island.lift === 0 ? Math.min(island.height, Math.max(0, island.topBar - island.drop - (island.lightLook && island.height > island.topBar + 1 ? 1 : 0))) : 0
+        width: parent.width
+        height: parent.height - y
+        hanging: y > 0
+        visible: height > 0 || !hanging
         fill: Qt.rgba(island.palette.window.r, island.palette.window.g, island.palette.window.b, island.fillOpacity)
         // A thin edge in the cover's colour while the music turn shows; a faint one in the light theme.
         readonly property bool tintEdge: island.coverTinted && island.musicShown

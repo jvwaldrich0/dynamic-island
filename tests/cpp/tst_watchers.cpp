@@ -233,6 +233,37 @@ private Q_SLOTS:
         QCOMPARE(switched.count(), 2);
     }
 
+    void filledTop()
+    {
+        FullScreenWatcher w;
+        w.setScreenName(QStringLiteral("eDP-1"));
+        QSignalSpy changed(&w, &FullScreenWatcher::filledChanged);
+        w.reportFilled(QStringLiteral("[\"HDMI-A-1\"]"));
+        QVERIFY(!w.filled());
+        w.reportFilled(QStringLiteral("[\"HDMI-A-1\",\"eDP-1\"]"));
+        QVERIFY(w.filled());
+        // The island moves to a screen with nothing maximized, and back.
+        w.setScreenName(QStringLiteral("DP-2"));
+        QVERIFY(!w.filled());
+        w.setScreenName(QStringLiteral("eDP-1"));
+        QVERIFY(w.filled());
+        w.reportFilled(QStringLiteral("[]"));
+        QVERIFY(!w.filled());
+        QCOMPARE(changed.count(), 4);
+        QVERIFY(!w.active());
+    }
+
+    void x11RoomForTheTopBar()
+    {
+        const QRect screen(0, 0, 1920, 1080);
+        QCOMPARE(X11Window::strut(screen, {}, 50), 50);
+        QCOMPARE(X11Window::strut(screen, {}, 0), 0);
+        // Beside a taller one: counted from the top of them all.
+        QCOMPARE(X11Window::strut(QRect(2560, 200, 1920, 1080), {QRect(0, 0, 2560, 1440)}, 50), 250);
+        // Below another, it would take all of that one.
+        QCOMPARE(X11Window::strut(QRect(0, 1440, 1920, 1080), {QRect(0, 0, 2560, 1440)}, 50), 0);
+    }
+
     void emptyInputRegionStaysSmall()
     {
         // An empty mask means "no mask" on Wayland: the whole window would take clicks.

@@ -729,6 +729,63 @@ TestCase {
         tryCompare(pod(bar, "left0"), "visible", false)
         compare(bar.shapes.length, 0)
     }
+    function test_joins_into_a_top_bar_and_comes_apart_data() { return [{ tag: "island", pill: false }, { tag: "edges", pill: true }] }
+    function test_joins_into_a_top_bar_and_comes_apart(d) {
+        const bar = make(["date", "battery"], { place: d.tag, pill: d.pill, stripHeight: 40 })
+        const left = settled(pod(bar, "left0")), right = settled(pod(bar, "right0"))
+        const from = left.mapToItem(bar, 0, 0)
+        const strip = findChild(bar, "topBar")
+        verify(!strip.visible)
+        bar.topBar = true
+        tryCompare(bar, "joinedUp", true)
+        compare(strip.height, 40)
+        // The blocks are at the bar's ends, as tall as the bar, and have no outline of their own.
+        tryCompare(left, "height", 40)
+        compare(left.mapToItem(bar, 0, 0), Qt.point(bar.gap, 0))
+        compare(right.mapToItem(bar, right.width, 0), Qt.point(1600 - bar.gap, 0))
+        verify(!findChild(left, "podShape").visible)
+        // All of the bar takes the clicks, not what's below it.
+        compare(bar.shapes[0].rect, Qt.rect(0, 0, 1600, 40))
+        let asked = 0
+        bar.doubleClicked.connect(() => asked++)
+        mouseDoubleClickSequence(strip, 400, 20)
+        compare(asked, 1)
+        bar.topBar = false
+        tryCompare(strip, "visible", false)
+        tryCompare(left, "height", 32)
+        tryVerify(() => left.mapToItem(bar, 0, 0) === from || Qt.point(from.x, from.y) === left.mapToItem(bar, 0, 0))
+        verify(findChild(left, "podShape").visible)
+    }
+    function test_the_top_bar_folds_behind_a_full_screen_app() {
+        const bar = make(["date"], { topBar: true })
+        tryCompare(bar, "stripBottom", 32)
+        bar.folded = true
+        tryCompare(bar, "stripBottom", 0)
+        tryCompare(bar.shapes, "length", 0)
+        bar.folded = false
+        tryCompare(bar, "stripBottom", 32)
+    }
+    function test_a_block_opens_out_below_the_top_bar() {
+        const bar = make(["claude"], { topBar: true })
+        const block = pod(bar, "left0") || pod(bar, "right0")
+        tryCompare(bar, "joinedUp", true)
+        mouseMove(block, block.width / 2, 16)
+        tryCompare(block, "expanded", true)
+        const outline = findChild(block, "podShape")
+        tryVerify(() => outline.visible && outline.y === 32 && outline.ear === bar.earSize)
+        compare(outline.topR, 0)
+        mouseMove(bar, 5, 400)
+    }
+    function test_no_corners_below_a_see_through_bar() {
+        const bar = make([], { topBar: true })
+        const strip = findChild(bar, "topBar")
+        tryCompare(strip, "corner", bar.cornerRadius)
+        bar.fillOpacity = 0.8
+        compare(strip.corner, 0)
+        bar.fillOpacity = 1
+        bar.roundScreen = false
+        compare(strip.corner, 0)
+    }
     function test_joined_makes_one_block_per_side() {
         const bar = make(["claude", "date", "battery"], { joined: true })
         settled(pod(bar, "left0"))

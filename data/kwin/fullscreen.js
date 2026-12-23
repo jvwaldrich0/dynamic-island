@@ -1,6 +1,6 @@
 // Loaded into KWin by the island (src/fullscreenwatcher.cpp). Reports the active window's
-// screen and full-screen state, so the island knows when a game or film covers it, and keeps the
-// island above Plasma's panels.
+// screen and full-screen state, so the island knows when a game or film covers it, and the screens
+// whose top is filled with windows, for its top bar. It also keeps the island above Plasma's panels.
 const SERVICE = "io.github.jvwaldrich0.DynamicIsland";
 const PATH = "/FullScreen";
 const IFACE = "io.github.jvwaldrich0.DynamicIsland.FullScreen";
@@ -73,3 +73,60 @@ function watchStacking(w) {
 
 workspace.windowAdded.connect(watchStacking);
 workspace.windowList().forEach(watchStacking);
+
+// The screens where a maximized window, or a few side by side, reach along the whole top. The one in
+// front needn't be one of them: a dialog over a maximized window changes nothing.
+function covers(spans, from, to) {
+    let at = from;
+    for (const s of spans.sort((a, b) => a.from - b.from)) {
+        if (s.from > at + 2)
+            return false;
+        at = Math.max(at, s.to);
+    }
+    return at >= to - 2;
+}
+
+function isFilled(output) {
+    const desktop = workspace.currentDesktopForScreen ? workspace.currentDesktopForScreen(output) : workspace.currentDesktop;
+    const area = workspace.clientArea(KWin.MaximizeArea, output, desktop);
+    const spans = [];
+    for (const w of workspace.windowList()) {
+        if (!w.normalWindow || w.deleted || w.minimized || w.hidden || w.fullScreen || !w.output || w.output.name !== output.name
+            || !(w.onAllDesktops || w.desktops.some(d => d.id === desktop.id))
+            || w.activities.length > 0 && w.activities.indexOf(workspace.currentActivity) < 0)
+            continue;
+        if (w.maximizeMode === 3)
+            return true;
+        const g = w.frameGeometry;
+        // One being dragged along the top isn't there to stay.
+        if (!w.move && !w.resize && g.y >= area.y - 1 && g.y <= area.y + 1)
+            spans.push({ from: g.x, to: g.x + g.width });
+    }
+    return covers(spans, area.x, area.x + area.width);
+}
+
+let filled = null;
+function reportFilled() {
+    const now = JSON.stringify(workspace.screens.filter(isFilled).map(o => o.name));
+    if (now === filled)
+        return;
+    filled = now;
+    callDBus(SERVICE, PATH, IFACE, "reportFilled", now);
+}
+
+function watchFilling(w) {
+    if (!w || !w.normalWindow)
+        return;
+    for (const change of ["maximizedChanged", "minimizedChanged", "hiddenChanged", "fullScreenChanged", "frameGeometryChanged", "outputChanged",
+                          "desktopsChanged", "activitiesChanged", "interactiveMoveResizeStarted", "interactiveMoveResizeFinished"])
+        w[change].connect(reportFilled);
+    reportFilled();
+}
+
+workspace.windowAdded.connect(watchFilling);
+workspace.windowRemoved.connect(reportFilled);
+workspace.currentDesktopChanged.connect(reportFilled);
+workspace.currentActivityChanged.connect(reportFilled);
+workspace.screensChanged.connect(reportFilled);
+workspace.windowList().forEach(watchFilling);
+reportFilled();

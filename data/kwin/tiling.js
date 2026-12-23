@@ -24,8 +24,24 @@ function usable(w) {
     return w && w.normalWindow && w.moveable && w.resizeable && !w.fullScreen && !w.deleted;
 }
 
+// Where the work area would start if the island kept no room for its top bar: below the panels there.
+function topWithoutIsland(o, area) {
+    const g = o.geometry;
+    let top = g.y;
+    for (const w of workspace.windowList()) {
+        const f = w.frameGeometry;
+        if (w.dock && !w.hidden && w.resourceClass !== "dynamic-island" && f.width > f.height && f.y <= top + 1 && f.y + f.height > top
+            && f.x < g.x + g.width && f.x + f.width > g.x)
+            top = f.y + f.height;
+    }
+    return Math.min(area.y, top);
+}
+
 function screens() {
-    return workspace.screens.map(o => Object.assign(rect(o.geometry), { name: o.name, area: rect(workspace.clientArea(KWin.MaximizeArea, o, workspace.currentDesktop)) }));
+    return workspace.screens.map(o => {
+        const area = rect(workspace.clientArea(KWin.MaximizeArea, o, workspace.currentDesktop));
+        return Object.assign(rect(o.geometry), { name: o.name, area: Object.assign(area, { top: topWithoutIsland(o, area) }) });
+    });
 }
 
 function pointer() {

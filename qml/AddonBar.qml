@@ -18,7 +18,7 @@ Item {
     readonly property real alertRoom: {
         let side = Math.max(leftSide.taken, rightSide.taken)
         // In the corners the blocks only keep 4 from a grown island; a tall alert looks better further off.
-        if (side > 0 && place === "edges")
+        if (side > 0 && shownPlace === "edges")
             side += Math.max(0, gap - 4)
         if (popupOpen && popup.cardX + popup.cardW < width / 2)
             side = Math.max(side, popup.cardX + popup.cardW + gap)
@@ -29,6 +29,26 @@ Item {
 
     property bool pill: false
     property int barHeight: 32
+
+    // The top bar: windows fill the top of the screen, so the blocks and the island join into one bar
+    // along it. The blocks go to its ends, and what opens from them comes out of its lower edge.
+    property bool topBar: false
+    property int stripHeight: barHeight
+    // Concave corners below the bar, as if the screen's own corners were round.
+    property bool roundScreen: true
+    // 0 apart, 1 joined.
+    property real merge: topBar ? 1 : 0
+    Behavior on merge { NumberAnimation { duration: bar.topBar ? 460 : 380; easing.type: bar.topBar ? Easing.OutCubic : Easing.InOutCubic } }
+    readonly property bool joinedUp: merge === 1
+    // Folded away with the rest behind a full-screen app.
+    property real shown: folded ? 0 : 1
+    Behavior on shown { NumberAnimation { duration: 260; easing.type: bar.folded ? Easing.InCubic : Easing.OutCubic } }
+    readonly property real stripBottom: stripHeight * merge * shown
+    readonly property int blockHeight: topBar ? stripHeight : barHeight
+    readonly property string shownPlace: topBar ? "edges" : place
+    // How far below the edge of the screen the blocks are.
+    readonly property real blocksTop: pill ? 6 * (1 - merge) : 0
+    signal doubleClicked()
     property int cornerRadius: 12
     property int earSize: 8
     property real fillOpacity: 1
@@ -105,7 +125,7 @@ Item {
 
     function addonFor(id) { return addons.find(a => a.id === id) || addons[0] }
     // The blocks' outlines, for the window's input and blur regions.
-    readonly property var shapes: leftSide.shapes.concat(rightSide.shapes, popup.visible ? [popup.shape] : [])
+    readonly property var shapes: (stripBottom > 0.5 ? [{ rect: Qt.rect(0, 0, width, stripBottom), radius: 0, topRadius: 0, ear: 0 }] : []).concat(leftSide.shapes, rightSide.shapes, popup.visible ? [popup.shape] : [])
 
     // The popup under a block: a second click on its addon or moving away closes it.
     property var popupChip: null
@@ -198,7 +218,7 @@ Item {
         id: side
         property string name
         readonly property var blocks: A.blocks(bar.addons, name, bar.joined)
-        readonly property real ear: bar.pill ? 0 : bar.earSize
+        readonly property real ear: bar.pill ? 0 : bar.earSize * (1 - bar.merge)
         readonly property real spacing: bar.gap + 2 * ear
         readonly property var layout: A.starts(pods.map(p => p.visible ? p.width : 0), spacing)
         readonly property var pods: {
@@ -209,19 +229,24 @@ Item {
             return out
         }
         readonly property var filled: pods.filter(p => !p.empty)
-        readonly property var where: ({
-            side: name, place: bar.place, gap: bar.gap, ear: ear, screen: bar.width, width: width,
+        readonly property var where: whereAt(bar.shownPlace)
+        function whereAt(place) { return {
+            side: name, place: place, gap: bar.gap, ear: ear, screen: bar.width, width: width,
             islandX: bar.islandRect.x, islandWidth: bar.islandRect.width
-        })
+        } }
         // They stay at this end, next to the island or in the corner.
-        readonly property bool fromRight: (name === "left") === (bar.place !== "edges")
+        readonly property bool fromRight: (name === "left") === (bar.shownPlace !== "edges")
         readonly property var fit: A.fitting(pods.map(p => p.restingWidth), spacing, A.room(where), fromRight)
         readonly property real taken: bar.folded ? 0 : A.taken(pods.map(p => p.restingWidth), spacing, where, bar.closedWidth, fromRight)
         readonly property var shapes: filled.filter(p => p.visible).map(p => Object.assign({}, p.shape, {
             rect: Qt.rect(x + p.shape.rect.x, y + p.shape.rect.y, p.shape.rect.width, p.shape.rect.height)
         }))
-        x: A.rowX(where)
-        y: bar.pill ? 6 : 0
+        // On its way between the two places while the bar comes together or apart.
+        x: {
+            const apart = A.rowX(whereAt(bar.place))
+            return bar.merge === 0 ? apart : apart + (A.rowX(whereAt("edges")) - apart) * bar.merge
+        }
+        y: bar.blocksTop
         width: layout.width
         height: bar.height
         Repeater {
@@ -240,6 +265,13 @@ Item {
             }
         }
         readonly property var barItem: bar
+    }
+    TopBar {
+        id: strip
+        objectName: "topBar"
+        // Over the popups, which come out from under it, and below the blocks.
+        z: -0.5
+        bar: bar
     }
     Side { id: leftSide; objectName: "addonsLeft"; name: "left" }
     Side { id: rightSide; objectName: "addonsRight"; name: "right" }

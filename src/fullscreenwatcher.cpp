@@ -2,6 +2,10 @@
 #include "kwinscript.h"
 
 #include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCall>
+#include <QJsonArray>
+#include <QJsonDocument>
 
 namespace
 {
@@ -58,8 +62,29 @@ void FullScreenWatcher::reportFullScreen(const QString &output, bool fullScreen)
     update();
 }
 
+void FullScreenWatcher::reportFilled(const QString &outputs)
+{
+    m_filledOutputs.clear();
+    for (const QJsonValue &name : QJsonDocument::fromJson(outputs.toUtf8()).array())
+        m_filledOutputs << name.toString();
+    update();
+}
+
+void FullScreenWatcher::toggleMaximized()
+{
+    QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kglobalaccel"), QStringLiteral("/component/kwin"),
+                                                       QStringLiteral("org.kde.kglobalaccel.Component"), QStringLiteral("invokeShortcut"));
+    call << QStringLiteral("Window Maximize");
+    QDBusConnection::sessionBus().asyncCall(call);
+}
+
 void FullScreenWatcher::update()
 {
+    const bool filled = m_screen.isEmpty() ? !m_filledOutputs.isEmpty() : m_filledOutputs.contains(m_screen);
+    if (filled != m_filled) {
+        m_filled = filled;
+        Q_EMIT filledChanged();
+    }
     const bool on = m_fullScreen && (m_screen.isEmpty() || m_output == m_screen);
     if (on == m_active)
         return;

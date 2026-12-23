@@ -9,7 +9,7 @@
 
 **A notch at the top of your screen that shows what's playing, takes over Plasma's popups<br>opens into a panel with your music, calendar, weather and tools,<br>and keeps the addons you pick beside it.**
 
-[Install](#install) · [Using it](#using-it) · [What it does](#what-it-does) · [Addons](#addons) · [Search](#search) · [Window layouts](#window-layouts) · [Make it yours](#make-it-yours) · [Privacy](#privacy)
+[Install](#install) · [Using it](#using-it) · [What it does](#what-it-does) · [Addons](#addons) · [Search](#search) · [Window layouts](#window-layouts) · [Top bar](#top-bar) · [Make it yours](#make-it-yours) · [Privacy](#privacy)
 
 <a href="docs/demo.mp4"><img src="docs/demo.webp" alt="The island with addons on both sides: a song starts, a message arrives, the graphics card, date and profile popups open under the pointer, the panel opens, and three windows are dragged to the island and snapped side by side" width="820"></a>
 
@@ -41,6 +41,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 |---|---|
 | **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, Bluetooth, screen brightness, Night Light, market prices, date, and every tab of the panel. See [Addons](#addons). |
 | **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
+| **Top bar** | Maximize a window and the island and the addons join into one bar above it, then come apart when you restore it. See [Top bar](#top-bar). |
 | **Window layouts** | Drag a window to the island and it opens into your layouts; let go over a tile and the window takes that place. You draw the layouts yourself. |
 | **Whole notifications** | The island widens to fit the message, stops before your addons and adds lines when there's no more room. It can also come off the notch as a floating island. |
 | **Notification sounds** | Three short chimes made for it, or your own file. See [Sounds](#sounds). |
@@ -314,6 +315,22 @@ Ctrl+Alt+arrows move the active window from tile to tile and Ctrl+Alt+D goes to 
 
 The idea comes from [Tiling Shell](https://github.com/domferr/tilingshell) for GNOME and [KZones](https://github.com/gerritdevriese/kzones). The code here is its own.
 
+## Top bar
+
+Maximize a window and the island and its addons melt into one bar along the top of the screen, with the window right below it. Restore the window and they come apart again.
+
+<p align="center">
+<img src="docs/topbar.webp" alt="Above, the island and the addons apart over a window; below, the same window maximized under one bar with all of them in it" width="820">
+</p>
+
+- It also forms for windows side by side that reach along the whole top, and stays while a smaller window is in front of a maximized one.
+- Everything works as before: the panel, the peek and the menu hang from the bar, and a notification drops off its lower edge.
+- Double-click an empty part of the bar to restore the window in front, or to maximize it.
+- The bar's room at the top is always kept free, so windows are maximized below it in one go. Your window layouts stay where they were if their gap around the screen is wider than the bar; with a smaller gap, tiles at the top now start below it.
+- It's only on the island's screen, and folds away behind full-screen apps. On X11 there's no room kept when another screen is right above that one.
+
+Turn it off, or keep the screen's corners square below it, in Settings → Look.
+
 ## Make it yours
 
 The gear button in the panel opens Settings.
@@ -336,6 +353,7 @@ The gear button in the panel opens Settings.
 | **Clock** | 12-hour or 24-hour, and on the closed pill all the time if you like. |
 | **When idle** | The next thing worth knowing, or an animation: aurora, wave, fireflies, a pixel cat, or your own GIF or WebP. |
 | **Alerts** | Which ones show, their [sound](#sounds), which show over full-screen apps, and which apps are urgent. |
+| **Top bar** | Whether the island and the addons join into one with maximized windows, and the round corners below it. |
 | **Addons** | Which ones, where, in what order and with what in them. See [Addons](#addons). |
 | **Panel** | Quick buttons, quick links, calendars, weather and Catholic prayer. |
 
