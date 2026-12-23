@@ -81,7 +81,8 @@ QtObject {
     }
 
     // The pointer over the work area, in fractions of it.
-    readonly property point share: screen ? Qt.point((pointer.x - screen.area.x) / screen.area.w, (pointer.y - screen.area.y) / screen.area.h) : Qt.point(0, 0)
+    readonly property var workArea: screen ? areaOf(screen) : null
+    readonly property point share: screen ? Qt.point((pointer.x - workArea.x) / workArea.w, (pointer.y - workArea.y) / workArea.h) : Qt.point(0, 0)
     readonly property bool atEdge: edges && dragging && screen !== null
         && (pointer.x <= screen.x + 1 || pointer.x >= screen.x + screen.w - 2 || pointer.y >= screen.y + screen.h - 2)
     // Every tile of the layout in use shows, to drop on.
@@ -103,7 +104,8 @@ QtObject {
     // Where the window would go, in KWin's units.
     readonly property var target: chosen.length > 0 ? place(T.bounds(layouts[layoutIndex].tiles, chosen), screen) : null
 
-    function place(tile, on) { return T.pixels(tile, on.area, innerGap * ratioOf(on), outerGap * ratioOf(on)) }
+    function areaOf(on) { return T.workArea(on.area, outerGap * ratioOf(on)) }
+    function place(tile, on) { return T.pixels(tile, areaOf(on), innerGap * ratioOf(on), outerGap * ratioOf(on)) }
     function screenAt(x, y) {
         const inside = screens.filter(s => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h)
         return inside.find(s => s.name === islandScreen) || inside[0] || screens[0] || null

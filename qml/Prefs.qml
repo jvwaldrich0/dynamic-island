@@ -23,6 +23,7 @@ QtObject {
         search: { ask: false, terminal: false },
         chime: { sound: "glass", file: "", volume: 60 },
         notification: { fit: true, width: 640, detach: true },
+        topBar: { enabled: true, corners: true },
         tiling: { enabled: true, reach: 40, thumb: 132, innerGap: 8, outerGap: 8, overlay: "ctrl", edges: true, restoreSize: true, speed: 320 }
     })
 
@@ -271,6 +272,15 @@ QtObject {
         property int popupHeight: prefs.defaults.addons.popupHeight
         // Pointing at an addon opens its popup, without a click.
         property bool openOnHover: prefs.defaults.addons.openOnHover
+    }
+
+    // With windows filling the top of the screen, the island and the addons join into one bar along it,
+    // which keeps its room free. corners rounds the screen's corners below it.
+    property Settings topBar: Settings {
+        location: prefs.location
+        category: "topBar"
+        property bool enabled: prefs.defaults.topBar.enabled
+        property bool corners: prefs.defaults.topBar.corners
     }
 
     // Window layouts (tiles.js). The layouts themselves are the user's own, so reset leaves them alone.

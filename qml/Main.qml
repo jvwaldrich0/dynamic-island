@@ -11,6 +11,20 @@ Window {
     // The island alone needs 900; the addons can go as far as the screen's corners.
     readonly property var addonList: A.parse(prefs.addons.list)
     readonly property bool addonsOn: addonList.some(a => a.on)
+    // The top bar for maximized windows. Its room is always kept free, not only while it shows: a window
+    // would be resized twice to maximize it, and the desktop's icons moved each time.
+    readonly property bool topBarOn: prefs.topBar.enabled
+    readonly property int stripHeight: Math.max(prefs.shape.height, prefs.addonHeight)
+    readonly property int reserved: topBarOn && !island.hiddenByUser ? Math.ceil(stripHeight * zoom) : 0
+    onReservedChanged: InputRegion.reserve(root, reserved)
+    onScreenChanged: InputRegion.reserve(root, reserved)
+    // Going from one maximized window or desktop to another, there can be a moment with none.
+    property bool filled: false
+    Timer {
+        interval: fullScreen.filled ? 0 : 120
+        running: root.filled !== fullScreen.filled
+        onTriggered: root.filled = fullScreen.filled
+    }
     readonly property string screenSize: Math.round(Screen.width) + "x" + Math.round(Screen.height)
     readonly property real zoom: L.islandScale(prefs.shape.scale, prefs.shape.followScreen, prefs.shape.scaleScreen, Screen.width, Screen.height)
     onZoomChanged: updateInputRegion()
@@ -20,7 +34,7 @@ Window {
             prefs.shape.scaleScreen = screenSize
     }
     onScreenSizeChanged: noteScreen()
-    width: addonsOn ? Math.max(Math.ceil(900 * zoom), Screen.width) : Math.ceil(900 * zoom)
+    width: addonsOn || topBarOn ? Math.max(Math.ceil(900 * zoom), Screen.width) : Math.ceil(900 * zoom)
     // An app's menu can be long, and a popup steps down for a notification.
     readonly property bool menuOn: A.isOn(addonList, "menu")
     height: Math.ceil(Math.max(addonsOn ? Math.min(640 + A.extraHeight(prefs.addons.popupHeight / 100), Screen.height / zoom * 0.85) : 0, 460, menuOn ? Math.min(760, Screen.height / zoom * 0.85) : 0,
@@ -56,7 +70,7 @@ Window {
         InputRegion.set(root, [islandShape()].concat(addonBar.shapes).map(s => L.scaledShape(s, root.zoom).rect))
         updateBlur()
     }
-    function islandShape() { return { rect: root.islandRect, radius: island.blurRadius, topRadius: island.blurTopRadius, ear: island.blurEar } }
+    function islandShape() { return { rect: Qt.rect(islandRect.x, islandRect.y + island.inBar, islandRect.width, islandRect.height - island.inBar), radius: island.blurRadius, topRadius: island.blurTopRadius, ear: island.blurEar } }
     function updateBlur() {
         InputRegion.setBlur(root, [islandShape()].concat(addonBar.shapes).map(s => L.scaledShape(s, root.zoom)),
                             island.blurBehind && island.translucent && (island.height > 0.5 || addonBar.shapes.length > 0))
@@ -725,9 +739,13 @@ Window {
             gap: prefs.addons.gap
             islandRect: root.islandRect
             closedWidth: island.closedWidth
-            alertRect: island.notifying ? Qt.rect((width - island.size.w) / 2, 0, island.size.w, island.size.h + (island.detached ? 12 : island.drop)) : Qt.rect(0, 0, 0, 0)
+            alertRect: island.notifying ? Qt.rect((width - island.size.w) / 2, 0, island.size.w, island.size.h + (island.detached ? 12 + island.topBar : island.drop)) : Qt.rect(0, 0, 0, 0)
             pill: prefs.addons.look === "same" ? prefs.style.look === "pill" : prefs.addons.look === "pill"
             barHeight: prefs.addonHeight
+            topBar: root.topBarOn && root.filled
+            stripHeight: root.stripHeight
+            roundScreen: prefs.topBar.corners
+            onDoubleClicked: fullScreen.toggleMaximized()
             popupStretch: prefs.addons.popupHeight / 100
             openOnHover: prefs.addons.openOnHover && !island.settling
             cornerRadius: prefs.shape.radius
@@ -778,7 +796,9 @@ Window {
                 anchors.horizontalCenter: parent.horizontalCenter
                 // The pill floats a little below the screen edge.
                 y: island.drop
-                pill: prefs.style.look === "pill"
+                pill: prefs.style.look === "pill" && !addonBar.topBar
+                topBar: addonBar.stripBottom
+                joinedUp: addonBar.joinedUp
                 fitAlerts: prefs.notification.fit
                 alertWidest: prefs.notification.width
                 alertRoom: addonBar.alertRoom
@@ -859,7 +879,7 @@ Window {
                 onOpenedByKeyboardChanged: root.updateKeyboard()
                 musicMoved: addonBar.musicOn
                 songElsewhere: addonBar.wantsSong
-                barHeight: prefs.shape.height
+                barHeight: addonBar.topBar ? root.stripHeight : prefs.shape.height
                 alwaysTime: prefs.shape.alwaysTime && !A.withDate(root.addonList, "clock")
                 idleWidth: prefs.shape.idleWidth
                 compactWidth: prefs.shape.compactWidth
@@ -1009,6 +1029,7 @@ Window {
         // The first To-Do version's list, moved over once.
         todoStore.importLegacy()
         updateInputRegion()
+        InputRegion.reserve(root, reserved)
         PlasmaSettings.setOsdEnabled(!islandLevels)
         PlasmaSettings.setPopupsEnabled(!islandNotifications)
     }

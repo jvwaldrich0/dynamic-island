@@ -2038,6 +2038,42 @@ Item {
             compare(island.stretch, 0)
         }
 
+        function test_the_panel_hangs_from_the_top_bar() {
+            const { island } = make(null)
+            island.topBar = 32
+            island.joinedUp = true
+            const shape = findChild(island, "islandShape")
+            // Closed, it's all in the bar.
+            verify(!shape.visible)
+            island.open = true
+            tryVerify(() => island.height === island.size.h)
+            compare(shape.y, 32)
+            compare(shape.height, island.height - 32)
+            compare(shape.ear, island.earSize)
+            compare(island.inBar, 32)
+            island.joinedUp = false
+            compare(shape.y, 0)
+        }
+
+        function test_a_notification_comes_off_the_top_bar() {
+            const { island } = make(null)
+            island.detachAlerts = true
+            island.topBar = 32
+            island.joinedUp = true
+            island.showAlert({ kind: "notification", title: "Rina", body: "hi", icon: "", desktopEntry: "" }, 1800)
+            const neck = findChild(island, "islandNeck")
+            // Too short to wait for. While it shows, it reaches from the bar's edge to the island.
+            let seen = 0
+            neck.heightChanged.connect(() => { if (neck.visible && Math.abs(neck.height - (island.drop - 32)) < 0.01) seen++ })
+            tryCompare(island, "lift", 1)
+            verify(seen > 0)
+            compare(island.drop, 44)
+            const shape = findChild(island, "islandShape")
+            compare(shape.y, 0)
+            verify(shape.topR > 0)
+            tryCompare(island, "drop", 0)
+        }
+
         function test_opening_the_panel_puts_it_back_on_the_edge() {
             const { island } = make(null)
             island.detachAlerts = true

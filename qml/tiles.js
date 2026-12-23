@@ -230,6 +230,16 @@ function edgeAgain(tiles, edge) { return edges(tiles).find(e => e.vertical === e
 
 // --- On a screen.
 
+// The work area with the room for the island's top bar counted into the gap around the screen, not on
+// top of it: a gap wider than the bar leaves the tiles where they'd be without one. area.top is where
+// the work area would start without the bar.
+function workArea(area, outer) {
+    if (area.top === undefined || area.top >= area.y)
+        return area
+    const y = Math.max(area.top, area.y - outer)
+    return { x: area.x, y: y, w: area.w, h: area.h + area.y - y }
+}
+
 // Pixels of a tile in an area, with `wanted` pixels kept free around the screen's edge and `inner`
 // between tiles. Neighbours share the rounding, so the gap is the same everywhere.
 function pixels(t, area, inner, wanted) {

@@ -59,6 +59,20 @@ TestCase {
         chat.destroy()
     }
 
+    function test_top_bar() {
+        const { prefs, win } = make()
+        win.page = 0
+        const on = findChild(win.contentItem, "topBarOn"), corners = findChild(win.contentItem, "topBarCorners")
+        verify(on.checked)
+        verify(corners.enabled)
+        on.toggle()
+        on.toggled()
+        compare(prefs.topBar.enabled, false)
+        verify(!corners.enabled)
+        prefs.topBar.enabled = true
+        verify(corners.enabled)
+    }
+
     function test_search_keys() {
         const { win } = make()
         win.shortcuts = keys

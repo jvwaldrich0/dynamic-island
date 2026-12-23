@@ -395,6 +395,27 @@ QQC.ApplicationWindow {
                         onAccepted: win.prefs.style.accent = selectedColor.toString()
                     }
                     Item { Kirigami.FormData.isSection: true }
+                    QQC.CheckBox {
+                        objectName: "topBarOn"
+                        Kirigami.FormData.label: "With maximized windows:"
+                        text: "Join the island and the addons into a top bar"
+                        checked: win.prefs.topBar.enabled
+                        onToggled: win.prefs.topBar.enabled = checked
+                    }
+                    QQC.CheckBox {
+                        objectName: "topBarCorners"
+                        text: "Round the screen's corners below it"
+                        enabled: win.prefs.topBar.enabled
+                        checked: win.prefs.topBar.corners
+                        onToggled: win.prefs.topBar.corners = checked
+                    }
+                    QQC.Label {
+                        Layout.maximumWidth: 380
+                        wrapMode: Text.WordWrap
+                        opacity: 0.7
+                        text: "Maximized windows then start below the bar instead of going under the island."
+                    }
+                    Item { Kirigami.FormData.isSection: true }
                     SliderRow {
                         objectName: "islandScale"
                         Kirigami.FormData.label: "Size:"

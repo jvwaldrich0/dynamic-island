@@ -23,6 +23,8 @@ public:
     void setInput(const QRegion &region);
     // The visible outline. Only used while compositing is off, when see-through pixels would be black.
     void setOutline(const QRegion &region);
+    // Keeps this much of the screen's top free of maximized windows, in the window's units.
+    void setReserved(int height);
     // Takes the keyboard, or gives it back to the window that had it.
     void setKeyboard(bool on);
 
@@ -35,6 +37,9 @@ public:
 
     // Where a window this wide goes on a screen with this geometry.
     static QPoint topCentre(const QRect &screen, int width);
+    // What to keep free at the top of the whole desktop for that much of a screen's, or 0 when it would
+    // take from a screen above. X11 counts it from the top of all the screens together.
+    static int strut(const QRect &screen, const QList<QRect> &others, int height);
     // rect in device pixels, rounded outwards so a scaled screen never loses the pill's edge.
     static QRect toDevice(const QRect &rect, qreal ratio);
 
@@ -51,12 +56,14 @@ private:
     void applyAcceptsFocus();
     void applyInput();
     void applyOutline();
+    void applyReserved();
     void followPrimaryScreen();
 
     QWindow *m_window;
     QPointer<QScreen> m_screen;
     QRegion m_input;
     QRegion m_outline;
+    int m_reserved = 0;
     WId m_previousFocus = 0;
     bool m_composited = true;
     bool m_floating = false;

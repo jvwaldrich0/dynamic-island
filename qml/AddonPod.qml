@@ -28,12 +28,15 @@ Item {
     property var opened: null
     readonly property bool expanded: opened !== null && opened.hasDetail && !folded
 
-    readonly property real cornerRadius: bar.pill ? Math.min(height / 2, expanded ? 20 : bar.barHeight / 2) : Math.min(height / 2, expanded ? 20 : bar.cornerRadius)
-    readonly property var shape: ({ rect: Qt.rect(x, y, width, height), radius: outline.r, topRadius: outline.topR, ear: outline.ear })
+    readonly property real cornerRadius: pill ? Math.min(height / 2, expanded ? 20 : bar.blockHeight / 2) : Math.min(height / 2, expanded ? 20 : bar.cornerRadius)
+    // Part of the top bar it has no outline of its own, except for what opens out below the bar.
+    readonly property bool pill: bar.pill && !bar.joinedUp
+    readonly property real inBar: bar.joinedUp ? Math.min(height, bar.stripBottom - (bar.lightLook && height > bar.stripBottom + 1 ? 1 : 0)) : 0
+    readonly property var shape: ({ rect: Qt.rect(x, y + inBar, width, height - inBar), radius: outline.r, topRadius: outline.topR, ear: outline.ear })
 
     visible: !empty && height > 0.5
     width: expanded ? Math.max(restingWidth, Math.min(detailWidth + 32, restingWidth + spare)) : restingWidth
-    height: folded || empty ? 0 : bar.barHeight + (expanded ? detail.implicitHeight + 20 : 0)
+    height: folded || empty ? 0 : bar.blockHeight + (expanded ? detail.implicitHeight + 20 : 0)
     // Opens out with the island's spring; the rest, like a longer number, settles quietly.
     component Move: NumberAnimation {
         duration: pod.expanded ? 420 : 260
@@ -45,15 +48,20 @@ Item {
     // Where the closed block is, for its popup.
     function place(item) {
         const at = mapToItem(item, 0, 0)
-        return { x: at.x, y: at.y, w: width, h: Math.min(height, bar.barHeight) }
+        return { x: at.x, y: at.y, w: width, h: Math.min(height, bar.blockHeight) }
     }
 
     NotchShape {
         id: outline
-        anchors.fill: parent
-        r: pod.cornerRadius
-        ear: pod.bar.pill ? 0 : Math.min(pod.bar.earSize, pod.height)
-        topR: pod.bar.pill ? r : 0
+        objectName: "podShape"
+        y: pod.inBar
+        width: parent.width
+        height: parent.height - y
+        visible: height > 0
+        hanging: y > 0
+        r: Math.min(pod.cornerRadius, hanging ? height * 0.6 : height)
+        ear: pod.pill ? 0 : Math.min(pod.bar.earSize * (pod.bar.joinedUp ? 1 : 1 - pod.bar.merge), hanging ? height * 0.4 : height)
+        topR: pod.pill ? r : 0
         fill: Qt.rgba(palette.window.r, palette.window.g, palette.window.b, pod.bar.fillOpacity)
         edged: pod.bar.lightLook
         edge: Qt.rgba(0, 0, 0, 0.14)
@@ -77,7 +85,7 @@ Item {
     Connections {
         target: hover
         function onPointChanged() {
-            if (hover.hovered && !opening.running && hover.point.position.y < pod.bar.barHeight)
+            if (hover.hovered && !opening.running && hover.point.position.y < pod.bar.blockHeight)
                 pod.opened = pod.pointed()
         }
     }
@@ -93,7 +101,8 @@ Item {
             id: row
             objectName: "addonRow"
             x: pod.alignRight ? parent.width - width - pod.padding : pod.padding
-            height: pod.bar.barHeight
+            height: pod.bar.blockHeight
+            Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
             spacing: 18
             // Gone before the block has folded: Qt's software renderer can leave the last bit drawn.
             opacity: pod.folded ? 0 : 1
@@ -124,7 +133,7 @@ Item {
             x: 16
             // The width it will have, not the one it's growing through, so its text doesn't move.
             width: Math.max(pod.restingWidth, Math.min(pod.detailWidth + 32, pod.restingWidth + pod.spare)) - 32
-            y: pod.bar.barHeight + 4
+            y: pod.bar.blockHeight + 4
             accounts: pod.opened ? pod.opened.accounts : []
             remaining: pod.opened ? pod.opened.options.remaining === true : false
             now: pod.bar.now.getTime()

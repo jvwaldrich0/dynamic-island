@@ -4,8 +4,74 @@
 #include <KWindowEffects>
 #include <KWindowSystem>
 #include <LayerShellQt/Window>
+#include <QPainter>
 #include <QPainterPath>
+#include <QPointer>
+#include <QRasterWindow>
 #include <QRegion>
+#include <QScreen>
+
+namespace
+{
+// On Wayland the island's own surface can't keep room for itself: then another panel's room would push
+// it down. An empty one along the top does it instead, and lets every click through.
+class Spacer : public QRasterWindow
+{
+public:
+    explicit Spacer(QWindow *island)
+        : m_island(island)
+    {
+        setObjectName(QStringLiteral("islandSpacer"));
+        QSurfaceFormat clear = format();
+        clear.setAlphaBufferSize(8);
+        setFormat(clear);
+        setFlags(Qt::FramelessWindowHint | Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus);
+        setScreen(island->screen());
+        auto *layer = LayerShellQt::Window::get(this);
+        layer->setScope(QStringLiteral("dock"));
+        layer->setLayer(LayerShellQt::Window::LayerBottom);
+        layer->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorTop) | LayerShellQt::Window::AnchorLeft | LayerShellQt::Window::AnchorRight);
+        layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+        QObject::connect(island, &QObject::destroyed, this, &QObject::deleteLater);
+    }
+    void setSpace(int height)
+    {
+        LayerShellQt::Window::get(this)->setExclusiveZone(height);
+        resize(m_island->screen() ? m_island->screen()->size().width() : 1, height);
+        show();
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setCompositionMode(QPainter::CompositionMode_Source);
+        p.fillRect(QRect(QPoint(), size()), Qt::transparent);
+    }
+
+private:
+    QWindow *m_island;
+};
+}
+
+void InputRegion::reserve(QWindow *window, int height)
+{
+    if (!window)
+        return;
+    if (KWindowSystem::isPlatformX11()) {
+        X11Window::get(window)->setReserved(height);
+        return;
+    }
+    static QPointer<Spacer> spacer;
+    // Made anew on another screen: a layer surface can't move.
+    if (spacer && (height <= 0 || spacer->screen() != window->screen()))
+        delete spacer;
+    if (height <= 0)
+        return;
+    if (!spacer)
+        spacer = new Spacer(window);
+    spacer->setSpace(height);
+}
 
 QRect InputRegion::maskRect(const QRectF &rect)
 {

@@ -98,6 +98,7 @@ void X11Window::shown()
     applyType();
     applyAcceptsFocus();
     applyInput();
+    applyReserved();
     place();
 }
 
@@ -110,6 +111,8 @@ void X11Window::followPrimaryScreen()
         return;
     m_window->setScreen(m_screen);
     connect(m_screen, &QScreen::geometryChanged, this, &X11Window::place);
+    connect(m_screen, &QScreen::geometryChanged, this, &X11Window::applyReserved);
+    applyReserved();
     place();
 }
 
@@ -202,6 +205,52 @@ void X11Window::applyOutline()
     }
     // An empty mask would show the whole window again.
     m_window->setMask(m_outline.isEmpty() ? QRegion(0, 0, 1, 1) : m_outline);
+}
+
+void X11Window::setReserved(int height)
+{
+    if (height == m_reserved)
+        return;
+    m_reserved = height;
+    applyReserved();
+}
+
+int X11Window::strut(const QRect &screen, const QList<QRect> &others, int height)
+{
+    if (height <= 0)
+        return 0;
+    for (const QRect &other : others)
+        if (other.top() < screen.top() && other.left() <= screen.right() && other.right() >= screen.left())
+            return 0;
+    return screen.top() + height;
+}
+
+void X11Window::applyReserved()
+{
+    if (!m_screen || !m_window->handle())
+        return;
+    const qreal ratio = m_screen->devicePixelRatio();
+    // Where a screen starts is in device pixels already; only its size is scaled.
+    const auto device = [](const QScreen *s) { return QRect(s->geometry().topLeft(), (QSizeF(s->geometry().size()) * s->devicePixelRatio()).toSize()); };
+    const QRect screen = device(m_screen);
+    QList<QRect> others;
+    for (const QScreen *s : qGuiApp->screens())
+        if (s != m_screen)
+            others << device(s);
+    const uint32_t top = strut(screen, others, qCeil(m_reserved * ratio));
+    // left, right, top, bottom, then where each of them starts and ends.
+    const uint32_t partial[12] = {0, 0, top, 0, 0, 0, 0, 0, top ? uint32_t(screen.left()) : 0, top ? uint32_t(screen.right()) : 0, 0, 0};
+    auto *x11 = qGuiApp->nativeInterface<QNativeInterface::QX11Application>();
+    if (!x11)
+        return;
+    xcb_connection_t *c = x11->connection();
+    const char name[] = "_NET_WM_STRUT_PARTIAL";
+    auto *atom = xcb_intern_atom_reply(c, xcb_intern_atom(c, 0, sizeof name - 1, name), nullptr);
+    if (!atom)
+        return;
+    xcb_change_property(c, XCB_PROP_MODE_REPLACE, xcb_window_t(m_window->winId()), atom->atom, XCB_ATOM_CARDINAL, 32, 12, partial);
+    free(atom);
+    xcb_flush(c);
 }
 
 void X11Window::setKeyboard(bool on)

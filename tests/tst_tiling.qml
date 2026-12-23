@@ -363,6 +363,20 @@ Item {
             verify(many.cards[0].w < 132)
             verify(many.h <= 630)
         }
+        function test_room_for_the_top_bar_counts_as_gap() {
+            const area = { x: 0, y: 50, w: 1600, h: 850, top: 0 }
+            const whole = { x: 0, y: 0, w: 1, h: 1 }
+            // A wide gap already keeps clear of the bar: the tile is where it was without one.
+            compare(T.pixels(whole, T.workArea(area, 125), 0, 125), { x: 125, y: 125, w: 1350, h: 650 })
+            // A narrow one or none starts below it.
+            compare(T.pixels(whole, T.workArea(area, 8), 0, 8), { x: 8, y: 50, w: 1584, h: 842 })
+            compare(T.pixels(whole, T.workArea(area, 0), 0, 0), { x: 0, y: 50, w: 1600, h: 850 })
+            // A panel up there keeps its own room.
+            compare(T.workArea({ x: 0, y: 50, w: 1600, h: 850, top: 30 }, 125).y, 30)
+            compare(T.workArea({ x: 0, y: 30, w: 1600, h: 870, top: 30 }, 125).y, 30)
+            compare(T.workArea({ x: 0, y: 30, w: 1600, h: 870 }, 125).y, 30)
+        }
+
         function test_gaps_are_even() {
             const area = { x: 0, y: 0, w: 1921, h: 1080 }
             const p = T.DEFAULTS[1].tiles.map(t => T.pixels(t, area, 15, 15))

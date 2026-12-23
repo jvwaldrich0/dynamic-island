@@ -38,7 +38,7 @@ Item {
     property real cardW: contentW + 2 * padding
     property real cardH: (plan.h > 0 ? tabH : content.item ? content.item.implicitHeight : 0) + 2 * padding
     property real cardX: Math.max(8, Math.min(bar.width - (contentW + 2 * padding) - 8, Math.round(plan.kind === "menu" ? leftEdge : centre - contentW / 2 - padding)))
-    readonly property real cardTop: (bar.pill ? 6 : 0) + bar.barHeight + 8
+    readonly property real cardTop: bar.blocksTop + bar.blockHeight + 8
     // Steps down while a notification needs its place.
     readonly property bool inTheWay: open && bar.alertRect.width > 0 && cardX < bar.alertRect.right + 8 && cardX + cardW > bar.alertRect.left - 8
     readonly property real dodge: inTheWay ? Math.max(0, bar.alertRect.bottom + 8 - cardTop) : 0
