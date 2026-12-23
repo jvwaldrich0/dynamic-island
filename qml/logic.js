@@ -1307,3 +1307,57 @@ function rememberApp(apps, n) {
         return apps
     return apps.concat([{ key: key, name: n.app, icon: n.icon, kind: kind }])
 }
+
+// --- The panel's icons ---
+
+// Its tabs, in the order they start in. The first ones are pinned until the user picks; the rest start in the ⋯ menu.
+const PANEL_TABS = [
+    { key: "home", label: "Home", icon: "go-home" },
+    { key: "music", label: "Music", icon: "media-playback-start" },
+    { key: "timer", label: "Timer", icon: "chronometer" },
+    { key: "mixer", label: "Sound Mixer", icon: "view-media-equalizer" },
+    { key: "notifications", label: "Notifications", icon: "notifications" },
+    { key: "rosary", label: "Rosary", icon: "qrc:/data/rosary.svg" },
+    { key: "todo", label: "To-Do", icon: "view-list-symbolic" },
+    { key: "system", label: "System", icon: "utilities-system-monitor-symbolic" },
+    { key: "network", label: "Network", icon: "qrc:/data/network/wifi-4.svg" },
+    { key: "bluetooth", label: "Bluetooth", icon: "network-bluetooth" },
+    { key: "screens", label: "Screens", icon: "brightness-high-symbolic" },
+    { key: "clipboard", label: "Clipboard", icon: "edit-paste-symbolic", tool: true },
+    { key: "notes", label: "Notes", icon: "document-edit-symbolic", tool: true },
+    { key: "shelf", label: "Shelf", icon: "folder-download-symbolic", tool: true },
+    { key: "links", label: "Quick links", icon: "link-symbolic", tool: true },
+    { key: "color", label: "Colour picker", icon: "color-picker-symbolic", tool: true }
+]
+const QUICK_BUTTONS = [
+    { key: "battery", label: "Battery", icon: "battery-full" },
+    { key: "volume", label: "Volume", icon: "audio-volume-high" },
+    { key: "wifi", label: "Wi-Fi", icon: "qrc:/data/network/wifi-4.svg" },
+    { key: "bluetooth", label: "Bluetooth", icon: "network-bluetooth-activated" },
+    { key: "dnd", label: "Do not disturb", icon: "notifications-disabled" },
+    { key: "awake", label: "Keep awake", icon: "system-suspend-inhibited" },
+    { key: "screenshot", label: "Screenshot", icon: "camera-photo-symbolic" },
+    { key: "lock", label: "Lock screen", icon: "system-lock-screen-symbolic" }
+]
+// The pinned tabs' keys from the saved JSON. Nothing saved: the ones above, and the tool last used
+// (extraTool), which had a place of its own before they could be chosen.
+function pinnedTabs(saved, extraTool) {
+    try {
+        const list = JSON.parse(saved)
+        if (Array.isArray(list))
+            return list.filter(k => typeof k === "string")
+    } catch (e) {}
+    return PANEL_TABS.filter(t => !t.tool || t.key === extraTool).map(t => t.key)
+}
+// The keys with one put at a place among them, or taken out for -1.
+function repin(keys, key, index) {
+    const out = keys.filter(k => k !== key)
+    if (index >= 0)
+        out.splice(index, 0, key)
+    return out
+}
+// What to save after a choice among the ones shown: the pinned ones that aren't here now (Bluetooth
+// without its adapter, say) stay pinned.
+function keepPinned(before, items, next) {
+    return next.concat(before.filter(k => !items.some(i => i.key === k)))
+}

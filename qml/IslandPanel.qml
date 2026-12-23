@@ -44,8 +44,9 @@ HomePanel {
         panel.closeRequested()
         panel.island.notificationClicked(entry, origin)
     }
-    extraTool: panel.island.extraTool
-    onExtraToolChanged: panel.island.extraTool = extraTool
+    pinned: panel.island.pinned
+    onPinnedPicked: keys => panel.island.pinnedPicked(keys)
+    onQuickHiddenPicked: keys => panel.island.quickHiddenPicked(keys)
     player: panel.island.player
     playerChoices: panel.island.playerChoices
     onPlayerPicked: p => panel.island.playerPicked(p)

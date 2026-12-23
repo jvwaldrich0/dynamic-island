@@ -103,7 +103,9 @@ FocusScope {
     readonly property bool showHistoryChip: mode === "idle" && idleMode === "glances" && newNotifications > 0
     readonly property real historyChipWidth: showHistoryChip ? historyChip.width + 8 : 0
     signal notificationsLeft()
-    property string extraTool: "clipboard"
+    property var pinned: L.pinnedTabs("", "clipboard")
+    signal pinnedPicked(var keys)
+    signal quickHiddenPicked(var keys)
     // The clipboard and notes tabs need typing; the rest of the time the island never takes the keyboard.
     readonly property bool wantsKeyboard: searching || open && panelLoader.item !== null && (panelLoader.item.wantsKeyboard || openedByKeyboard)
     property bool systemControls: true
@@ -448,7 +450,6 @@ FocusScope {
     property string requestedTab: ""
     function addToShelf(urls) {
         shelf = shelf.concat(urls.filter(u => !shelf.includes(u)))
-        extraTool = "shelf"
         requestedTab = "shelf"
         open = true
         if (panelLoader.item)

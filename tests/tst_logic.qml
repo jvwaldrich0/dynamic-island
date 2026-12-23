@@ -804,6 +804,16 @@ TestCase {
         compare(L.pomodoroMessage("break", "work", 25), { title: "Back to focus", body: "25 minutes of focus" })
     }
 
+    function test_pinned_tabs() {
+        const usual = L.pinnedTabs("", "notes")
+        verify(usual.includes("home") && usual.includes("notes") && !usual.includes("clipboard"))
+        compare(L.pinnedTabs("[]", "notes"), [])
+        compare(L.pinnedTabs('["timer","home"]', "notes"), ["timer", "home"])
+        compare(L.pinnedTabs("broken", "links").includes("links"), true)
+        compare(L.repin(["a", "b", "c"], "c", 0), ["c", "a", "b"])
+        compare(L.repin(["a", "b"], "a", -1), ["b"])
+        compare(L.keepPinned(["a", "gone", "b"], [{ key: "a" }, { key: "b" }], ["b"]), ["b", "gone"])
+    }
     function test_bluetooth_summary() {
         compare(L.bluetoothSummary([]), { badge: "", label: "Bluetooth" })
         compare(L.bluetoothSummary(undefined), { badge: "", label: "Bluetooth" })

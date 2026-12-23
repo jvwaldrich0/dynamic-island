@@ -917,8 +917,9 @@ Window {
                     conversation.ask(question)
                 }
                 tiling: prefs.tiling.enabled ? tiles : null
-                extraTool: prefs.panel.extraTool
-                onExtraToolChanged: prefs.panel.extraTool = extraTool
+                pinned: L.pinnedTabs(prefs.panel.pinned, prefs.panel.extraTool)
+                onPinnedPicked: keys => prefs.panel.pinned = JSON.stringify(keys)
+                onQuickHiddenPicked: keys => prefs.quickButtons.hidden = keys
                 focus: true
                 onWantsKeyboardChanged: root.updateKeyboard()
                 onOpenedByKeyboardChanged: root.updateKeyboard()

@@ -142,7 +142,7 @@ QQC.ApplicationWindow {
             { label: "Calendar", icon: "view-calendar" },
             { label: "Weather", icon: "weather-few-clouds" },
             { label: "Catholic prayer", source: "qrc:/data/cross.svg" },
-            { label: "Quick buttons", icon: "view-grid" },
+            { label: "Panel icons", icon: "view-grid" },
             { label: "Quick links", icon: "link" },
             { label: "Addons", icon: "preferences-plugin" },
             { label: "Window layouts", icon: "view-split-left-right" },
@@ -1237,28 +1237,38 @@ QQC.ApplicationWindow {
                 }
             }
             Page {
-                title: "Quick buttons"
-                Kirigami.FormLayout {
+                title: "Panel icons"
+                ColumnLayout {
+                    id: iconsForm
                     Layout.fillWidth: true
-                    Repeater {
-                        model: [
-                            { key: "battery", label: "Battery" },
-                            { key: "volume", label: "Volume" },
-                            { key: "wifi", label: "Wi-Fi" },
-                            { key: "bluetooth", label: "Bluetooth" },
-                            { key: "dnd", label: "Do not disturb" },
-                            { key: "awake", label: "Keep screen awake" },
-                            { key: "screenshot", label: "Screenshot" },
-                            { key: "lock", label: "Lock screen" }
-                        ]
-                        delegate: QQC.CheckBox {
-                            required property var modelData
-                            required property int index
-                            Kirigami.FormData.label: index === 0 ? "Show:" : ""
-                            text: modelData.label
-                            checked: !win.hiddenButtons.includes(modelData.key)
-                            onToggled: win.prefs.quickButtons.hidden = win.toggled(win.hiddenButtons, modelData.key, !checked)
-                        }
+                    Layout.leftMargin: Kirigami.Units.largeSpacing * 3
+                    Layout.rightMargin: Kirigami.Units.largeSpacing * 3
+                    spacing: Kirigami.Units.largeSpacing * 2
+                    readonly property var tabs: L.PANEL_TABS.filter(t => t.key !== "rosary" || win.prefs.catholic.rosary)
+                    readonly property var pinned: L.pinnedTabs(win.prefs.panel.pinned, win.prefs.panel.extraTool)
+                    readonly property var buttons: L.QUICK_BUTTONS.map(b => b.key)
+                    QQC.Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        opacity: 0.7
+                        text: "The pinned ones have an icon at the top of the open panel; the others are in its ⋯ menu. Click one to change that, or drag it. Tabs go in the order you want."
+                    }
+                    Own.IconPicker {
+                        objectName: "settingsTabPicker"
+                        Layout.fillWidth: true
+                        title: "Tabs"
+                        items: iconsForm.tabs
+                        pinned: iconsForm.pinned
+                        onPicked: keys => win.prefs.panel.pinned = JSON.stringify(L.keepPinned(iconsForm.pinned, iconsForm.tabs, keys))
+                    }
+                    Own.IconPicker {
+                        objectName: "settingsButtonPicker"
+                        Layout.fillWidth: true
+                        title: "Quick buttons"
+                        ordered: false
+                        items: L.QUICK_BUTTONS
+                        pinned: iconsForm.buttons.filter(k => !win.hiddenButtons.includes(k))
+                        onPicked: keys => win.prefs.quickButtons.hidden = iconsForm.buttons.filter(k => !keys.includes(k))
                     }
                 }
             }
