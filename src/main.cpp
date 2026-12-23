@@ -3,6 +3,7 @@
 #include <KWindowSystem>
 #include <LayerShellQt/Window>
 #include <QApplication>
+#include <QOpenGLContext>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 
@@ -16,6 +17,12 @@ int main(int argc, char *argv[])
 
     // Closing the settings window must not quit the island.
     app.setQuitOnLastWindowClosed(false);
+
+    // Plasma can have every app drawn without the graphics card, which leaves round corners jagged and
+    // effects out. Only this island goes back to the card, and only if it works; QT_QUICK_BACKEND wins.
+    if (!qEnvironmentVariableIsSet("QT_QUICK_BACKEND") && QQuickWindow::sceneGraphBackend() == QLatin1String("software")
+        && QOpenGLContext().create())
+        QQuickWindow::setSceneGraphBackend(QString());
 
     QQmlApplicationEngine engine;
     engine.loadFromModule("Island", "Main");
