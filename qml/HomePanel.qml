@@ -152,12 +152,15 @@ Item {
     readonly property var tabItems: L.PANEL_TABS.filter(t => t.key === "network" ? hasNetwork : t.key === "bluetooth" ? hasBluetooth : t.key === "screens" ? hasScreens
             : t.key === "rosary" ? rosary !== null : t.key !== "notifications" || (history !== null && history.settings.save))
         .map(t => t.key === "rosary" ? Object.assign({}, t, { label: (C.LABELS[rosary.language] || C.LABELS.en).rosary }) : t)
-    readonly property var pinnedItems: pinned.map(k => tabItems.find(t => t.key === k)).filter(t => t)
-    readonly property var otherItems: tabItems.filter(t => !pinned.includes(t.key))
-    // The open one, when it isn't pinned.
-    readonly property var guests: tab === "icons" ? [{ key: "icons", label: "Icons", icon: "window-pin" }] : otherItems.filter(t => t.key === tab)
+    // Network and Bluetooth have a quick button for an icon, so they aren't among the tabs' own.
+    readonly property var iconItems: tabItems.filter(t => !t.button)
+    readonly property var buttonItems: tabItems.filter(t => t.button && showQuickButtons && !quickHidden.includes(t.button))
+    readonly property var pinnedItems: pinned.map(k => iconItems.find(t => t.key === k)).filter(t => t)
+    readonly property var otherItems: iconItems.filter(t => !pinned.includes(t.key))
+    // The open one, when it has no icon at the top.
+    readonly property var guests: tab === "icons" ? [{ key: "icons", label: "Icons", icon: "window-pin" }] : tabItems.filter(t => t.key === tab && !pinnedItems.includes(t) && !buttonItems.includes(t))
     // The tabs the keyboard steps through, in order (the ⋯ menu isn't one).
-    readonly property var tabKeys: pinnedItems.concat(guests).map(t => t.key)
+    readonly property var tabKeys: pinnedItems.concat(guests, buttonItems).map(t => t.key)
     readonly property bool wantsKeyboard: tab === "clipboard" || tab === "notes" || tab === "todo" || tab === "rosary"
                                           || (bluetoothTab.item !== null && bluetoothTab.item.wantsCode)
                                           || (networkTab.item !== null && networkTab.item.wantsKeyboard)
@@ -365,6 +368,8 @@ Item {
         Binding { target: slot.item; property: "hidden"; value: slot.hidden; when: slot.item !== null }
         Binding { target: slot.item; property: "devices"; value: panel.btDevices; when: slot.item !== null }
         Binding { target: slot.item; property: "network"; value: panel.network; when: slot.item !== null }
+        Binding { target: slot.item; property: "tab"; value: panel.tab; when: slot.item !== null }
+        Binding { target: slot.item; property: "tabs"; value: panel.tabItems.map(t => t.key); when: slot.item !== null }
         Connections {
             target: slot.item
             ignoreUnknownSignals: true
@@ -647,9 +652,9 @@ Item {
                     objectName: "tabPicker"
                     width: buttonPicker.visible ? (parent.width - 32) * 0.6 : parent.width
                     title: "Tabs"
-                    items: panel.tabItems
+                    items: panel.iconItems
                     pinned: panel.pinned
-                    onPicked: keys => panel.pinnedPicked(L.keepPinned(panel.pinned, panel.tabItems, keys))
+                    onPicked: keys => panel.pinnedPicked(L.keepPinned(panel.pinned, panel.iconItems, keys))
                 }
                 IconPicker {
                     id: buttonPicker

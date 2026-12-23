@@ -1985,6 +1985,8 @@ Item {
                 property var hidden
                 property var devices
                 property var network
+                property string tab
+                property var tabs
                 property bool any: true
                 signal tabRequested(string tab)
                 width: 260
@@ -2013,6 +2015,30 @@ Item {
             slot.item.tabRequested("mixer")
             compare(panel.tab, "mixer")
             compare(menu.visible, false)
+        }
+
+        // Network and Bluetooth open from their quick button, which is their only icon.
+        function test_one_icon_for_network() {
+            const { island, panel } = openNetwork()
+            island.pinned = ["home", "network", "timer"]
+            findChild(panel, "quickSlot").sourceComponent = fakeButtons
+            island.systemControls = true
+            const buttons = findChild(panel, "quickSlot").item
+            tryVerify(() => findChild(island, "tab-network") === null)
+            compare(buttons.tab, "network")
+            verify(buttons.tabs.includes("network"))
+            compare(panel.tabKeys, ["home", "timer", "network"])
+            panel.tab = "home"
+            mouseClick(findChild(island, "tab-more"))
+            compare(findChild(island, "menu-network"), null)
+            buttons.tabRequested("network")
+            compare(panel.tab, "network")
+            // Put away: an icon only while it's open, like any other.
+            island.quickHidden = ["wifi"]
+            tryVerify(() => findChild(island, "tab-network") !== null)
+            panel.tab = "home"
+            tryVerify(() => findChild(island, "tab-network") === null)
+            compare(panel.tabKeys, ["home", "timer"])
         }
 
         function test_volume_alert_then_back() {

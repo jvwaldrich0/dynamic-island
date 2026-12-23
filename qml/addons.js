@@ -466,6 +466,17 @@ function networkShown(source) {
         return { icon: signalIcon(net.strength), name: net.name, vpn: vpn, dim: false }
     return { icon: networkIcon(source.hasWifi ? "wifi-off" : "cable-off"), name: "", vpn: vpn, dim: true }
 }
+// The panel's one button for it all: { icon, on, label, hint }. Without NetworkManager's word, only Wi-Fi on or off is known.
+function networkButton(source, wifiOn) {
+    const shown = networkShown(source)
+    const wifi = wifiOn && (!shown || source.hasWifi)
+    return {
+        icon: !shown ? networkIcon(wifi ? "wifi-4" : "wifi-off") : shown.dim && wifi ? signalIcon(-1) : shown.icon,
+        on: wifi || (shown !== null && !shown.dim),
+        label: (shown ? "Network" : "Wi-Fi") + (shown && shown.name ? " · " + shown.name : ""),
+        hint: shown && source.hasWifi ? " (right-click to turn Wi-Fi " + (wifi ? "off)" : "on)") : ""
+    }
+}
 function speedText(speed) { return speed >= 1000 ? speed / 1000 + " Gb/s" : speed > 0 ? speed + " Mb/s" : "" }
 // What a row of the Network tab says at its end.
 function linkState(link, hovered) {

@@ -19,6 +19,9 @@ Row {
     // NetworkControl, which knows at once when Wi-Fi goes on or off elsewhere.
     property var network: null
     readonly property bool wifiOn: network !== null && network.available ? network.wifiOn : SystemStatus.wifi
+    // The panel's open tab, and the ones it has.
+    property string tab
+    property var tabs: []
     // A tab the panel should switch to (the volume button opens the mixer).
     signal tabRequested(string tab)
 
@@ -114,28 +117,23 @@ Row {
     }
     QuickButton {
         objectName: "qb-wifi"
-        readonly property var joined: quick.network ? A.connected(quick.network.wifi) : null
-        label: (joined ? "Wi-Fi · " + joined.name : "Wi-Fi") + (quick.network && quick.network.available ? " (right-click for networks)" : "")
-        on: quick.wifiOn
-        iconName: A.networkIcon(quick.wifiOn ? "wifi-4" : "wifi-off")
-        onClicked: SystemStatus.setWifi(!quick.wifiOn)
-        onRightClicked: if (quick.network && quick.network.available) quick.tabRequested("network")
+        readonly property var shown: A.networkButton(quick.network, quick.wifiOn)
+        tab: "network"
+        name: "Network"
+        label: shown.label + shown.hint
+        on: shown.on
+        iconName: shown.icon
+        onToggled: SystemStatus.setWifi(!quick.wifiOn)
     }
     QuickButton {
         objectName: "qb-bluetooth"
-        label: quick.btSummary.label + " (right-click for connected devices)"
+        tab: "bluetooth"
+        name: "Bluetooth"
+        label: quick.btSummary.label + (quick.tabs.includes(tab) ? " (right-click to turn it " + (on ? "off)" : "on)") : "")
         badge: quick.btSummary.badge
-        onRightClicked: btPopup.open()
-        BluetoothDevices {
-            id: btPopup
-            objectName: "btPopup"
-            devices: quick.devices
-            y: parent.height + 8
-            x: parent.width - width
-        }
         on: SystemStatus.bluetooth
         iconName: "network-bluetooth-activated"
-        onClicked: SystemStatus.setBluetooth(!SystemStatus.bluetooth)
+        onToggled: SystemStatus.setBluetooth(!SystemStatus.bluetooth)
     }
     QuickButton {
         objectName: "qb-dnd"
@@ -171,20 +169,31 @@ Row {
         property bool on: false
         property string badge: ""
         property bool showTip: true
+        // The tab it opens, and its name, which slides out while that's the open one. A right-click is
+        // the switch then; a computer without that tab has the switch on the click itself.
+        property string tab
+        property string name
+        readonly property bool open: tab !== "" && quick.tab === tab
+        property real grow: open ? 1 : 0
+        Behavior on grow { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+        signal toggled()
         signal clicked()
         signal rightClicked()
+        onClicked: if (tab !== "") quick.tabs.includes(tab) ? quick.tabRequested(tab) : toggled()
+        onRightClicked: if (tab !== "") toggled()
         signal scrolled(int delta)
 
         visible: !quick.hidden.includes(objectName.slice(3))
         anchors.verticalCenter: parent.verticalCenter
-        width: 30
+        width: 30 + (nameText.implicitWidth + 13) * grow
         height: 30
         radius: 15
-        color: on ? palette.accent : area.containsMouse ? palette.button : palette.base
+        color: on ? palette.accent : open || area.containsMouse ? palette.button : palette.base
         Behavior on color { ColorAnimation { duration: 150 } }
 
         Kirigami.Icon {
-            anchors.centerIn: parent
+            x: 7.5 + 2 * button.grow
+            anchors.verticalCenter: parent.verticalCenter
             width: 15
             height: 15
             source: button.iconName
@@ -192,6 +201,18 @@ Row {
             Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
             color: parent.on ? "#ffffff" : palette.windowText
             isMask: true
+        }
+        Text {
+            id: nameText
+            x: 31
+            anchors.verticalCenter: parent.verticalCenter
+            width: implicitWidth * button.grow
+            clip: true
+            opacity: button.grow
+            text: button.name
+            color: button.on ? "#ffffff" : palette.windowText
+            font.pixelSize: 13
+            font.weight: Font.DemiBold
         }
         Rectangle {
             visible: button.badge !== ""

@@ -139,8 +139,8 @@ The panel opens on Home. The other tabs are one click, or one number key, away.
 - **To-Do:** add tasks, tick them off and clear the done ones.
 - **Rosary:** the day's mysteries, one prayer at a time (if turned on). See [Catholic prayer](#catholic-prayer).
 - **System:** how busy the processor is and how hot (a one minute graph), memory, graphics, drive space, battery, network speed, and the three apps using the most. Stop closes an app the normal way, after asking. It reads nothing while the tab is closed.
-- **Bluetooth:** on the left your paired devices, with how much battery each has left; click one to connect or disconnect it, or point at it and use the bin to forget it. On the right, Search looks for new devices for half a minute; click one to pair and connect it, with any code or PIN asked for right there. The two switches turn Bluetooth on or off and make the computer visible to other devices. Shown only when the computer has Bluetooth.
-- **Network:** Wi-Fi, Ethernet, VPN and proxy, each with how it's doing. Shown while NetworkManager runs. See [Network](#network).
+- **Bluetooth:** on the left your paired devices, with how much battery each has left; click one to connect or disconnect it, or point at it and use the bin to forget it. On the right, Search looks for new devices for half a minute; click one to pair and connect it, with any code or PIN asked for right there. The two switches turn Bluetooth on or off and make the computer visible to other devices. Opens from the Bluetooth button, and only when the computer has Bluetooth.
+- **Network:** Wi-Fi, Ethernet, VPN and proxy, each with how it's doing. Opens from the Network button while NetworkManager runs. See [Network](#network).
 - **Screens:** the brightness of each screen, and Night Light with how warm it gets.
 - **The `⋯` menu:** clipboard history, notes, a shelf for dragged files, quick links to sites and folders, and a colour picker.
 
@@ -185,7 +185,7 @@ Over a full-screen game or film, alerts still show for a moment. Notifications o
 
 **Choose the icons:** open the `⋯` menu and pick Choose icons…, or go to Settings → Panel icons. Click a tab or a quick button to pin it at the top or put it in the `⋯` menu, or drag it there. The tabs go in the order you drag them to.
 
-**Quick buttons:** battery, volume, Wi-Fi, Bluetooth (with a badge for a connected device's battery), do not disturb, keeping the screen awake, screenshot and lock. A right-click on Wi-Fi opens the Network tab. They use `wpctl`, `nmcli`, `bluetoothctl`, `spectacle` and `loginctl`.
+**Quick buttons:** battery, volume, network, Bluetooth (with a badge for a connected device's battery), do not disturb, keeping the screen awake, screenshot and lock. Network and Bluetooth open their tab with a click, and turn Wi-Fi or Bluetooth on and off with a right-click. The network button shows the Wi-Fi signal or the cable. They use `wpctl`, `nmcli`, `bluetoothctl`, `spectacle` and `loginctl`.
 
 ## Addons
 

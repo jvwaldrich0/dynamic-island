@@ -807,6 +807,8 @@ TestCase {
     function test_pinned_tabs() {
         const usual = L.pinnedTabs("", "notes")
         verify(usual.includes("home") && usual.includes("notes") && !usual.includes("clipboard"))
+        // Those have a quick button.
+        verify(!usual.includes("network") && !usual.includes("bluetooth"))
         compare(L.pinnedTabs("[]", "notes"), [])
         compare(L.pinnedTabs('["timer","home"]', "notes"), ["timer", "home"])
         compare(L.pinnedTabs("broken", "links").includes("links"), true)
