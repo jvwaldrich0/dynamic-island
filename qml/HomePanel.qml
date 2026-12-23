@@ -106,6 +106,11 @@ Item {
     readonly property bool hasBluetooth: bluetooth !== null && bluetooth.available
     // An adapter can be unplugged while its tab is open.
     onHasBluetoothChanged: if (!hasBluetooth && tab === "bluetooth") tab = "home"
+    // NetworkControl and ProxySettings; their tab is shown while NetworkManager runs.
+    property var network: null
+    property var proxy: null
+    readonly property bool hasNetwork: network !== null && network.available
+    onHasNetworkChanged: if (!hasNetwork && tab === "network") tab = "home"
     // ScreenBrightness and NightLight; their tab is shown when there's one to change.
     property var screens: null
     property var night: null
@@ -159,6 +164,7 @@ Item {
         { divider: true },
         { key: "todo", label: "To-Do", icon: "view-list-symbolic" },
         { key: "system", label: "System", icon: "utilities-system-monitor-symbolic" },
+        ...(hasNetwork ? [{ key: "network", label: "Network", icon: "network-wireless" }] : []),
         ...(hasBluetooth ? [{ key: "bluetooth", label: "Bluetooth", icon: "network-bluetooth" }] : []),
         ...(hasScreens ? [{ key: "screens", label: "Screens", icon: "brightness-high-symbolic" }] : []),
         { key: extra.key, label: extra.label, icon: extra.icon, name: "extra" },
@@ -168,11 +174,13 @@ Item {
     readonly property var tabKeys: tabList.filter(t => !t.divider && t.key !== "more").map(t => t.key)
     readonly property bool wantsKeyboard: tab === "clipboard" || tab === "notes" || tab === "todo" || tab === "rosary"
                                           || (bluetoothTab.item !== null && bluetoothTab.item.wantsCode)
+                                          || (networkTab.item !== null && networkTab.item.wantsKeyboard)
     // Home and Screens are shorter than the other tabs; the island shrinks to them. 0 means use the full height.
     readonly property real fitHeight: tab === "home" ? tabContent.y + homeTab.implicitHeight
                                       : tab === "screens" && screensTab.item ? tabContent.y + screensTab.item.implicitHeight : 0
     readonly property bool typing: (clipboardTab.item && clipboardTab.item.typing) || (notesTab.item && notesTab.item.typing)
                                    || (todoTab.item && todoTab.item.typing) || (bluetoothTab.item && bluetoothTab.item.typing)
+                                   || (networkTab.item && networkTab.item.typing)
                                    || (screensTab.item && screensTab.item.typing)
                                    // Praying the rosary keeps the panel open with the pointer elsewhere, too.
                                    || (tab === "rosary" && rosary !== null && rosary.praying) || false
@@ -385,6 +393,12 @@ Item {
         target: quickSlot.item
         property: "devices"
         value: panel.btDevices
+        when: quickSlot.item !== null
+    }
+    Binding {
+        target: quickSlot.item
+        property: "network"
+        value: panel.network
         when: quickSlot.item !== null
     }
 
@@ -640,6 +654,16 @@ Item {
             anchors.fill: parent
             active: panel.tab === "system"
             sourceComponent: SystemTab { stats: SystemStats }
+        }
+        Loader {
+            id: networkTab
+            objectName: "networkTab"
+            anchors.fill: parent
+            active: panel.tab === "network" && panel.hasNetwork
+            sourceComponent: NetworkTab {
+                source: panel.network
+                proxy: panel.proxy
+            }
         }
         Loader {
             id: bluetoothTab

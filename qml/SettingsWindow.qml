@@ -35,6 +35,7 @@ QQC.ApplicationWindow {
     property var phones: null
     property var prices: null
     property var bluetooth: null
+    property var network: null
     property var screens: null
     property var night: null
     property var gpu: null
@@ -1350,6 +1351,7 @@ QQC.ApplicationWindow {
                     phones: win.phones
                     prices: win.prices
                     bluetooth: win.bluetooth
+                    network: win.network
                     screens: win.screens
                     night: win.night
                     gpu: win.gpu

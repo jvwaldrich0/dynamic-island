@@ -3,6 +3,7 @@ import QtQuick.Controls as QQC
 import org.kde.kirigami as Kirigami
 import Island
 import "logic.js" as L
+import "addons.js" as A
 
 Row {
     id: quick
@@ -13,6 +14,9 @@ Row {
     // Connected Bluetooth devices: the emptiest battery shows as a badge on the Bluetooth button.
     property var devices: []
     readonly property var btSummary: L.bluetoothSummary(devices)
+    // NetworkControl, which knows at once when Wi-Fi goes on or off elsewhere.
+    property var network: null
+    readonly property bool wifiOn: network !== null && network.available ? network.wifiOn : SystemStatus.wifi
     // A tab the panel should switch to (the volume button opens the mixer).
     signal tabRequested(string tab)
 
@@ -108,10 +112,12 @@ Row {
     }
     QuickButton {
         objectName: "qb-wifi"
-        label: "Wi-Fi"
-        on: SystemStatus.wifi
-        iconName: SystemStatus.wifi ? "network-wireless" : "network-wireless-disconnected"
-        onClicked: SystemStatus.setWifi(!SystemStatus.wifi)
+        readonly property var joined: quick.network ? A.connected(quick.network.wifi) : null
+        label: (joined ? "Wi-Fi · " + joined.name : "Wi-Fi") + (quick.network && quick.network.available ? " (right-click for networks)" : "")
+        on: quick.wifiOn
+        iconName: quick.wifiOn ? "network-wireless" : "network-wireless-disconnected"
+        onClicked: SystemStatus.setWifi(!quick.wifiOn)
+        onRightClicked: if (quick.network && quick.network.available) quick.tabRequested("network")
     }
     QuickButton {
         objectName: "qb-bluetooth"

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Dialogs
 import org.kde.kirigami as Kirigami
 import Island
 import "logic.js" as L
@@ -59,8 +60,19 @@ Window {
         traceStep("first frame drawn")
     }
 
+    // The panel is done typing: the keyboard goes back to the window it came from, which isn't the user
+    // going to another app.
+    property bool hadKeyboard: false
+    Timer {
+        id: handingBack
+        interval: 400
+    }
     function updateKeyboard() {
-        InputRegion.setKeyboard(root, island.wantsKeyboard || addonBar.wantsKeyboard, island.openedByKeyboard || island.searching)
+        const wanted = island.wantsKeyboard || addonBar.wantsKeyboard
+        if (hadKeyboard && !wanted)
+            handingBack.restart()
+        hadKeyboard = wanted
+        InputRegion.setKeyboard(root, wanted, island.openedByKeyboard || island.searching)
         // Back to the island, whose panel expects the keys.
         if (!addonBar.wantsKeyboard && !island.searching)
             island.forceActiveFocus()
@@ -105,6 +117,7 @@ Window {
         phones: kdeConnect
         prices: priceSource
         bluetooth: btWatcher
+        network: networkControl
         screens: screenBrightness
         night: nightLight
         gpu: nvidiaStats
@@ -178,6 +191,36 @@ Window {
         }
     }
 
+    NetworkControl {
+        id: networkControl
+        function makeWay() {
+            island.open = false
+            addonBar.closePopup()
+        }
+        onSettingsOpened: makeWay()
+        onImportWanted: {
+            makeWay()
+            vpnDialog.open()
+        }
+        // The section the Network tab opens on next, when not its usual one.
+        property string wanted: ""
+        // Back to the list the window to choose the file took the place of: the VPN is in it, or why it isn't.
+        onImported: {
+            wanted = "vpn"
+            if (!island.open)
+                island.openTabFromKeyboard("network")
+        }
+    }
+
+    ProxySettings { id: proxySettings }
+
+    FileDialog {
+        id: vpnDialog
+        title: "Choose a VPN's file"
+        nameFilters: ["VPN (*.conf *.ovpn)", "All files (*)"]
+        onAccepted: networkControl.importVpn(selectedFile)
+    }
+
     JobWatcher {
         enabled: prefs.show.jobs
         onUpdated: (key, props) => jobsModel.update(key, props)
@@ -205,7 +248,7 @@ Window {
     // Clicking into another app closes the panel; the pointer may never have touched it.
     Connections {
         target: fullScreen
-        function onSwitched() { island.open = false }
+        function onSwitched() { if (!handingBack.running) island.open = false }
     }
     WindowTiler {
         id: windowTiler
@@ -764,6 +807,7 @@ Window {
             phones: kdeConnect
             prices: priceSource
             bluetooth: btWatcher
+            network: networkControl
             screens: screenBrightness
             night: nightLight
             weather: weatherSource
@@ -905,6 +949,8 @@ Window {
                 updatePackages: updatesWatcher.packages
                 btDevices: btWatcher.devices
                 bluetooth: btWatcher
+                network: networkControl
+                proxy: proxySettings
                 screens: screenBrightness
                 night: nightLight
                 onUpgradeRequested: updatesWatcher.upgrade()

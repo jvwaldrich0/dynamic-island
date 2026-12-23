@@ -26,6 +26,8 @@ HomePanel {
     updatePackages: panel.island.updatePackages
     btDevices: panel.island.btDevices
     bluetooth: panel.island.bluetooth
+    network: panel.island.network
+    proxy: panel.island.proxy
     screens: panel.island.screens
     night: panel.island.night
     onUpgradeRequested: {

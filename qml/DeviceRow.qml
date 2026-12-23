@@ -2,14 +2,18 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import "addons.js" as A
 
-// One Bluetooth device: its icon, filled in while it's connected, its name and how it's doing.
+// One device, network or VPN: its icon, filled in while it's connected, its name and how it's doing.
 Rectangle {
     id: row
-    // From BluetoothWatcher; nothing for a moment when the list gets shorter.
+    // { path, name, icon, connected, busy, failed, battery }, such as BluetoothWatcher's; nothing for a
+    // moment when the list gets shorter.
     property var device
     readonly property var of: device || { path: "", name: "", icon: "", connected: false, busy: false, failed: false, battery: -1 }
     property color accent: "#0a84ff"
     property string detail
+    // A small icon after the name, such as a lock.
+    property string mark
+    property string fallbackIcon: "network-bluetooth"
     // Offers to forget the device while the pointer is on the row. It asks once more before doing it.
     property bool canForget: false
     property bool confirming: false
@@ -51,16 +55,16 @@ Rectangle {
             width: 16
             height: 16
             source: row.of.icon
-            fallback: "network-bluetooth"
+            fallback: row.fallbackIcon
             color: row.of.connected ? A.textOn(row.accent) : palette.windowText
             isMask: true
         }
     }
     Text {
+        id: title
         anchors.left: badge.right
         anchors.leftMargin: 10
-        anchors.right: state.left
-        anchors.rightMargin: 8
+        width: Math.min(implicitWidth, state.x - x - 8 - (sign.visible ? 18 : 0))
         anchors.verticalCenter: parent.verticalCenter
         text: row.of.name
         textFormat: Text.PlainText
@@ -69,9 +73,21 @@ Rectangle {
         font.pixelSize: 13
         font.weight: row.of.connected ? Font.DemiBold : Font.Normal
     }
+    Kirigami.Icon {
+        id: sign
+        visible: row.mark !== ""
+        anchors.left: title.right
+        anchors.leftMargin: 6
+        anchors.verticalCenter: parent.verticalCenter
+        width: 12
+        height: 12
+        source: row.mark
+        color: palette.placeholderText
+        isMask: true
+    }
     Text {
         id: state
-        objectName: "bluetoothState"
+        objectName: "rowState"
         anchors.right: forget.visible ? forget.left : parent.right
         anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
@@ -82,7 +98,7 @@ Rectangle {
     }
     Rectangle {
         id: forget
-        objectName: "bluetoothForget"
+        objectName: "rowForget"
         visible: row.canForget && row.hovered && !row.of.busy
         anchors.right: parent.right
         anchors.rightMargin: 6

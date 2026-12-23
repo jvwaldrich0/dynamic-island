@@ -20,6 +20,8 @@ ColumnLayout {
     property var prices: null
     // BluetoothWatcher.
     property var bluetooth: null
+    // NetworkControl.
+    property var network: null
     // ScreenBrightness and NightLight.
     property var screens: null
     property var night: null
@@ -78,7 +80,7 @@ ColumnLayout {
                     sourceComponent: (({ claude: claudeOptions, date: dateOptions, weather: weatherOptions, system: systemOptions, battery: batteryOptions, tray: trayOptions,
                                    gpu: gpuOptions, music: musicOptions, profile: profileOptions, menu: menuOptions, session: sessionOptions, notifications: notificationsOptions,
                                    rosary: rosaryOptions, timer: timerOptions, mixer: mixerOptions, todo: todoOptions, shelf: shelfOptions, updates: updatesOptions,
-                                   hours: hoursOptions, desktops: desktopsOptions, phone: phoneOptions, prices: pricesOptions, bluetooth: bluetoothOptions,
+                                   hours: hoursOptions, desktops: desktopsOptions, phone: phoneOptions, prices: pricesOptions, bluetooth: bluetoothOptions, network: networkOptions,
                                    brightness: brightnessOptions, nightlight: nightOptions }))[chosen.addonId] || noOptions
                 }
                 QQC.CheckBox {
@@ -603,6 +605,18 @@ ColumnLayout {
             Option { addon: "bluetooth"; key: "always"; text: "Also with nothing connected" }
             Option { addon: "bluetooth"; key: "name"; text: "With the device's name" }
             Option { addon: "bluetooth"; key: "percent"; text: "With the percentage" }
+        }
+    }
+    Component {
+        id: networkOptions
+        ColumnLayout {
+            Note {
+                objectName: "networkMissing"
+                visible: page.network !== null && !page.network.available
+                text: "It needs NetworkManager, which isn't running."
+            }
+            Option { addon: "network"; key: "name"; text: "With the network's name" }
+            Option { addon: "network"; key: "vpn"; text: "With a shield while a VPN is on" }
         }
     }
     Component {

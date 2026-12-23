@@ -120,7 +120,7 @@ Item {
             anchors.topMargin: 4
             anchors.bottom: parent.bottom
             model: tab.source.paired.length
-            delegate: BluetoothRow {
+            delegate: DeviceRow {
                 required property int index
                 device: tab.source.paired[index]
                 objectName: "bluetoothMine-" + of.path
@@ -193,7 +193,7 @@ Item {
             anchors.topMargin: 10
             anchors.bottom: parent.bottom
             model: tab.source.nearby.length
-            delegate: BluetoothRow {
+            delegate: DeviceRow {
                 required property int index
                 device: tab.source.nearby[index]
                 objectName: "bluetoothNear-" + of.path

@@ -77,7 +77,7 @@ Item {
         id: loader
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
-                             gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices, bluetooth: bluetooth,
+                             gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices, bluetooth: bluetooth, network: network,
                              brightness: brightness, nightlight: nightlight })[chip.addon.id] || tab
     }
 
@@ -409,6 +409,35 @@ Item {
                 visible: radio.of.more > 0
                 text: "+" + radio.of.more
                 color: palette.placeholderText
+            }
+        }
+    }
+    Component {
+        id: network
+        Row {
+            id: link
+            spacing: 6
+            readonly property var shown: A.networkShown(chip.bar.network)
+            readonly property var of: shown || { icon: "", name: "", vpn: false, dim: false }
+            readonly property bool empty: !shown
+            Glyph {
+                objectName: "addonNetworkIcon"
+                source: link.of.icon
+                fallback: "network-wireless"
+                opacity: link.of.dim ? 0.55 : 1
+            }
+            Label {
+                objectName: "addonNetworkName"
+                visible: chip.options.name && link.of.name !== ""
+                width: Math.min(implicitWidth, 140)
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+                text: link.of.name
+            }
+            Glyph {
+                objectName: "addonNetworkVpn"
+                visible: chip.options.vpn && link.of.vpn
+                source: "network-vpn-symbolic"
             }
         }
     }

@@ -38,6 +38,7 @@ const CATALOG = [
     { id: "prices", name: "Market prices", side: "right", options: { items: [{ kind: "crypto", symbol: "BTC" }], currency: "USD", rotate: true, change: true, icon: true, name: true } },
     // always: also with nothing connected, to connect something from it.
     { id: "bluetooth", name: "Bluetooth", side: "right", options: { always: true, percent: true, name: false } },
+    { id: "network", name: "Network: Wi-Fi, cable, VPN and proxy", side: "right", options: { name: false, vpn: true } },
     { id: "brightness", name: "Screen brightness", side: "right", options: { percent: true } },
     { id: "nightlight", name: "Night Light", side: "right", options: { percent: true } }
 ]
@@ -56,6 +57,7 @@ const POPUPS = {
     updates: { kind: "updates", w: 520, h: 334 }, menu: { kind: "menu", w: 0, h: 0, pad: 6, corner: 14 },
     hours: { kind: "hours", w: 220, h: 0 }, phone: { kind: "phone", w: 300, h: 0 },
     prices: { kind: "prices", w: 330, h: 0 }, bluetooth: { kind: "bluetooth", w: 280, h: 0 },
+    network: { kind: "network", w: 640, h: 334 },
     brightness: { kind: "brightness", w: 300, h: 0 }, nightlight: { kind: "nightlight", w: 300, h: 0 }
 }
 function popup(id) { return POPUPS[id] || null }
@@ -214,7 +216,7 @@ function swapped(list, at, step) {
 // For the ones without an icon of their own in the catalog.
 const ICONS = { claude: "speedometer", date: "view-calendar", weather: "weather-clear", system: "cpu", gpu: "show-gpu-effects", battery: "battery-full",
     tray: "view-list-icons", music: "emblem-music-symbolic", menu: "application-menu", profile: "user-identity", session: "system-shutdown",
-    hours: "qrc:/data/cross.svg", desktops: "virtual-desktops", phone: "smartphone", prices: "office-chart-line", bluetooth: "network-bluetooth",
+    hours: "qrc:/data/cross.svg", desktops: "virtual-desktops", phone: "smartphone", prices: "office-chart-line", bluetooth: "network-bluetooth", network: "network-wireless",
     brightness: "brightness-high-symbolic", nightlight: "redshift-status-on" }
 // Those with nothing to set but where they go.
 function hasOptions(id) { return Object.keys(entry(id).options).length > 0 || id === "hours" || id === "rosary" }
@@ -443,6 +445,56 @@ function pairingText(prompt) {
     case "pin": return "Type the PIN for " + name + ". It's often 0000 or 1234."
     }
     return ""
+}
+
+// --- Network ---
+
+function signalIcon(strength) {
+    return "network-wireless-connected-" + (strength >= 80 ? "100" : strength >= 55 ? "75" : strength >= 30 ? "50" : strength >= 5 ? "25" : "00")
+}
+// The network, port or VPN that's connected, or null.
+function connected(list) { return list.find(n => n.connected) || null }
+// What the block shows of NetworkControl, or null for nothing: { icon, name, vpn, dim }.
+function networkShown(source) {
+    if (!source || !source.available)
+        return null
+    const vpn = source.vpns.some(v => v.connected)
+    if (source.way === "wired")
+        return { icon: "network-wired", name: "Cable", vpn: vpn, dim: false }
+    const net = source.way === "wifi" ? connected(source.wifi) : null
+    if (net)
+        return { icon: signalIcon(net.strength), name: net.name, vpn: vpn, dim: false }
+    return { icon: source.hasWifi ? "network-wireless-disconnected" : "network-wired-unavailable", name: "", vpn: vpn, dim: true }
+}
+function speedText(speed) { return speed >= 1000 ? speed / 1000 + " Gb/s" : speed > 0 ? speed + " Mb/s" : "" }
+// What a row of the Network tab says at its end.
+function linkState(link, hovered) {
+    return link.busy ? (link.connected ? "Disconnecting…" : "Connecting…") : link.failed && !hovered ? "Couldn't connect"
+        : hovered ? (link.connected ? "Disconnect" : "Connect") : link.connected ? "Connected" : ""
+}
+function wifiState(net, hovered) {
+    return linkState(net, hovered) || (net.strength < 0 ? "Out of reach" : net.known ? "Saved" : "")
+}
+function portState(port, hovered) {
+    return !port.plugged && !port.connected ? "No cable" : linkState(port, hovered)
+}
+// The line under each of the tab's sections.
+function networkSummary(section, source, proxy) {
+    const internet = { limited: "No internet", portal: "Needs a sign-in" }[source.internet] || ""
+    if (section === "wifi") {
+        const net = connected(source.wifi)
+        return !source.hasWifi ? "No adapter" : !source.wifiOn ? "Off" : !net ? "Not connected" : source.way === "wifi" && internet || net.name
+    }
+    if (section === "wired") {
+        const port = connected(source.wired)
+        return !source.wired.length ? "No port" : port ? source.way === "wired" && internet || speedText(port.speed) || "Connected"
+            : source.wired.some(p => p.plugged) ? "Not connected" : "No cable"
+    }
+    if (section === "vpn") {
+        const on = source.vpns.filter(v => v.connected)
+        return on.length > 1 ? on.length + " connected" : on.length ? on[0].name : source.vpns.length ? "Off" : "None yet"
+    }
+    return !proxy ? "" : { manual: proxy.http || proxy.socks || "On", auto: "Automatic", system: "From the environment" }[proxy.mode] || "Off"
 }
 
 // --- Screens ---

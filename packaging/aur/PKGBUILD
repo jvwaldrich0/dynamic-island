@@ -35,7 +35,7 @@ makedepends=(
 )
 optdepends=(
   'wireplumber: the volume quick button (wpctl)'
-  'networkmanager: the Wi-Fi quick button (nmcli)'
+  'networkmanager: the Network tab and addon, and the Wi-Fi quick button'
   'bluez-utils: the Bluetooth quick button (bluetoothctl)'
   'spectacle: the screenshot quick button'
   'ddcutil: the brightness of external screens Plasma does not list'
