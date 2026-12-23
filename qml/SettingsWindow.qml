@@ -16,6 +16,8 @@ QQC.ApplicationWindow {
 
     required property var prefs
     property var calendar: null
+    // The Google account (GoogleAccount) whose calendar shows too.
+    property var google: null
     // ISO code of the weather's country, "" until known: it picks the holidays and the prayers' language.
     property string country: ""
     // The AppConfig singleton; passed in so the window also loads without the C++ module (tests).
@@ -1031,6 +1033,52 @@ QQC.ApplicationWindow {
                         value: win.prefs.calendar.refreshMinutes
                         onMoved: v => win.prefs.calendar.refreshMinutes = v
                     }
+                    RowLayout {
+                        Kirigami.FormData.label: "Google account:"
+                        visible: win.google !== null
+                        QQC.Label {
+                            objectName: "googleState"
+                            visible: text !== ""
+                            text: !win.google ? "" : win.google.busy ? "Waiting for your browser…" : win.google.signedIn ? win.google.email : ""
+                            textFormat: Text.PlainText
+                        }
+                        QQC.Button {
+                            objectName: "googleSignIn"
+                            visible: win.google !== null && !win.google.busy && !win.google.signedIn
+                            text: win.google && win.google.needsSignIn ? "Sign in again" : "Sign in with Google…"
+                            onClicked: win.google.hasClient ? win.google.signIn() : clientDialog.open()
+                        }
+                        QQC.Button {
+                            objectName: "googleSignOut"
+                            visible: win.google !== null && (win.google.busy || win.google.hasClient)
+                            text: win.google && win.google.busy ? "Cancel" : win.google && win.google.signedIn ? "Sign out" : "Forget"
+                            onClicked: win.google.busy ? win.google.cancel() : win.google.signOut()
+                        }
+                    }
+                    QQC.Label {
+                        objectName: "googleError"
+                        visible: text !== ""
+                        text: win.google ? win.google.error : ""
+                        // Google's own words, so never as markup.
+                        textFormat: Text.PlainText
+                        color: Kirigami.Theme.negativeTextColor
+                        wrapMode: Text.Wrap
+                        Layout.maximumWidth: 300
+                    }
+                    QQC.Label {
+                        visible: win.google !== null && !win.google.hasClient
+                        text: "For a calendar without a secret address. It asks for the JSON file of your own Google Cloud desktop app, and can only read."
+                        wrapMode: Text.Wrap
+                        Layout.maximumWidth: 300
+                        opacity: 0.7
+                        font: Kirigami.Theme.smallFont
+                    }
+                    FileDialog {
+                        id: clientDialog
+                        title: "Choose the Google client file"
+                        nameFilters: ["Google client file (*.json)"]
+                        onAccepted: win.google.signIn(selectedFile)
+                    }
                     // One child for the whole list: rows added later would otherwise land at the end of the form.
                     ColumnLayout {
                         Kirigami.FormData.label: "Calendars:"
@@ -1091,7 +1139,7 @@ QQC.ApplicationWindow {
                         font: Kirigami.Theme.smallFont
                     }
                     RowLayout {
-                        visible: win.calendar !== null && win.calendarUrls.length > 0
+                        visible: win.calendar !== null && win.calendar.configured
                         QQC.Button {
                             text: "Refresh now"
                             icon.name: "view-refresh"

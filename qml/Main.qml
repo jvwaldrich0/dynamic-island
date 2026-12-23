@@ -106,6 +106,7 @@ Window {
         id: settingsWindow
         prefs: prefs
         calendar: calendarSource
+        google: googleAccount
         country: root.country
         appConfig: AppConfig
         shortcuts: shortcuts
@@ -649,8 +650,16 @@ Window {
         refreshMinutes: 24 * 60
     }
 
+    GoogleAccount {
+        id: googleAccount
+        enabled: prefs.calendar.google
+        onRemembered: on => prefs.calendar.google = on
+        onBrowserRequested: url => Qt.openUrlExternally(url)
+    }
+
     CalendarSource {
         id: calendarSource
+        account: googleAccount
         urls: L.toList(prefs.calendar.icsUrls).filter(u => !L.toList(prefs.calendar.disabled).includes(u))
         refreshMinutes: prefs.calendar.refreshMinutes
     }

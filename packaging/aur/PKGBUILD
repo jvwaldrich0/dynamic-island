@@ -26,6 +26,7 @@ depends=(
   'plasma-workspace'  # the music player list (org.kde.plasma.private.mpris)
   'qt6-base'
   'qt6-declarative'
+  'qtkeychain-qt6'    # the Google sign-in, in the wallet
 )
 makedepends=(
   'cmake'

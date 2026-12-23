@@ -295,6 +295,31 @@ TestCase {
         compare(findChild(win.contentItem, "blurStrength").visible, false)
     }
 
+    function test_google_account() {
+        const { prefs, win } = make()
+        win.page = 4
+        const state = findChild(win.contentItem, "googleState"), enter = findChild(win.contentItem, "googleSignIn"), leave = findChild(win.contentItem, "googleSignOut")
+        const calls = []
+        const google = over => Object.assign({ hasClient: false, signedIn: false, needsSignIn: false, busy: false, email: "", error: "",
+            signIn: () => calls.push("in"), signOut: () => calls.push("out"), cancel: () => calls.push("cancel") }, over)
+        compare(enter.visible, false)
+        win.google = google({})
+        compare(enter.visible, true)
+        compare(leave.visible, false)
+        win.google = google({ hasClient: true, busy: true })
+        compare(enter.visible, false)
+        leave.clicked()
+        win.google = google({ hasClient: true, signedIn: true, email: "me@example.com" })
+        compare(state.text, "me@example.com")
+        compare(enter.visible, false)
+        leave.clicked()
+        win.google = google({ hasClient: true, needsSignIn: true, error: "<b>no</b>" })
+        compare(enter.text, "Sign in again")
+        compare(findChild(win.contentItem, "googleError").textFormat, Text.PlainText)
+        enter.clicked()
+        compare(calls, ["cancel", "out", "in"])
+    }
+
     function test_holiday_settings() {
         const { prefs, win } = make()
         win.page = 4
