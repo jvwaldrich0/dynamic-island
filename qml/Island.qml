@@ -200,6 +200,9 @@ FocusScope {
     property var btDevices: []
     // BluetoothWatcher, for the panel's Bluetooth tab.
     property var bluetooth: null
+    // NetworkControl and ProxySettings, for its Network tab.
+    property var network: null
+    property var proxy: null
     // ScreenBrightness and NightLight, for the panel's Screens tab.
     property var screens: null
     property var night: null

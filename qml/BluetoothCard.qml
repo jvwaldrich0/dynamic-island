@@ -55,7 +55,7 @@ Column {
             Repeater {
                 // By count: a row stays under the pointer while its device connects.
                 model: card.devices.length
-                delegate: BluetoothRow {
+                delegate: DeviceRow {
                     required property int index
                     device: card.devices[index]
                     objectName: "bluetooth-" + of.path

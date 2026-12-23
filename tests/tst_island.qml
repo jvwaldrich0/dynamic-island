@@ -898,6 +898,179 @@ Item {
             function cancelPairing() { called("cancel") }
             function answer(yes, text) { called("answer " + yes + " " + (text || "")) }
         }
+        QtObject {
+            id: fakeNetwork
+            property bool available: true
+            property bool hasWifi: true
+            property bool wifiOn: true
+            property bool wifiBlocked: false
+            property bool scanning: false
+            property string way: "wifi"
+            property string internet: "full"
+            property string importError: ""
+            property string wanted: ""
+            property var wifi: []
+            property var wired: []
+            property var vpns: []
+            property var prompt: ({})
+            property var calls: []
+            signal changed()
+            function called(what) { calls = calls.concat([what]) }
+            function setWifiOn(on) { called("wifi " + on) }
+            function scan() { called("scan") }
+            function toggleWifi(name) { called("toggle " + name) }
+            function join(password) { called("join " + password); prompt = {} }
+            function cancelPrompt() { prompt = {} }
+            function forgetWifi(name) { called("forget " + name) }
+            function toggleWired(path) { called("port " + path) }
+            function toggleVpn(path) { called("vpn " + path) }
+            function forgetVpn(path) { called("forget vpn " + path) }
+            function chooseVpn() { called("choose") }
+            function clearImportError() { importError = "" }
+            function openSettings(page) { called("settings " + page) }
+        }
+        QtObject {
+            id: fakeProxy
+            property string mode: "off"
+            property string http: ""
+            property string socks: ""
+            property string except: ""
+            property string script: ""
+            property var calls: []
+            signal changed()
+            function valid(address) { return /^[^ :]+:\d+$/.test(address.trim()) }
+            function turnOff() { calls = calls.concat(["off"]); mode = "off"; changed() }
+            function useManual(h, s, e) { calls = calls.concat([["manual", h, s, e].join("|")]); http = h; socks = s; except = e; mode = "manual"; changed() }
+            function useAutomatic(s) { calls = calls.concat(["auto|" + s]); script = s; mode = "auto"; changed() }
+        }
+        function openNetwork(more) {
+            const { island } = make(null)
+            const link = (name, extra) => Object.assign({ path: name, name: name, connected: false, busy: false, failed: false, address: "" }, extra)
+            Object.assign(fakeNetwork, { available: true, hasWifi: true, wifiOn: true, scanning: false, way: "wifi", importError: "", wanted: "", prompt: {},
+                wifi: [link("Home", { strength: 90, security: "password", minimum: 8, known: true, connected: true, address: "192.0.2.7" }),
+                       link("Cafe", { strength: 50, security: "open", minimum: 1, known: false })],
+                wired: [link("eth0", { plugged: false, speed: 0 })],
+                vpns: [link("Company", { kind: "OpenVPN", external: false }), link("tailscale0", { kind: "", external: true, connected: true })] }, more || {})
+            Object.assign(fakeProxy, { mode: "off", http: "", socks: "", except: "", script: "", calls: [] })
+            island.network = fakeNetwork
+            island.proxy = fakeProxy
+            fakeNetwork.calls = []
+            const panel = openTab(island, "network")
+            return { island, panel, tab: findChild(island, "networkTab").item }
+        }
+        function test_network_wifi() {
+            const { panel, tab } = openNetwork()
+            verify(panel.tabKeys.includes("network"))
+            // It looks around by itself.
+            compare(fakeNetwork.calls, ["scan"])
+            compare(findChild(tab, "wifiAddress").text, "192.0.2.7")
+            compare(findChild(findChild(tab, "wifi-Home"), "rowState").text, "Connected")
+            const row = findChild(tab, "wifi-Cafe")
+            mouseClick(row, 60, 20)
+            mouseClick(findChild(tab, "wifiPower"))
+            compare(fakeNetwork.calls, ["scan", "toggle Cafe", "wifi false"])
+            // Forgetting asks once more; one that isn't saved has nothing to forget.
+            verify(!findChild(row, "rowForget").visible)
+            const home = findChild(tab, "wifi-Home")
+            mouseMove(home, 60, 20)
+            const bin = findChild(home, "rowForget")
+            tryVerify(() => bin.visible)
+            mouseClick(bin)
+            compare(fakeNetwork.calls.length, 3)
+            mouseClick(bin)
+            compare(fakeNetwork.calls[3], "forget Home")
+            fakeNetwork.available = false
+            compare(panel.tab, "home")
+        }
+        function test_network_password() {
+            const { island, panel, tab } = openNetwork()
+            verify(!island.wantsKeyboard)
+            fakeNetwork.prompt = { name: "New", minimum: 8, wrong: false }
+            verify(island.wantsKeyboard && panel.typing)
+            verify(!findChild(tab, "wifiList").visible)
+            const field = findChild(tab, "wifiPassword")
+            tryVerify(() => field.activeFocus)
+            compare(field.echoMode, TextInput.Password)
+            mouseClick(findChild(tab, "wifiPasswordShow"))
+            compare(field.echoMode, TextInput.Normal)
+            for (const c of "1234")
+                keyClick(c)
+            // Digits don't switch tabs, and it's too short to try.
+            compare(panel.tab, "network")
+            mouseClick(findChild(tab, "wifiJoin"))
+            compare(fakeNetwork.calls, ["scan"])
+            for (const c of "5678")
+                keyClick(c)
+            keyClick(Qt.Key_Return)
+            compare(fakeNetwork.calls, ["scan", "join 12345678"])
+            verify(!panel.typing)
+            // Held open until it's in, with the pointer out of sight.
+            const joining = busy => [{ path: "New", name: "New", strength: 60, security: "password", minimum: 8, known: true, connected: !busy, busy: busy, failed: false, address: "" }]
+            fakeNetwork.wifi = joining(true)
+            verify(panel.typing)
+            fakeNetwork.wifi = joining(false)
+            verify(!panel.typing)
+            fakeNetwork.prompt = { name: "New", minimum: 8, wrong: true }
+            compare(field.text, "")
+            compare(findChild(tab, "wifiPromptText").text, "That password didn't work for New. Try again.")
+            keyClick(Qt.Key_Escape)
+            verify(!tab.asking && island.open)
+        }
+        function test_network_cable_and_vpn() {
+            const { tab } = openNetwork()
+            mouseClick(findChild(tab, "networkSection-wired"))
+            compare(findChild(findChild(tab, "wired-eth0"), "rowState").text, "No cable")
+            mouseClick(findChild(tab, "networkSection-vpn"))
+            compare(findChild(findChild(tab, "vpn-tailscale0"), "rowState").text, "From its own app")
+            mouseClick(findChild(tab, "vpn-Company"), 60, 20)
+            mouseClick(findChild(tab, "vpnAdd"))
+            mouseClick(findChild(tab, "vpnSettings"))
+            compare(fakeNetwork.calls, ["scan", "vpn Company", "choose", "settings network"])
+            verify(!findChild(tab, "vpnError").visible)
+            fakeNetwork.importError = "notes.conf isn't a WireGuard or OpenVPN file."
+            verify(findChild(tab, "vpnError").visible)
+        }
+        function test_network_opens_where_it_matters() {
+            compare(openNetwork({ way: "wired" }).tab.section, "wired")
+            compare(openNetwork({ wanted: "vpn" }).tab.section, "vpn")
+            compare(fakeNetwork.wanted, "")
+        }
+        function test_network_proxy() {
+            const { island, panel, tab } = openNetwork()
+            mouseClick(findChild(tab, "networkSection-proxy"))
+            verify(!findChild(tab, "proxySave").visible)
+            mouseClick(findChild(tab, "proxyMode-manual"))
+            verify(island.wantsKeyboard)
+            const save = findChild(tab, "proxySave")
+            // Nothing is changed until there's an address.
+            mouseClick(save)
+            compare(fakeProxy.calls, [])
+            const http = findChild(tab, "proxyHttpInput")
+            // The fields have taken their places.
+            tryVerify(() => findChild(tab, "proxyExcept").y > 0)
+            mouseClick(http)
+            tryVerify(() => http.activeFocus)
+            for (const c of "a.b")
+                keyClick(c)
+            verify(http.bad && panel.typing)
+            mouseClick(save)
+            compare(fakeProxy.calls, [])
+            for (const c of ":80")
+                keyClick(c)
+            verify(!http.bad)
+            mouseClick(save)
+            compare(fakeProxy.calls, ["manual|a.b:80||"])
+            compare(findChild(tab, "networkSummary-proxy").text, "a.b:80")
+            verify(!panel.typing)
+            compare(save.text, "In use")
+            mouseClick(findChild(tab, "proxyMode-auto"))
+            // Still the manual one, until it's saved.
+            compare(fakeProxy.mode, "manual")
+            mouseClick(save)
+            mouseClick(findChild(tab, "proxyMode-off"))
+            compare(fakeProxy.calls.slice(1), ["auto|", "off"])
+        }
+
         function bluetoothDevice(name, more) {
             return Object.assign({ path: name, name: name, icon: "audio-headset", connected: false, battery: -1, busy: false, failed: false }, more || {})
         }
@@ -929,11 +1102,11 @@ Item {
         function test_bluetooth_paired_devices() {
             const { tab } = openBluetooth()
             const row = findChild(tab, "bluetoothMine-b")
-            compare(findChild(findChild(tab, "bluetoothMine-a"), "bluetoothState").text, "80%")
+            compare(findChild(findChild(tab, "bluetoothMine-a"), "rowState").text, "80%")
             mouseClick(row, 30, 20)
             compare(fakeBluetooth.calls, ["toggle b"])
             // Forgetting asks once more, and moving away takes the question back.
-            const bin = findChild(row, "bluetoothForget")
+            const bin = findChild(row, "rowForget")
             mouseMove(row, 40, 20)
             tryVerify(() => bin.visible)
             mouseClick(bin)
@@ -972,7 +1145,7 @@ Item {
             mouseClick(row, 30, 20)
             compare(fakeBluetooth.calls, ["scan", "pair Keys", "cancel"])
             fakeBluetooth.nearby = [bluetoothDevice("Pad"), bluetoothDevice("Keys", { failed: true })]
-            compare(findChild(row, "bluetoothState").text, "Couldn't pair")
+            compare(findChild(row, "rowState").text, "Couldn't pair")
             verify(!panel.typing)
             // Leaving the tab ends the search.
             fakeBluetooth.scanning = true

@@ -39,12 +39,13 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 | | |
 |---|---|
-| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, Bluetooth, screen brightness, Night Light, market prices, date, and every tab of the panel. See [Addons](#addons). |
+| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, network, Bluetooth, screen brightness, Night Light, market prices, date, and every tab of the panel. See [Addons](#addons). |
 | **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
 | **Search and ask** | One box for apps, files, settings and sums. Turn on [Ask Claude](#ask-claude) and it answers your questions in a floating window. See [Search](#search). |
 | **Top bar** | Maximize a window and the island and the addons join into one bar above it, then come apart when you restore it. See [Top bar](#top-bar). |
 | **Window layouts** | Drag a window to the island and it opens into your layouts; let go over a tile and the window takes that place. You draw the layouts yourself. |
 | **Whole notifications** | The island widens to fit the message, stops before your addons and adds lines when there's no more room. It can also come off the notch as a floating island. |
+| **Network** | Join a Wi-Fi network, switch a VPN on or set a proxy without leaving the island. See [Network](#network). |
 | **Notification sounds** | Twenty-four to choose from, from water drops to a singing bowl, or your own file. See [Sounds](#sounds). |
 | **X11** | Runs on Plasma 6 on X11 as well as Wayland. See [On X11](#on-x11). |
 | **Catholic prayer** | A rosary tab and the Liturgy of the Hours, each with its own switch. |
@@ -139,6 +140,7 @@ The panel opens on Home. The other tabs are one click, or one number key, away.
 - **Rosary:** the day's mysteries, one prayer at a time (if turned on). See [Catholic prayer](#catholic-prayer).
 - **System:** how busy the processor is and how hot (a one minute graph), memory, graphics, drive space, battery, network speed, and the three apps using the most. Stop closes an app the normal way, after asking. It reads nothing while the tab is closed.
 - **Bluetooth:** on the left your paired devices, with how much battery each has left; click one to connect or disconnect it, or point at it and use the bin to forget it. On the right, Search looks for new devices for half a minute; click one to pair and connect it, with any code or PIN asked for right there. The two switches turn Bluetooth on or off and make the computer visible to other devices. Shown only when the computer has Bluetooth.
+- **Network:** Wi-Fi, Ethernet, VPN and proxy, each with how it's doing. Shown while NetworkManager runs. See [Network](#network).
 - **Screens:** the brightness of each screen, and Night Light with how warm it gets.
 - **The `⋯` menu:** clipboard history, notes, a shelf for dragged files, quick links to sites and folders, and a colour picker.
 
@@ -181,7 +183,7 @@ Over a full-screen game or film, alerts still show for a moment. Notifications o
 
 </details>
 
-**Quick buttons:** battery, volume, Wi-Fi, Bluetooth (with a badge for a connected device's battery), do not disturb, keeping the screen awake, screenshot and lock. They use `wpctl`, `nmcli`, `bluetoothctl`, `spectacle` and `loginctl`.
+**Quick buttons:** battery, volume, Wi-Fi, Bluetooth (with a badge for a connected device's battery), do not disturb, keeping the screen awake, screenshot and lock. A right-click on Wi-Fi opens the Network tab. They use `wpctl`, `nmcli`, `bluetoothctl`, `spectacle` and `loginctl`.
 
 ## Addons
 
@@ -225,6 +227,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **Virtual desktops** | A mark for each desktop, as dots, numbers or names, with the one you're on highlighted | Goes to that desktop. Scrolling goes to the next or previous one |
 | **KDE Connect** | Your phone's battery, and whether it's charging. With more than one device, you choose which. | Your devices, with a button to ring, send the clipboard or send a file, for those the device allows |
 | **Bluetooth** | The connected device with the least battery, its icon and how much is left, and how many more are connected | A switch for Bluetooth, your paired devices to connect or disconnect with a click, and a way to pair a new one |
+| **Network** | How good the Wi-Fi signal is, or that the cable is in use, with a shield while a VPN is on. The network's name too, if you like | The panel's Network tab, whole |
 | **Screen brightness** | How bright each screen is | A slider for each screen. Scrolling on the block changes them all |
 | **Night Light** | How warm Plasma's Night Light makes the screen, or that it's off | A switch and a slider for how warm it gets. Scrolling changes it too. By day, the screen shows the new warmth for a moment |
 | **Market prices** | Crypto, gold, silver and other metals, and stocks from B3 and the US exchanges, in the currency you choose, with the day's change. Several take turns. | All of them, each with its icon and a small chart of its day |
@@ -241,11 +244,27 @@ A click opens the popup of the addons that have one. It grows out of its block w
 - Antigravity isn't there: Google [doesn't support](https://discuss.ai.google.dev/t/policy-clarification-using-agy-p-usage-output-format-json-for-a-personal-local-dashboard-google-ai-pro/203369) other apps asking its command-line tool for the limits on personal plans, and has no public way to read them.
 - KDE Connect needs `kdeconnect` installed and a paired device. Without either, or with the device out of reach, the block takes no room and Settings says why.
 - Not every Bluetooth device says how much battery it has. Pairing a new one opens Plasma's own window, from `bluedevil`.
+- The network addon needs NetworkManager, which Plasma uses too.
 - Market prices are for a glance, not for trading. Crypto is read every 5 minutes and compared with 24 hours before; metals every 10 minutes, compared with the last price read the day before, so their change shows from the second day. Stocks need a free key of your own, from [brapi.dev](https://brapi.dev) for B3 and [Twelve Data](https://twelvedata.com) for the US. They are read every 10 to 30 minutes, less often with a long list to stay within the free plans, and only while the exchange is open. Without internet the last prices stay, with their age.
 
 <div align="center">
 <img src="docs/settings-addons.webp" alt="Addons settings: a column of cards for each side of the island, the options of the one picked, and the addons not in use below" width="620">
 </div>
+
+## Network
+
+<div align="center">
+<img src="docs/network.webp" alt="The Network addon's popup: Wi-Fi, Ethernet, VPN and proxy on the left, and the Wi-Fi networks around on the right" width="70%">
+</div>
+
+The same four pages are in the panel's Network tab and in the Network addon.
+
+- **Wi-Fi:** the networks around, with the saved ones first. Click one to connect or disconnect; a new one asks for its password right there, and again if it was wrong. Point at a saved one and use the bin to forget it. The switch turns Wi-Fi on or off.
+- **Ethernet:** each network port, its speed and address, and whether there's a cable in it. Click to connect or disconnect.
+- **VPN:** the ones you have, to switch on or off or forget, and Add from a file for a WireGuard (`.conf`) or OpenVPN (`.ovpn`) one. A new one waits for you to switch it on. Those that belong to another program, such as Tailscale or NetBird, are only shown.
+- **Proxy:** off, manual (web, SOCKS and the addresses to leave out) or automatic. It's KDE's own setting, the same as in System Settings, so it's for apps that follow it, such as Dolphin and Chrome. Firefox and the terminal have their own.
+
+Hidden networks, company ones that ask for a user name (802.1X) and other kinds of VPN are set up in System Settings. When a saved network or a VPN needs a password again, Plasma's own window asks for it.
 
 ## Search
 

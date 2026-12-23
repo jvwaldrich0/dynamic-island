@@ -96,6 +96,8 @@ Item {
     property var prices: null
     // BluetoothWatcher.
     property var bluetooth: null
+    // NetworkControl.
+    property var network: null
     // ScreenBrightness and NightLight.
     property var screens: null
     property var night: null

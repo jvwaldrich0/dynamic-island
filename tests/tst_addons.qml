@@ -1293,7 +1293,7 @@ TestCase {
         fakeBluetooth.paired = [d("a", { connected: true, battery: 60 }), d("b", { busy: true })]
         // The same row, still under the pointer.
         compare(findChild(bar, "bluetooth-b"), row)
-        compare(findChild(row, "bluetoothState").text, "Connecting…")
+        compare(findChild(row, "rowState").text, "Connecting…")
         press(findChild(bar, "bluetoothPower"))
         compare(fakeBluetooth.calls, ["b", "off"])
         fakeBluetooth.powered = false
@@ -1304,6 +1304,89 @@ TestCase {
         press(findChild(bar, "bluetoothPair"))
         compare(fakeBluetooth.calls, ["b", "off", "pair"])
         verify(!bar.popupOpen)
+    }
+
+    QtObject {
+        id: fakeNetwork
+        property bool available: true
+        property bool hasWifi: true
+        property bool wifiOn: true
+        property bool wifiBlocked: false
+        property bool scanning: false
+        property string way: "wifi"
+        property string internet: "full"
+        property string importError: ""
+        property var wifi: []
+        property var wired: []
+        property var vpns: []
+        property var prompt: ({})
+        property var calls: []
+        function called(what) { calls = calls.concat([what]) }
+        function scan() {}
+        function cancelPrompt() { prompt = {} }
+        function clearImportError() {}
+        function toggleWifi(name) { called("wifi " + name); prompt = { name: name, minimum: 8, wrong: false } }
+        function join(password) { called("join " + password); prompt = {} }
+    }
+    function test_what_the_network_block_shows() {
+        const net = more => Object.assign({ name: "Home", strength: 90, security: "password", known: true, connected: true, busy: false, failed: false }, more)
+        const port = more => Object.assign({ path: "p", name: "eth0", plugged: true, connected: true, busy: false, failed: false, speed: 1000 }, more)
+        const all = more => Object.assign({ available: true, hasWifi: true, wifiOn: true, way: "wifi", internet: "full", wifi: [net()], wired: [], vpns: [] }, more)
+        compare(A.networkShown(null), null)
+        compare(A.networkShown(all({ available: false })), null)
+        compare(A.networkShown(all()), { icon: "network-wireless-connected-100", name: "Home", vpn: false, dim: false })
+        compare(A.networkShown(all({ way: "wired", vpns: [{ connected: true }] })), { icon: "network-wired", name: "Cable", vpn: true, dim: false })
+        verify(A.networkShown(all({ way: "", wifi: [] })).dim)
+        compare(A.signalIcon(-1), "network-wireless-connected-00")
+
+        compare(A.wifiState(net(), false), "Connected")
+        compare(A.wifiState(net(), true), "Disconnect")
+        compare(A.wifiState(net({ connected: false }), false), "Saved")
+        compare(A.wifiState(net({ connected: false, strength: -1 }), false), "Out of reach")
+        compare(A.wifiState(net({ connected: false, busy: true }), true), "Connecting…")
+        compare(A.wifiState(net({ connected: false, failed: true }), false), "Couldn't connect")
+        compare(A.portState(port({ connected: false, plugged: false }), true), "No cable")
+        compare(A.speedText(2500), "2.5 Gb/s")
+        compare(A.speedText(100), "100 Mb/s")
+
+        compare(A.networkSummary("wifi", all(), null), "Home")
+        compare(A.networkSummary("wifi", all({ internet: "portal" }), null), "Needs a sign-in")
+        compare(A.networkSummary("wifi", all({ wifiOn: false, wifi: [] }), null), "Off")
+        compare(A.networkSummary("wired", all(), null), "No port")
+        compare(A.networkSummary("wired", all({ wired: [port()], way: "wired" }), null), "1 Gb/s")
+        compare(A.networkSummary("vpn", all(), null), "None yet")
+        compare(A.networkSummary("vpn", all({ vpns: [{ name: "a", connected: true }, { name: "b", connected: true }] }), null), "2 connected")
+        compare(A.networkSummary("proxy", all(), { mode: "manual", http: "", socks: "h:1" }), "h:1")
+        compare(A.networkSummary("proxy", all(), { mode: "off" }), "Off")
+    }
+    function test_network() {
+        const n = (name, more) => Object.assign({ name: name, strength: 80, security: "password", minimum: 8, known: false, connected: false, busy: false, failed: false, address: "" }, more)
+        fakeNetwork.available = false
+        fakeNetwork.calls = []
+        fakeNetwork.wifi = [n("Home", { connected: true, known: true }), n("New")]
+        const island = playing(null)
+        island.network = fakeNetwork
+        const bar = make(["network"], { network: fakeNetwork, island: island })
+        compare(bar.shapes.length, 0)
+        fakeNetwork.available = true
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        verify(!findChild(block, "addonNetworkVpn").visible)
+        fakeNetwork.vpns = [{ path: "v", name: "Company", kind: "OpenVPN", external: false, connected: true, busy: false, failed: false }]
+        tryVerify(() => findChild(block, "addonNetworkVpn").visible)
+        press(block)
+        tryCompare(findChild(bar, "addonPopup"), "grown", 1)
+        // The panel's own tab, password and all.
+        press(findChild(bar, "wifi-New"))
+        const field = findChild(bar, "wifiPassword")
+        tryVerify(() => field.activeFocus)
+        verify(bar.wantsKeyboard)
+        for (const c of "12345678")
+            keyClick(c)
+        verify(bar.popupOpen)
+        keyClick(Qt.Key_Return)
+        compare(fakeNetwork.calls, ["wifi New", "join 12345678"])
+        tryVerify(() => !bar.wantsKeyboard)
     }
 
     QtObject {
