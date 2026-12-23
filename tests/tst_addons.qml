@@ -131,6 +131,9 @@ TestCase {
     function test_notification_sound() {
         compare(L.chimeFile("glass", ""), "chimes/glass.ogg")
         compare(L.chimeFile("own", "file:///x.ogg"), "file:///x.ogg")
+        verify(L.SOUNDS.length >= 20)
+        compare(new Set(L.SOUNDS.map(s => s.key)).size, L.SOUNDS.length)
+        verify(!L.SOUNDS.some(s => !s.label || s.key === "own"))
         compare(L.chimeFile("", "file:///x.ogg"), "")
         verify(L.chimes({ replaces: 0, urgency: 1, silent: false }))
         verify(!L.chimes({ replaces: 7, urgency: 1 }))

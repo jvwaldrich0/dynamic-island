@@ -95,6 +95,12 @@ target_include_directories(tst_covercolor PRIVATE src)
 target_link_libraries(tst_covercolor PRIVATE Qt6::Test Qt6::Gui Qt6::Network Qt6::Qml)
 add_test(NAME cpp_covercolor COMMAND tst_covercolor)
 
+qt_add_executable(tst_soundplayer tests/cpp/tst_soundplayer.cpp src/soundplayer.cpp src/soundplayer.h)
+target_include_directories(tst_soundplayer PRIVATE src)
+target_compile_definitions(tst_soundplayer PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+target_link_libraries(tst_soundplayer PRIVATE Qt6::Test Qt6::Qml)
+add_test(NAME cpp_soundplayer COMMAND tst_soundplayer)
+
 qt_add_executable(tst_blursettings tests/cpp/tst_blursettings.cpp src/blursettings.cpp src/blursettings.h)
 target_include_directories(tst_blursettings PRIVATE src)
 target_link_libraries(tst_blursettings PRIVATE Qt6::Test Qt6::DBus Qt6::Qml KF6::ConfigCore)

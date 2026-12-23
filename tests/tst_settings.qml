@@ -32,6 +32,33 @@ TestCase {
         return { prefs, win }
     }
 
+    function test_picking_a_notification_sound() {
+        const { prefs, win } = make()
+        let played = 0
+        win.chimeRequested.connect(() => played++)
+        const button = key => findChild(win.contentItem, "chimeSound-" + key)
+        for (const s of L.SOUNDS)
+            verify(button(s.key), s.key)
+        verify(button(prefs.defaults.chime.sound).picked)
+        mouseClick(button("waterdrop"))
+        compare(prefs.chime.sound, "waterdrop")
+        compare(played, 1)
+        verify(button("waterdrop").checked && !button("glass").checked)
+        mouseClick(button("waterdrop"))
+        compare(played, 2)
+        verify(button("waterdrop").checked)
+        // None is silent, and there's nothing to listen to.
+        mouseClick(button(""))
+        compare(prefs.chime.sound, "")
+        compare(played, 2)
+        verify(!findChild(win.contentItem, "chimeTry").enabled)
+        prefs.chime.file = "file:///home/me/ding.ogg"
+        prefs.chime.sound = "own"
+        compare(button("own").text, "ding.ogg")
+        prefs.chime.sound = prefs.defaults.chime.sound
+        prefs.chime.file = ""
+    }
+
     QtObject {
         id: keys
         property var searchKeys: []

@@ -45,7 +45,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 | **Top bar** | Maximize a window and the island and the addons join into one bar above it, then come apart when you restore it. See [Top bar](#top-bar). |
 | **Window layouts** | Drag a window to the island and it opens into your layouts; let go over a tile and the window takes that place. You draw the layouts yourself. |
 | **Whole notifications** | The island widens to fit the message, stops before your addons and adds lines when there's no more room. It can also come off the notch as a floating island. |
-| **Notification sounds** | Three short chimes made for it, or your own file. See [Sounds](#sounds). |
+| **Notification sounds** | Twenty-four to choose from, from water drops to a singing bowl, or your own file. See [Sounds](#sounds). |
 | **X11** | Runs on Plasma 6 on X11 as well as Wayland. See [On X11](#on-x11). |
 | **Catholic prayer** | A rosary tab and the Liturgy of the Hours, each with its own switch. |
 | **The time, always** | The clock can stay on the closed pill during music, timers and alerts. |
@@ -380,7 +380,9 @@ The gear button in the panel opens Settings.
 
 ### Sounds
 
-- A notification makes a short sound: Glass, Marimba, Drop, an audio file of yours, or none. Choose it, its volume, and listen to it in Settings → Alerts.
+- A notification makes a short sound. Pick one in Settings → Alerts and you hear it right away; the volume is there too. You can also use an audio file of yours, or none.
+- There are twenty-four: iPhone style, Glass, Marimba, Drop, Water drop, Raindrops, Bubbles, Pop, Bell, Triangle, Doorbell, Wind chimes, Singing bowl, Piano, Harp, Kalimba, Xylophone, Flute, Whistle, Bird, Knock, Arcade, Sonar and Dawn.
+- They're all made from scratch by [`tools/chimes.py`](tools/chimes.py). iPhone style is three quick notes in that manner, with a tune of its own; Apple's recordings aren't included.
 - It stays quiet under do not disturb, for notifications an app marks as minor or silent, and when one only updates another.
 - An app that plays its own sound still does. If you hear two, turn off that app's.
 

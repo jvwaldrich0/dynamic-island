@@ -14,11 +14,13 @@ QString SoundPlayer::find(const QString &file)
     return QFileInfo(path).isFile() ? path : QString();
 }
 
-bool SoundPlayer::chime(const QString &file, int volume)
+bool SoundPlayer::chime(const QString &file, int volume, bool replace)
 {
     const QString path = find(file);
-    if (m_chime || path.isEmpty() || volume <= 0)
+    if ((m_chime && !replace) || path.isEmpty() || volume <= 0)
         return false;
+    if (m_chime)
+        m_chime->terminate();
     auto *process = new QProcess(this);
     m_chime = process;
     connect(process, &QProcess::finished, process, &QObject::deleteLater);

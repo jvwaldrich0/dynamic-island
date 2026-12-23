@@ -651,31 +651,43 @@ QQC.ApplicationWindow {
                     }
 
                     Item { Kirigami.FormData.isSection: true }
-                    RowLayout {
+                    GridLayout {
                         Kirigami.FormData.label: "Notification sound:"
-                        QQC.ComboBox {
-                            objectName: "chimeSound"
-                            textRole: "label"
-                            valueRole: "key"
-                            readonly property var choices: [
-                                { key: "", label: "None" }, { key: "glass", label: "Glass" }, { key: "marimba", label: "Marimba" },
-                                { key: "drop", label: "Drop" }, { key: "own", label: win.prefs.chime.file ? L.lastSegment(win.prefs.chime.file) : "Your own…" }
-                            ]
-                            model: choices
-                            currentIndex: Math.max(0, choices.findIndex(c => c.key === win.prefs.chime.sound))
-                            onActivated: {
-                                win.prefs.chime.sound = currentValue
-                                if (currentValue === "own")
-                                    chimeDialog.open()
-                                else
-                                    win.chimeRequested()
+                        Kirigami.FormData.labelAlignment: Qt.AlignTop
+                        // Three fit beside the label in the smallest window.
+                        columns: Math.max(3, Math.min(6, Math.floor((win.width - 400) / 120)))
+                        rowSpacing: Kirigami.Units.smallSpacing
+                        columnSpacing: Kirigami.Units.smallSpacing
+                        Repeater {
+                            model: [{ key: "", label: "None" }].concat(L.SOUNDS, [{ key: "own", label: "Your own…" }])
+                            // Picking one plays it; the picked one plays again.
+                            delegate: QQC.Button {
+                                id: soundButton
+                                required property var modelData
+                                readonly property bool own: modelData.key === "own"
+                                readonly property bool picked: win.prefs.chime.sound === modelData.key
+                                objectName: "chimeSound-" + modelData.key
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 114
+                                text: own && picked && win.prefs.chime.file ? L.lastSegment(win.prefs.chime.file) : modelData.label
+                                checkable: true
+                                checked: picked
+                                icon.name: picked ? "checkmark" : ""
+                                Accessible.role: Accessible.RadioButton
+                                QQC.ToolTip.text: text
+                                QQC.ToolTip.visible: hovered && own && picked && win.prefs.chime.file !== ""
+                                onClicked: {
+                                    // A click flips it by itself; it follows the choice again.
+                                    checked = Qt.binding(() => picked)
+                                    if (own) {
+                                        chimeDialog.open()
+                                        return
+                                    }
+                                    win.prefs.chime.sound = modelData.key
+                                    if (modelData.key)
+                                        win.chimeRequested()
+                                }
                             }
-                        }
-                        QQC.Button {
-                            objectName: "chimeTry"
-                            enabled: win.prefs.chime.sound !== ""
-                            text: "Listen"
-                            onClicked: win.chimeRequested()
                         }
                         FileDialog {
                             id: chimeDialog
@@ -683,13 +695,13 @@ QQC.ApplicationWindow {
                             nameFilters: ["Audio (*.mp3 *.ogg *.oga *.opus *.flac *.wav)"]
                             onAccepted: {
                                 win.prefs.chime.file = selectedFile.toString()
+                                win.prefs.chime.sound = "own"
                                 win.chimeRequested()
                             }
-                            // No sound chosen, now or before: back to the built-in one.
-                            onRejected: if (!win.prefs.chime.file) win.prefs.chime.sound = win.prefs.defaults.chime.sound
                         }
                     }
                     RowLayout {
+                        Kirigami.FormData.label: "Its volume:"
                         enabled: win.prefs.chime.sound !== ""
                         QQC.Slider {
                             objectName: "chimeVolume"
@@ -701,6 +713,11 @@ QQC.ApplicationWindow {
                             onMoved: win.prefs.chime.volume = Math.round(value)
                         }
                         QQC.Label { text: win.prefs.chime.volume + "%" }
+                        QQC.Button {
+                            objectName: "chimeTry"
+                            text: "Listen"
+                            onClicked: win.chimeRequested()
+                        }
                     }
 
                     Item { Kirigami.FormData.isSection: true }
