@@ -239,8 +239,6 @@ QtObject {
     property Settings panel: Settings {
         location: prefs.location
         category: "panel"
-        // The tabs with an icon of their own, as a JSON list of keys in order (L.pinnedTabs); empty for the usual ones.
-        property string pinned: prefs.defaults.panel.pinned
         // From before they could be chosen: the tool that had the one place for them.
         property string extraTool: "clipboard"
         // The clock and date at the top of the open panel.
@@ -248,6 +246,8 @@ QtObject {
         property bool date: prefs.defaults.panel.date
         // Times of day as 3:45 PM instead of 15:45, everywhere on the island.
         property bool hour12: prefs.defaults.panel.hour12
+        // The tabs with an icon of their own, as a JSON list of keys in order (L.pinnedTabs); empty for the usual ones.
+        property string pinned: prefs.defaults.panel.pinned
     }
 
     // The Market prices addon's keys, which are the user's own, and the prices last read, as JSON.

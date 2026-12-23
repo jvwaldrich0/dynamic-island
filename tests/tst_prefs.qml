@@ -73,6 +73,35 @@ TestCase {
             compare(again.shape[key], saved[key], key)
     }
 
+    Component {
+        id: oldPanelComp
+        Settings {
+            category: "panel"
+            property string extraTool
+            property bool time
+            property bool date
+            property bool hour12
+        }
+    }
+
+    // The tab picked before they could be pinned, and the clock, stay as they were, in the file too.
+    function test_new_key_keeps_the_picked_tab() {
+        const location = tc.file + "-old-panel"
+        const saved = { extraTool: "color", time: false, date: false, hour12: true }
+        const old = oldPanelComp.createObject(tc, { location: location })
+        for (const key in saved)
+            old[key] = saved[key]
+        old.sync()
+        old.destroy()
+        wait(50)
+        prefsComp.createObject(tc, { location: location }).destroy()
+        wait(700)
+        const again = createTemporaryObject(prefsComp, tc, { location: location })
+        for (const key in saved)
+            compare(again.panel[key], saved[key], key)
+        compare(again.panel.pinned, "")
+    }
+
     // Prayer times were removed; their settings can still be in the file.
     function test_a_file_with_the_old_prayer_group_loads() {
         const location = tc.file + "-old-prayer"
