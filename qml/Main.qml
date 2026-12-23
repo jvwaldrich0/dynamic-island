@@ -295,6 +295,7 @@ Window {
         id: claudeChat
         terminal: prefs.search.terminal
     }
+    VoiceInput { id: voiceInput }
     Conversation {
         id: conversation
         source: claudeChat
@@ -329,6 +330,10 @@ Window {
         onSearchActivated: {
             claudeChat.look()
             island.toggleSearch()
+        }
+        onVoiceActivated: {
+            claudeChat.look()
+            island.toggleVoice()
         }
         onActivated: island.toggleFromKeyboard()
         onClipboardActivated: island.openTabFromKeyboard("clipboard")
@@ -920,9 +925,11 @@ Window {
                 chatMark: conversation.mark
                 claudeIcon: root.claudeIcon
                 onChatRequested: conversation.restore()
-                onAskRequested: question => {
+                voice: voiceInput
+                onAskRequested: (question, spoken) => {
+                    claudeChat.apps = appSearch.installed()
                     chatWindow.comeFrom(chatWindow.islandRect, island.blurRadius, !island.pill)
-                    conversation.ask(question)
+                    conversation.ask(question, spoken)
                 }
                 tiling: prefs.tiling.enabled ? tiles : null
                 pinned: L.pinnedTabs(prefs.panel.pinned, prefs.panel.extraTool)

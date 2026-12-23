@@ -612,7 +612,7 @@ QQC.ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.maximumWidth: Kirigami.Units.gridUnit * 24
                         text: win.chat !== null && win.chat.available
-                              ? "Enter sends the question to Claude's newest Sonnet, through your own Claude Code. It counts towards your plan's limits. In the terminal, commands that only look things up run by themselves; the others wait for you to allow them."
+                              ? "Enter sends the question to Claude's newest Sonnet, through your own Claude Code. It counts towards your plan's limits. In the terminal, commands that only look things up or open an app run by themselves; the others wait for you to allow them. Meta+Space asks by voice, which needs Whisper in ~/.local/share/whisper."
                               : "Needs Claude Code, installed and signed in."
                         wrapMode: Text.WordWrap
                         opacity: 0.7

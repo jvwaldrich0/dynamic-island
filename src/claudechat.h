@@ -13,7 +13,7 @@
 // Answers for the search, from the newest Sonnet. It runs the Claude Code installed here, signed in
 // as it already is, and never opens that sign-in. Claude Code gets its web search, none of the user's
 // own settings and an empty folder. With terminal it can run commands too: the ones that only look
-// things up run by themselves, and any other waits for an answer to it.
+// things up or open an installed app run by themselves, and any other waits for an answer to it.
 class ClaudeChat : public QObject
 {
     Q_OBJECT
@@ -26,6 +26,8 @@ class ClaudeChat : public QObject
     Q_PROPERTY(bool terminal READ terminal WRITE setTerminal NOTIFY terminalChanged)
     // Every command may run without asking, for as long as this is on.
     Q_PROPERTY(bool trusted MEMBER m_trusted)
+    // The apps it may open without asking: { key, title }, as in AppSearch.
+    Q_PROPERTY(QVariantList apps MEMBER m_apps)
     // The commands of the answer so far: { id, command, state, output }. state is "asks", "running",
     // "done", "failed" or "refused".
     Q_PROPERTY(QVariantList commands READ commands NOTIFY commandsChanged)
@@ -84,6 +86,7 @@ private:
     void permission(const QString &request, const QJsonObject &input, bool yes);
     void setCommand(const QString &id, const QVariantMap &values);
     QString stateOf(const QString &id) const;
+    bool opensApp(const QString &command) const;
 
     // A request of Claude Code's that waits for allow(), by the command's id.
     struct Asked {
@@ -92,6 +95,7 @@ private:
     };
     QHash<QString, Asked> m_asked;
     QVariantList m_commands;
+    QVariantList m_apps;
     QPointer<QProcess> m_process;
     // Words come faster than they're worth drawing.
     QTimer m_drawing;

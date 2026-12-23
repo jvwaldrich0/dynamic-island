@@ -16,12 +16,59 @@ FocusScope {
     // Whether Claude can be asked what the search can't find, and a question for it.
     property bool asks: false
     property string claudeIcon: ""
-    signal askRequested(string question)
+    signal askRequested(string question, bool spoken)
+
+    // VoiceInput: what's said goes to Claude and never into the search.
+    property var voice: null
+    readonly property string hearing: voice ? voice.state : ""
+    // What was heard, on show for a moment before it's sent.
+    property string said: ""
+    // Why nothing was heard.
+    property string voiceProblem: ""
+    readonly property bool speaking: hearing !== "" || said !== "" || voiceProblem !== ""
+    // Begins to listen; while it does, stops waiting for a pause.
+    function listen() {
+        if (hearing === "listening")
+            return voice.finish()
+        if (hearing || said)
+            return
+        input.text = ""
+        voiceProblem = !asks ? "Turn on \"Ask Claude from the search\" in Settings → Behaviour first"
+                     : !voice || !voice.available() ? "Speaking needs Whisper in ~/.local/share/whisper" : ""
+        if (!voiceProblem)
+            voice.start(apps.map(app => app.title))
+    }
+    function quiet() {
+        sendSoon.stop()
+        said = ""
+        voiceProblem = ""
+        if (hearing)
+            voice.cancel()
+    }
+    function sendSaid() {
+        sendSoon.stop()
+        askRequested(said, true)
+    }
+    Timer { id: sendSoon; interval: 700; onTriggered: box.sendSaid() }
+    Connections {
+        target: box.voice
+        ignoreUnknownSignals: true
+        function onHeard(text) {
+            if (!text) {
+                box.voiceProblem = "Didn't hear anything"
+                return
+            }
+            box.said = text
+            input.text = text
+            sendSoon.restart()
+        }
+        function onFailed(problem) { box.voiceProblem = problem }
+    }
 
     readonly property bool typed: input.text.trim() !== ""
     readonly property var apps: search ? search.frequent : []
     readonly property var rows: {
-        if (!typed || !search)
+        if (!typed || !search || speaking)
             return []
         return asks && S.offersAsk(input.text, search.results, search.query === input.text && !search.querying)
                ? S.withAsk(search.results, S.question(input.text), 5, 8) : S.rows(search.results, 5, 8)
@@ -35,18 +82,18 @@ FocusScope {
     property bool moved: false
     readonly property var picked: typed && rows[at] ? rows[at].result || null : null
     // Only once it has looked for what's typed now.
-    readonly property bool nothing: typed && rows.length === 0 && search !== null && search.query === input.text && !search.querying
+    readonly property bool nothing: typed && !speaking && rows.length === 0 && search !== null && search.query === input.text && !search.querying
 
     readonly property int columns: 6
     readonly property int head: 58
     readonly property real listHeight: rows.reduce((sum, r) => sum + S.height(r), 0)
-    readonly property real wanted: nothing || (!typed && apps.length === 0) ? 48
+    readonly property real wanted: speaking || nothing || (!typed && apps.length === 0) ? 48
                                  : typed ? listHeight : Math.ceil(apps.length / columns) * cellHeight
     readonly property int cellHeight: 92
     // Keeps its height until the first results are in, instead of folding up for a moment.
     property real lastWanted: 0
-    readonly property bool waiting: typed && rows.length === 0 && !nothing
-    onWantedChanged: if (!typed || rows.length > 0 || nothing) lastWanted = wanted
+    readonly property bool waiting: typed && rows.length === 0 && !nothing && !speaking
+    onWantedChanged: if (!typed || rows.length > 0 || nothing || speaking) lastWanted = wanted
     Component.onCompleted: {
         lastWanted = wanted
         input.forceActiveFocus()
@@ -99,6 +146,13 @@ FocusScope {
     // How often it has gone on waiting: the apps are quick, and not to be waited for as long as files.
     property int waits: 0
     function accept() {
+        if (speaking) {
+            if (said)
+                sendSaid()
+            else if (hearing)
+                voice.finish()
+            return
+        }
         if (typed && !moved && search.querying) {
             eager = true
             waits = 0
@@ -136,7 +190,7 @@ FocusScope {
         if (!picked)
             return
         if (picked.runner === "ask")
-            askRequested(picked.title)
+            askRequested(picked.title, false)
         // These only fill in the search box.
         else if (picked.runner === "helprunner")
             search.run(picked.key, action)
@@ -158,15 +212,26 @@ FocusScope {
         id: header
         width: parent.width
         height: box.head
+        // Grows with the voice.
+        Rectangle {
+            visible: box.hearing === "listening"
+            anchors.centerIn: glass
+            width: 26 + 18 * (box.voice ? box.voice.level || 0 : 0)
+            height: width
+            radius: width / 2
+            color: Qt.alpha(palette.accent, 0.25)
+            Behavior on width { NumberAnimation { duration: 100 } }
+        }
         Kirigami.Icon {
             id: glass
             x: 22
             anchors.verticalCenter: parent.verticalCenter
             width: 20
             height: 20
-            source: "search-symbolic"
-            fallback: "search"
-            color: palette.placeholderText
+            objectName: "searchGlass"
+            source: box.speaking ? "audio-input-microphone-symbolic" : "search-symbolic"
+            fallback: box.speaking ? "audio-input-microphone" : "search"
+            color: box.hearing ? palette.accent : palette.placeholderText
             isMask: true
         }
         TextInput {
@@ -184,6 +249,11 @@ FocusScope {
             selectedTextColor: "#ffffff"
             font.pixelSize: 20
             onTextChanged: {
+                // Typing over it takes the keyboard's side.
+                if (box.said && text === box.said)
+                    return
+                if (box.speaking)
+                    box.quiet()
                 box.moved = false
                 box.eager = false
                 box.action = -1
@@ -192,7 +262,7 @@ FocusScope {
             }
             Text {
                 visible: !input.text && !input.preeditText
-                text: "Search apps, files and settings"
+                text: box.hearing === "listening" ? "Listening…" : box.hearing ? "Writing it down…" : "Search apps, files and settings"
                 color: palette.placeholderText
                 font: input.font
             }
@@ -231,10 +301,12 @@ FocusScope {
 
     Text {
         objectName: "searchNothing"
-        visible: box.nothing || (!box.typed && box.apps.length === 0)
+        visible: box.speaking || box.nothing || (!box.typed && box.apps.length === 0)
         anchors.horizontalCenter: parent.horizontalCenter
         y: box.head + 18
-        text: box.nothing ? "Nothing found" : "Start typing to search"
+        text: box.voiceProblem ? box.voiceProblem : box.said ? "Asking Claude…"
+              : box.hearing === "listening" ? "Pause or press Enter to send, Esc to cancel" : box.speaking ? ""
+              : box.nothing ? "Nothing found" : "Start typing to search"
         color: palette.placeholderText
         font.pixelSize: 13
     }
@@ -243,7 +315,7 @@ FocusScope {
     Grid {
         id: grid
         objectName: "searchApps"
-        visible: !box.typed
+        visible: !box.typed && !box.speaking
         x: 12
         y: box.head + 6
         columns: box.columns
@@ -315,7 +387,7 @@ FocusScope {
     ListView {
         id: list
         objectName: "searchList"
-        visible: box.typed
+        visible: box.typed && !box.speaking
         x: 10
         y: box.head + 4
         width: parent.width - 20

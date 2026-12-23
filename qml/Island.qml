@@ -341,7 +341,16 @@ FocusScope {
     property bool asksClaude: false
     // For Sparkle.
     property string claudeIcon: ""
-    signal askRequested(string question)
+    // spoken: said into the microphone, not typed.
+    signal askRequested(string question, bool spoken)
+    // VoiceInput. Speaking happens in the search box.
+    property var voice: null
+    function toggleVoice() {
+        if (!searching)
+            toggleSearch()
+        if (searchLoader.item)
+            searchLoader.item.listen()
+    }
     // A conversation waiting in the island (Conversation.mark), and a click on its star.
     property string chatMark: ""
     signal chatRequested()
@@ -363,6 +372,8 @@ FocusScope {
             // Over the panel's own focus, which it gets back after.
             searchLoader.forceActiveFocus()
         } else {
+            if (voice)
+                voice.cancel()
             panelLoader.focus = true
             if (!chosen)
                 search.clear()
@@ -1708,14 +1719,15 @@ FocusScope {
         clip: true
         sourceComponent: SearchBox {
             search: island.search
+            voice: island.voice
             mostHeight: 430
             onCloseRequested: island.searching = false
             onRunRequested: (key, action) => island.choose({ key: key, action: action, app: false })
             asks: island.asksClaude
             claudeIcon: island.claudeIcon
-            onAskRequested: question => {
+            onAskRequested: (question, spoken) => {
                 // First, while the island still is the search box the answer comes out of.
-                island.askRequested(question)
+                island.askRequested(question, spoken)
                 island.searching = false
             }
             onLaunchRequested: key => island.choose({ key: key, action: -1, app: true })
