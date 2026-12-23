@@ -190,10 +190,10 @@ Item {
         spacing: 6
         Repeater {
             model: [
-                { key: "wifi", name: "Wi-Fi", icon: "network-wireless" },
-                { key: "wired", name: "Ethernet", icon: "network-wired" },
-                { key: "vpn", name: "VPN", icon: "network-vpn-symbolic" },
-                { key: "proxy", name: "Proxy", icon: "network-server-symbolic" }
+                { key: "wifi", name: "Wi-Fi", icon: A.networkIcon("wifi-4") },
+                { key: "wired", name: "Ethernet", icon: A.networkIcon("cable") },
+                { key: "vpn", name: "VPN", icon: A.networkIcon("vpn") },
+                { key: "proxy", name: "Proxy", icon: A.networkIcon("proxy") }
             ].filter(s => s.key !== "proxy" || tab.proxy !== null)
             delegate: Rectangle {
                 id: tile
@@ -215,7 +215,7 @@ Item {
                     width: 32
                     height: 32
                     radius: 16
-                    color: tile.lit ? tab.accent : palette.mid
+                    color: tile.lit ? tab.accent : Qt.alpha(palette.windowText, 0.14)
                     Behavior on color { ColorAnimation { duration: 160 } }
                     Kirigami.Icon {
                         anchors.centerIn: parent
@@ -427,7 +427,7 @@ Item {
                     required property int index
                     readonly property var port: tab.source.wired[index] || { path: "", name: "", plugged: false, connected: false, busy: false, failed: false, speed: 0 }
                     objectName: "wired-" + port.name
-                    device: ({ path: port.path, name: port.name + (port.connected && port.speed > 0 ? " · " + A.speedText(port.speed) : ""), icon: port.plugged ? "network-wired" : "network-wired-unavailable",
+                    device: ({ path: port.path, name: port.name + (port.connected && port.speed > 0 ? " · " + A.speedText(port.speed) : ""), icon: A.networkIcon(port.plugged ? "cable" : "cable-off"),
                                connected: port.connected, busy: port.busy, failed: port.failed, battery: -1 })
                     fallbackIcon: "network-wired"
                     width: ListView.view.width
@@ -474,7 +474,7 @@ Item {
                     required property int index
                     readonly property var vpn: tab.source.vpns[index] || { path: "", name: "", kind: "", external: false, connected: false, busy: false, failed: false }
                     objectName: "vpn-" + vpn.name
-                    device: ({ path: vpn.path, name: vpn.name, icon: "network-vpn-symbolic", connected: vpn.connected, busy: vpn.busy, failed: vpn.failed, battery: -1 })
+                    device: ({ path: vpn.path, name: vpn.name, icon: A.networkIcon("vpn"), connected: vpn.connected, busy: vpn.busy, failed: vpn.failed, battery: -1 })
                     fallbackIcon: "network-vpn"
                     width: ListView.view.width
                     accent: tab.accent

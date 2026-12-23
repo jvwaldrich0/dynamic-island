@@ -1334,10 +1334,10 @@ TestCase {
         const all = more => Object.assign({ available: true, hasWifi: true, wifiOn: true, way: "wifi", internet: "full", wifi: [net()], wired: [], vpns: [] }, more)
         compare(A.networkShown(null), null)
         compare(A.networkShown(all({ available: false })), null)
-        compare(A.networkShown(all()), { icon: "network-wireless-connected-100", name: "Home", vpn: false, dim: false })
-        compare(A.networkShown(all({ way: "wired", vpns: [{ connected: true }] })), { icon: "network-wired", name: "Cable", vpn: true, dim: false })
+        compare(A.networkShown(all()), { icon: "qrc:/data/network/wifi-4.svg", name: "Home", vpn: false, dim: false })
+        compare(A.networkShown(all({ way: "wired", vpns: [{ connected: true }] })), { icon: "qrc:/data/network/cable.svg", name: "Cable", vpn: true, dim: false })
         verify(A.networkShown(all({ way: "", wifi: [] })).dim)
-        compare(A.signalIcon(-1), "network-wireless-connected-00")
+        compare(A.signalIcon(-1), "qrc:/data/network/wifi-0.svg")
 
         compare(A.wifiState(net(), false), "Connected")
         compare(A.wifiState(net(), true), "Disconnect")

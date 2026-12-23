@@ -216,7 +216,7 @@ function swapped(list, at, step) {
 // For the ones without an icon of their own in the catalog.
 const ICONS = { claude: "speedometer", date: "view-calendar", weather: "weather-clear", system: "cpu", gpu: "show-gpu-effects", battery: "battery-full",
     tray: "view-list-icons", music: "emblem-music-symbolic", menu: "application-menu", profile: "user-identity", session: "system-shutdown",
-    hours: "qrc:/data/cross.svg", desktops: "virtual-desktops", phone: "smartphone", prices: "office-chart-line", bluetooth: "network-bluetooth", network: "network-wireless",
+    hours: "qrc:/data/cross.svg", desktops: "virtual-desktops", phone: "smartphone", prices: "office-chart-line", bluetooth: "network-bluetooth", network: "qrc:/data/network/wifi-4.svg",
     brightness: "brightness-high-symbolic", nightlight: "redshift-status-on" }
 // Those with nothing to set but where they go.
 function hasOptions(id) { return Object.keys(entry(id).options).length > 0 || id === "hours" || id === "rosary" }
@@ -449,9 +449,9 @@ function pairingText(prompt) {
 
 // --- Network ---
 
-function signalIcon(strength) {
-    return "network-wireless-connected-" + (strength >= 80 ? "100" : strength >= 55 ? "75" : strength >= 30 ? "50" : strength >= 5 ? "25" : "00")
-}
+// Our own: icon themes give a coloured disc or another thing altogether for some of these at some sizes.
+function networkIcon(name) { return "qrc:/data/network/" + name + ".svg" }
+function signalIcon(strength) { return networkIcon("wifi-" + (strength >= 75 ? 4 : strength >= 50 ? 3 : strength >= 25 ? 2 : strength >= 0 ? 1 : 0)) }
 // The network, port or VPN that's connected, or null.
 function connected(list) { return list.find(n => n.connected) || null }
 // What the block shows of NetworkControl, or null for nothing: { icon, name, vpn, dim }.
@@ -460,11 +460,11 @@ function networkShown(source) {
         return null
     const vpn = source.vpns.some(v => v.connected)
     if (source.way === "wired")
-        return { icon: "network-wired", name: "Cable", vpn: vpn, dim: false }
+        return { icon: networkIcon("cable"), name: "Cable", vpn: vpn, dim: false }
     const net = source.way === "wifi" ? connected(source.wifi) : null
     if (net)
         return { icon: signalIcon(net.strength), name: net.name, vpn: vpn, dim: false }
-    return { icon: source.hasWifi ? "network-wireless-disconnected" : "network-wired-unavailable", name: "", vpn: vpn, dim: true }
+    return { icon: networkIcon(source.hasWifi ? "wifi-off" : "cable-off"), name: "", vpn: vpn, dim: true }
 }
 function speedText(speed) { return speed >= 1000 ? speed / 1000 + " Gb/s" : speed > 0 ? speed + " Mb/s" : "" }
 // What a row of the Network tab says at its end.

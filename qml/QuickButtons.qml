@@ -115,7 +115,7 @@ Row {
         readonly property var joined: quick.network ? A.connected(quick.network.wifi) : null
         label: (joined ? "Wi-Fi · " + joined.name : "Wi-Fi") + (quick.network && quick.network.available ? " (right-click for networks)" : "")
         on: quick.wifiOn
-        iconName: quick.wifiOn ? "network-wireless" : "network-wireless-disconnected"
+        iconName: A.networkIcon(quick.wifiOn ? "wifi-4" : "wifi-off")
         onClicked: SystemStatus.setWifi(!quick.wifiOn)
         onRightClicked: if (quick.network && quick.network.available) quick.tabRequested("network")
     }

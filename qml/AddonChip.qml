@@ -437,7 +437,7 @@ Item {
             Glyph {
                 objectName: "addonNetworkVpn"
                 visible: chip.options.vpn && link.of.vpn
-                source: "network-vpn-symbolic"
+                source: A.networkIcon("vpn")
             }
         }
     }

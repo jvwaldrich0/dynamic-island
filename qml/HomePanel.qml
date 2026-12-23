@@ -164,7 +164,7 @@ Item {
         { divider: true },
         { key: "todo", label: "To-Do", icon: "view-list-symbolic" },
         { key: "system", label: "System", icon: "utilities-system-monitor-symbolic" },
-        ...(hasNetwork ? [{ key: "network", label: "Network", icon: "network-wireless" }] : []),
+        ...(hasNetwork ? [{ key: "network", label: "Network", icon: "qrc:/data/network/wifi-4.svg" }] : []),
         ...(hasBluetooth ? [{ key: "bluetooth", label: "Bluetooth", icon: "network-bluetooth" }] : []),
         ...(hasScreens ? [{ key: "screens", label: "Screens", icon: "brightness-high-symbolic" }] : []),
         { key: extra.key, label: extra.label, icon: extra.icon, name: "extra" },
