@@ -1,10 +1,51 @@
 #include "todostore.h"
 
+#include <QDBusConnection>
+#include <QDBusMessage>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+
+// Answers like Vitro Tasks.
+class FakeApp : public QObject
+{
+    Q_OBJECT
+
+public:
+    FakeApp(const QString &name, const QDBusConnection &bus)
+        : m_name(name)
+        , m_bus(bus)
+    {
+    }
+    QStringList texts{QStringLiteral("report")}, log;
+
+public Q_SLOTS:
+    Q_SCRIPTABLE QString Today()
+    {
+        QJsonArray out;
+        for (int i = 0; i < texts.size(); ++i)
+            out << QJsonObject{{QStringLiteral("id"), QString::number(i)}, {QStringLiteral("text"), texts.at(i)}, {QStringLiteral("done"), false}, {QStringLiteral("created"), 0}};
+        return QString::fromUtf8(QJsonDocument(out).toJson());
+    }
+    Q_SCRIPTABLE QString Add(const QString &text)
+    {
+        texts << text;
+        m_bus.send(QDBusMessage::createSignal(QStringLiteral("/Tasks"), m_name, QStringLiteral("Changed")));
+        return QString::number(texts.size() - 1);
+    }
+    Q_SCRIPTABLE void SetDone(const QString &id, bool done) { log << (done ? QStringLiteral("done ") : QStringLiteral("open ")) + id; }
+    Q_SCRIPTABLE void Remove(const QString &id) { log << QStringLiteral("remove ") + id; }
+    Q_SCRIPTABLE void Restore(const QString &id) { log << QStringLiteral("restore ") + id; }
+
+private:
+    QString m_name;
+    QDBusConnection m_bus;
+};
 
 class TestTodo : public QObject
 {
@@ -138,6 +179,46 @@ private Q_SLOTS:
         f.close();
         TodoStore store(path);
         QCOMPARE(store.items().size(), 0);
+    }
+
+    void withTheApp()
+    {
+        const QString name = QStringLiteral("org.example.Tasks%1").arg(QCoreApplication::applicationPid());
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("todo.json"));
+        {
+            TodoStore file(path);
+            file.add(QStringLiteral("from before"));
+            file.setDone(file.add(QStringLiteral("old and done")), true);
+        }
+        TodoStore store(path, nullptr, name);
+        QCOMPARE(store.items().size(), 2); // the app isn't there: the file
+
+        auto bus = QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("app"));
+        FakeApp app(name, bus);
+        QVERIFY(bus.registerObject(QStringLiteral("/Tasks"), name, &app, QDBusConnection::ExportScriptableContents));
+        QVERIFY(bus.registerService(name));
+        QTRY_COMPARE(app.texts, (QStringList{QStringLiteral("report"), QStringLiteral("from before")}));
+        QTRY_COMPARE(store.items().size(), 2);
+        QCOMPARE(store.nextOpen().value(QStringLiteral("text")).toString(), QStringLiteral("report"));
+        QTRY_COMPARE(TodoStore(path).openCount(), 0); // it left the file
+
+        store.add(QStringLiteral("  call   Ana "));
+        QTRY_COMPARE(store.items().size(), 3);
+        QCOMPARE(app.texts.last(), QStringLiteral("call Ana"));
+        const QVariantMap removed = store.remove(QStringLiteral("0"));
+        QCOMPARE(store.items().size(), 2);
+        store.restore(removed);
+        store.setDone(QStringLiteral("0"), true);
+        QTRY_COMPARE(app.log, (QStringList{QStringLiteral("remove 0"), QStringLiteral("restore 0"), QStringLiteral("done 0")}));
+        QCOMPARE(TodoStore(path).items().size(), 1); // nothing of the app goes to the file
+
+        // Gone for good: the file is back, and what was typed meanwhile isn't lost.
+        bus.unregisterObject(QStringLiteral("/Tasks"));
+        bus.unregisterService(name);
+        QTRY_COMPARE(store.items().size(), 1);
+        store.add(QStringLiteral("alone"));
+        QCOMPARE(TodoStore(path).openCount(), 1);
     }
 };
 

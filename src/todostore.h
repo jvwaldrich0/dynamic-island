@@ -5,7 +5,10 @@
 #include <QVariantMap>
 #include <qqmlintegration.h>
 
+class QDBusPendingCallWatcher;
+
 // The To-Do list, kept in ~/.local/share/dynamic-island/todo.json in the order tasks were added.
+// With Vitro Tasks installed it is the tasks that are due today or overdue there, over D-Bus.
 class TodoStore : public QObject
 {
     Q_OBJECT
@@ -19,7 +22,8 @@ class TodoStore : public QObject
 
 public:
     explicit TodoStore(QObject *parent = nullptr);
-    explicit TodoStore(const QString &file, QObject *parent = nullptr);
+    // app: the D-Bus name of the to-do app; without one the list is only the file.
+    explicit TodoStore(const QString &file, QObject *parent = nullptr, const QString &app = QString());
 
     QVariantList items() const { return m_items; }
     QVariantMap nextOpen() const;
@@ -44,12 +48,21 @@ public:
 Q_SIGNALS:
     void itemsChanged();
 
+private Q_SLOTS:
+    void fetch();
+
 private:
+    // Whether the app is there, running or able to be started.
+    bool appInstalled() const;
+    QDBusPendingCallWatcher *call(const QString &method, const QVariantList &arguments = {});
+    void moveToApp();
     void load();
     void save();
     QString newId() const;
     int indexOf(const QString &id) const;
 
     QString m_file;
+    QString m_app;
+    bool m_remote = false; // m_items are the app's
     QVariantList m_items;
 };

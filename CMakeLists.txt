@@ -89,7 +89,7 @@ add_test(NAME cpp_notes COMMAND tst_notes)
 
 qt_add_executable(tst_todo tests/cpp/tst_todo.cpp src/todostore.cpp src/todostore.h)
 target_include_directories(tst_todo PRIVATE src)
-target_link_libraries(tst_todo PRIVATE Qt6::Test Qt6::Qml)
+target_link_libraries(tst_todo PRIVATE Qt6::Test Qt6::DBus Qt6::Qml)
 add_test(NAME cpp_todo COMMAND tst_todo)
 
 qt_add_executable(tst_covercolor tests/cpp/tst_covercolor.cpp src/covercolor.cpp src/covercolor.h)
