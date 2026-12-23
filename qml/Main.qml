@@ -232,7 +232,10 @@ Window {
         Component.onCompleted: InputRegion.setOverlay(this)
     }
     AppSearch { id: appSearch }
-    ClaudeChat { id: claudeChat }
+    ClaudeChat {
+        id: claudeChat
+        terminal: prefs.search.terminal
+    }
     Conversation {
         id: conversation
         source: claudeChat

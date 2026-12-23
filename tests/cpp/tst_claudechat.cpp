@@ -141,6 +141,66 @@ private Q_SLOTS:
         chat.stop();
     }
 
+    void commands()
+    {
+        // Asks about one command, notes the reply and says it's done.
+        const auto asks = [](const QByteArray &id, const QByteArray &command) {
+            return QByteArray("echo '{\"type\":\"control_request\",\"request_id\":\"r") + id + "\",\"request\":{\"subtype\":\"can_use_tool\",\"tool_name\":\"Bash\",\"tool_use_id\":\"" + id
+                + "\",\"input\":{\"command\":\"" + command + "\"}}}'\nread -r l; printf '%s\\n' \"$l\" >>$H/asked\n";
+        };
+        const auto result = [](const QByteArray &id, const QByteArray &text) {
+            return QByteArray("echo '{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"") + id + "\",\"content\":\"" + text + "\",\"is_error\":false}]}}'\n";
+        };
+        const QByteArray end = "echo '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}'\n";
+        claude("read -r l\necho '{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a\",\"name\":\"Bash\",\"input\":{\"command\":\"date\"}}]}}'\n"
+               + result("a", "today") + asks("b", "rm x") + result("b", "") + asks("c", "rm y") + result("c", "no") + end
+               + "read -r l\n" + asks("d", "rm z") + result("d", "") + end + "sleep 5\n");
+        ClaudeChat chat;
+        QSignalSpy finished(&chat, &ClaudeChat::finished);
+        chat.setTerminal(true);
+        chat.ask(QStringLiteral("x"));
+        const auto command = [&chat](int at) { return chat.commands().value(at).toMap(); };
+        QTRY_COMPARE(chat.stage(), QStringLiteral("asking"));
+        QCOMPARE(command(0).value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QCOMPARE(command(0).value(QStringLiteral("output")).toString(), QStringLiteral("today"));
+        QCOMPARE(command(1).value(QStringLiteral("command")).toString(), QStringLiteral("rm x"));
+        QCOMPARE(command(1).value(QStringLiteral("state")).toString(), QStringLiteral("asks"));
+        // Nothing is said until it's allowed.
+        QVERIFY(noted("asked").isEmpty());
+        chat.allow(QStringLiteral("other"), true);
+        chat.allow(QStringLiteral("b"), true);
+        QTRY_COMPARE(command(2).value(QStringLiteral("state")).toString(), QStringLiteral("asks"));
+        QVERIFY(noted("asked").contains("\"behavior\":\"allow\""));
+        QVERIFY(!noted("asked").contains("deny"));
+        chat.allow(QStringLiteral("c"), false);
+        QTRY_COMPARE(finished.count(), 1);
+        QVERIFY(noted("asked").contains("\"behavior\":\"deny\""));
+        QCOMPARE(command(2).value(QStringLiteral("state")).toString(), QStringLiteral("refused"));
+        const QList<QByteArray> args = noted("args").split('\n');
+        QCOMPARE(args.value(args.indexOf("--tools") + 1), "Bash,WebSearch");
+        QCOMPARE(args.value(args.indexOf("--allowedTools") + 1), "WebSearch");
+        QCOMPARE(args.value(args.indexOf("--permission-mode") + 1), "manual");
+        QVERIFY(args.contains("--restricted"));
+
+        // Trusted: none waits.
+        chat.setProperty("trusted", true);
+        chat.ask(QStringLiteral("y"));
+        QTRY_COMPARE(finished.count(), 2);
+        QCOMPARE(noted("asked").count("\"behavior\":\"allow\""), 2);
+    }
+
+    void noCommandsWithoutTheTerminal()
+    {
+        claude("read -r l\necho '{\"type\":\"control_request\",\"request_id\":\"r\",\"request\":{\"subtype\":\"can_use_tool\",\"tool_name\":\"Bash\",\"tool_use_id\":\"t\",\"input\":{\"command\":\"rm x\"}}}'\n"
+               "read -r l; printf '%s\\n' \"$l\" >>$H/asked\nsleep 5\n");
+        ClaudeChat chat;
+        chat.setProperty("trusted", true);
+        chat.ask(QStringLiteral("x"));
+        QTRY_VERIFY(noted("asked").contains("deny"));
+        QVERIFY(!noted("args").contains("Bash"));
+        chat.stop();
+    }
+
     void problems_data()
     {
         QTest::addColumn<QByteArray>("body");

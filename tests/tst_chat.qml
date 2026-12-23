@@ -16,8 +16,12 @@ Item {
         readonly property bool busy: stage !== ""
         property string answer: ""
         property string model: ""
+        property var commands: []
+        property bool trusted: false
+        function allow(id, yes) { page.calls.push([id, yes]); commands = commands.map(c => Object.assign({}, c, { state: yes ? "running" : "refused" })); stage = "running" }
+        function wants(command) { stage = "asking"; commands = commands.concat([{ id: "t" + commands.length, command: command, state: "asks", output: "" }]) }
         signal finished(string problem)
-        function ask(question, earlier) { page.calls.push([question, earlier]); answer = ""; stage = "thinking" }
+        function ask(question, earlier) { page.calls.push([question, earlier]); answer = ""; commands = []; stage = "thinking" }
         function stop() { stage = "" }
         function say(text) { stage = "writing"; answer = text }
         function end(problem) { stage = ""; finished(problem || "") }
@@ -94,17 +98,27 @@ Item {
             verify(!C.opens("file:///etc/passwd"))
             verify(!C.opens("javascript:x"))
         }
-        function test_ask_place() {
-            const web = found("krunner_webshortcuts"), app = found("krunner_services"), sum = found("calculator")
-            compare(S.askPlace("why", [], true), "first")
-            compare(S.askPlace("why", [web], true), "first")
-            compare(S.askPlace("why", [web], false), "")
-            compare(S.askPlace("w", [], true), "")
-            compare(S.askPlace("firefox", [app, web], true), "")
-            compare(S.askPlace("firefox or chrome", [app, web], true), "last")
-            compare(S.askPlace("firefox?", [app], true), "last")
-            compare(S.askPlace("2 + 2", [sum], true), "")
-            compare(S.askPlace("gh:island", [web], true), "")
+        function test_where_asking_goes() {
+            const web = found("krunner_webshortcuts", "w"), app = found("krunner_services", "app"), sum = found("calculator")
+            const set = Object.assign(found("krunner_systemsettings", "set"), { category: "Settings" })
+            verify(S.offersAsk("why", [], true))
+            verify(S.offersAsk("why", [web], true))
+            verify(!S.offersAsk("why", [web], false))
+            verify(!S.offersAsk("w", [], true))
+            verify(S.offersAsk("firefox", [app, web], false))
+            verify(!S.offersAsk("2 + 2", [sum], true))
+            verify(!S.offersAsk("gh:island", [web], true))
+            const order = (list, onlyWeb) => S.withAsk(S.rows(list, 5, 8), S.question("q"), onlyWeb).map(r => r.header !== undefined ? "-" : r.result.title)
+            compare(order([app, app, set]), ["-", "app", "app", "q", "-", "set"])
+            compare(order([app]), ["app", "q"])
+            compare(order([set]), ["set", "q"])
+            compare(order([set, web]), ["-", "set", "q", "-", "w"])
+            compare(order([web], true), ["q", "w"])
+        }
+        function test_commands_as_they_are() {
+            compare(C.plainCommand("a\u202eb\n\tc"), "a\ufffdb\n\tc")
+            compare(C.tail("1\n2\n3", 2), "… 1 more lines\n2\n3")
+            compare(C.tail("1\n2", 2), "1\n2")
         }
 
         function test_conversation() {
@@ -202,6 +216,43 @@ Item {
             talk.restore()
             mouseClick(findChild(card, "chatClose"))
             compare(talk.shown, "")
+        }
+        function test_allowing_commands() {
+            const { chat, talk } = make()
+            const card = show(cardComp, { talk: talk })
+            talk.ask("Clean up")
+            chat.wants("rm a.txt")
+            compare(findChild(card, "chatCommandText").text, "rm a.txt")
+            compare(findChild(card, "chatCommandState").text, "Run this?")
+            const input = findChild(card, "chatInput")
+            card.focusInput()
+            // Enter alone runs nothing.
+            keyClick(Qt.Key_Return)
+            compare(stage.calls.length, 1)
+            keyClick(Qt.Key_Return, Qt.ControlModifier)
+            compare(stage.calls[1], ["t0", true])
+            verify(!chat.trusted)
+            chat.commands = [{ id: "t0", command: "rm a.txt", state: "done", output: "gone" }]
+            compare(findChild(card, "chatCommandOutput").text, "gone")
+            verify(!findChild(card, "chatRun").visible)
+            chat.commands = []
+            chat.wants("rm b.txt")
+            wait(350)
+            talk.minimise()
+            compare(talk.mark, "asks")
+            talk.restore()
+            mouseClick(findChild(card, "chatRefuse"))
+            compare(stage.calls[2], ["t0", false])
+            chat.commands = []
+            chat.wants("rm c.txt")
+            wait(350)
+            mouseClick(findChild(card, "chatRunAll"))
+            verify(chat.trusted)
+            // Kept with its answer, and not trusted any further than this conversation.
+            chat.end()
+            compare(JSON.parse(talk.turns.get(0).commands)[0].command, "rm c.txt")
+            talk.close()
+            verify(!chat.trusted)
         }
         function test_typing_over_an_answer() {
             const { chat, talk } = make()

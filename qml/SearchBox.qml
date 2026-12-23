@@ -19,11 +19,12 @@ FocusScope {
 
     readonly property bool typed: input.text.trim() !== ""
     readonly property var apps: search ? search.frequent : []
-    readonly property string askPlace: asks && typed && search ? S.askPlace(input.text, search.results, search.query === input.text && !search.querying) : ""
     readonly property var rows: {
-        const found = typed && search ? S.rows(search.results, 5, 8) : []
-        const ask = askPlace ? [{ result: S.question(input.text) }] : []
-        return askPlace === "first" ? ask.concat(found) : found.concat(ask)
+        if (!typed || !search)
+            return []
+        const found = S.rows(search.results, 5, 8)
+        return asks && S.offersAsk(input.text, search.results, search.query === input.text && !search.querying)
+               ? S.withAsk(found, S.question(input.text), S.onlyWeb(search.results, input.text)) : found
     }
     // Only the web so far, and Claude goes before that if nothing else turns up.
     readonly property bool undecided: asks && typed && search !== null && search.querying && S.onlyWeb(search.results, input.text)

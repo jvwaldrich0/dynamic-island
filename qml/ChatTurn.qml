@@ -14,20 +14,18 @@ Column {
     readonly property bool busy: progress === "busy"
     // A model of its own, so a new part comes in without making the others again.
     readonly property ListModel parts: ListModel {}
-    function split() {
-        const blocks = C.blocks(answer)
-        blocks.forEach((b, i) => {
-            const part = { code: b.code, body: b.text, language: b.language || "" }
-            if (i === parts.count)
-                parts.append(part)
-            else if (parts.get(i).body !== b.text || parts.get(i).code !== b.code || parts.get(i).language !== part.language)
-                parts.set(i, part)
-        })
-        if (parts.count > blocks.length)
-            parts.remove(blocks.length, parts.count - blocks.length)
-    }
+    function split() { C.sync(parts, C.blocks(answer).map(b => ({ code: b.code, body: b.text, language: b.language || "" }))) }
     onAnswerChanged: split()
-    Component.onCompleted: split()
+    // What it ran, or wants to: ClaudeChat.commands as JSON text.
+    property string commands: "[]"
+    readonly property ListModel steps: ListModel {}
+    function list() { C.sync(steps, JSON.parse(commands).map(c => ({ key: c.id, command: c.command, phase: c.state, output: c.output }))) }
+    onCommandsChanged: list()
+    Component.onCompleted: {
+        split()
+        list()
+    }
+    signal allowed(string id, bool yes, bool all)
     signal copyRequested(string text)
     signal linkRequested(string url)
     signal retryRequested()
@@ -73,6 +71,91 @@ Column {
             wrapMode: Text.Wrap
             color: "#ffffff"
             font.pixelSize: 14
+        }
+    }
+
+    Repeater {
+        model: turn.steps
+        Rectangle {
+            id: step
+            required property string key
+            required property string command
+            required property string phase
+            required property string output
+            readonly property bool asks: phase === "asks" && turn.busy
+            objectName: "chatCommand"
+            width: turn.width
+            height: inside.height + 24
+            radius: 12
+            color: palette.alternateBase
+            border.width: asks ? 1.5 : 0
+            border.color: "#ff9f0a"
+            NumberAnimation on opacity { from: 0; to: 1; duration: 240; easing.type: Easing.OutQuad }
+            NumberAnimation on scale { from: 0.96; to: 1; duration: 320; easing.type: Easing.OutBack }
+            Column {
+                id: inside
+                x: 14
+                y: 12
+                width: parent.width - 28
+                spacing: 8
+                Item {
+                    width: parent.width
+                    height: 14
+                    Text {
+                        text: "Terminal"
+                        color: palette.placeholderText
+                        font.pixelSize: 11
+                    }
+                    Text {
+                        objectName: "chatCommandState"
+                        anchors.right: parent.right
+                        text: C.commandState(step.phase, turn.busy)
+                        color: step.asks ? "#ff9f0a" : step.phase === "done" ? "#30d158" : step.phase === "failed" ? "#ff453a" : palette.placeholderText
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
+                    }
+                }
+                Words {
+                    objectName: "chatCommandText"
+                    width: parent.width
+                    textFormat: TextEdit.PlainText
+                    text: C.plainCommand(step.command)
+                    wrapMode: TextEdit.WrapAnywhere
+                    font.family: "monospace"
+                    font.pixelSize: 13
+                }
+                Words {
+                    objectName: "chatCommandOutput"
+                    visible: step.output !== ""
+                    width: parent.width
+                    textFormat: TextEdit.PlainText
+                    text: C.tail(step.output, 8)
+                    wrapMode: TextEdit.WrapAnywhere
+                    color: palette.placeholderText
+                    font.family: "monospace"
+                    font.pixelSize: 12
+                }
+                Row {
+                    visible: step.asks
+                    spacing: 8
+                    Choice {
+                        objectName: "chatRun"
+                        text: "Run  Ctrl+↵"
+                        main: true
+                        onClicked: turn.allowed(step.key, true, false)
+                    }
+                    Choice {
+                        objectName: "chatRunAll"
+                        text: "Run all in this conversation"
+                        onClicked: turn.allowed(step.key, true, true)
+                    }
+                    Choice {
+                        objectName: "chatRefuse"
+                        text: "Don't"
+                        onClicked: turn.allowed(step.key, false, false)
+                    }
+                }
+            }
         }
     }
 
@@ -137,7 +220,7 @@ Column {
 
     Row {
         objectName: "chatStage"
-        visible: turn.busy && turn.stage !== "writing"
+        visible: turn.busy && turn.stage !== "writing" && turn.stage !== "asking"
         spacing: 9
         Sparkle {
             width: 18
@@ -186,6 +269,34 @@ Column {
             iconColor: palette.placeholderText
             visible: turn.progress !== "done"
             onClicked: turn.retryRequested()
+        }
+    }
+
+    component Choice: Rectangle {
+        id: choice
+        property alias text: label.text
+        property bool main: false
+        signal clicked()
+        width: label.implicitWidth + 28
+        height: 30
+        radius: 15
+        color: main ? palette.accent : Qt.alpha(palette.windowText, choiceArea.containsMouse ? 0.18 : 0.1)
+        scale: choiceArea.pressed ? 0.94 : 1
+        Behavior on color { ColorAnimation { duration: 140 } }
+        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+        Text {
+            id: label
+            anchors.centerIn: parent
+            color: choice.main ? "#ffffff" : palette.windowText
+            font.pixelSize: 13
+            font.weight: Font.Medium
+        }
+        MouseArea {
+            id: choiceArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: choice.clicked()
         }
     }
 

@@ -1585,10 +1585,11 @@ FocusScope {
             width: 8
             height: 8
             radius: 4
-            color: "#30d158"
+            // Or one that waits for a command to be allowed.
+            color: island.chatMark === "asks" ? "#ff9f0a" : "#30d158"
             border.width: 1.5
             border.color: palette.window
-            scale: island.chatMark === "new" ? 1 : 0
+            scale: island.chatMark === "new" || island.chatMark === "asks" ? 1 : 0
             Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 3 } }
         }
         MouseArea {
