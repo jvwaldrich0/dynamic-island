@@ -100,6 +100,8 @@ Then open **Dynamic Island** from the app menu. To start it at login, turn on Se
 | Swipe on the touchpad | Switches between music and the timer |
 | Right-click the pill | Quick menu: pause notifications for an hour, start a 5, 10 or 25 minute timer, hide the island for an hour, open Settings |
 | Drag a window to the island | Opens your window layouts; let go over a tile to put the window there |
+| Maximize a window | Joins the island and the addons into a [top bar](#top-bar) above it |
+| Double-click an empty part of that bar | Restores the window in front, or maximizes it |
 | Point at an addon | Opens its popup after a moment; move away to close it. In Settings → Addons you can have it open only on a click |
 | Click an addon | Opens its popup at once; click again or move away to close it |
 | Press <kbd>Alt</kbd>+<kbd>Space</kbd>, once you give it that key | Opens the [search](#search) |
@@ -319,9 +321,11 @@ The idea comes from [Tiling Shell](https://github.com/domferr/tilingshell) for G
 
 Maximize a window and the island and its addons melt into one bar along the top of the screen, with the window right below it. Restore the window and they come apart again.
 
-<p align="center">
-<img src="docs/topbar.webp" alt="Above, the island and the addons apart over a window; below, the same window maximized under one bar with all of them in it" width="820">
-</p>
+<div align="center">
+<img src="docs/topbar.webp" alt="A window is maximized and the island and its addons join into one bar above it; the music peek opens from the bar, a message drops off it, and a double click brings everything apart again" width="820">
+<img src="docs/topbar-peek.webp" alt="Pointing at the song in the bar: the cover, the player buttons and the seek bar hang below it" width="49%">
+<img src="docs/topbar-alert.webp" alt="A message that came off the bar's lower edge as a floating island" width="49%">
+</div>
 
 - It also forms for windows side by side that reach along the whole top, and stays while a smaller window is in front of a maximized one.
 - Everything works as before: the panel, the peek and the menu hang from the bar, and a notification drops off its lower edge.
@@ -329,7 +333,11 @@ Maximize a window and the island and its addons melt into one bar along the top 
 - The bar's room at the top is always kept free, so windows are maximized below it in one go. Your window layouts stay where they were if their gap around the screen is wider than the bar; with a smaller gap, tiles at the top now start below it.
 - It's only on the island's screen, and folds away behind full-screen apps. On X11 there's no room kept when another screen is right above that one.
 
-Turn it off, or keep the screen's corners square below it, in Settings → Look.
+It's on from the start. Turn it off, or keep the screen's corners square below it, in Settings → Look.
+
+<p align="center">
+<img src="docs/settings-topbar.webp" alt="Look settings: with maximized windows, join the island and the addons into a top bar, and round the screen's corners below it" width="520">
+</p>
 
 ## Make it yours
 
