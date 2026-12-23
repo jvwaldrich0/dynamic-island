@@ -8,7 +8,8 @@ function modelName(id) {
 }
 
 function stageText(stage) {
-    return stage === "searching" ? "Searching the web…" : stage === "writing" ? "Writing…" : stage === "thinking" ? "Thinking…" : ""
+    return stage === "searching" ? "Searching the web…" : stage === "writing" ? "Writing…" : stage === "running" ? "Running a command…"
+         : stage === "asking" ? "Waiting for you" : stage === "thinking" ? "Thinking…" : ""
 }
 
 function problemText(problem) {
@@ -37,6 +38,30 @@ function paragraphs(text) {
             out.push(part.replace(/\s+$/, ""))
     }
     return out
+}
+
+// A command exactly as it would run. Characters that hide or turn text around show as a mark, so
+// it can't look like another one.
+function plainCommand(text) { return text.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, "\ufffd") }
+function commandState(state, busy) {
+    return state === "refused" || (state === "asks" && !busy) ? "Not run" : state === "asks" ? "Run this?" : state === "failed" ? "Failed" : state === "done" ? "Done" : busy ? "Running…" : "Stopped"
+}
+// The last lines of what a command said.
+function tail(output, most) {
+    const lines = output.split("\n")
+    return lines.length > most ? "… " + (lines.length - most) + " more lines\n" + lines.slice(-most).join("\n") : output
+}
+
+// Makes a ListModel hold these rows, touching only what changed, so nothing on screen is made again.
+function sync(model, rows) {
+    rows.forEach((row, i) => {
+        if (i === model.count)
+            model.append(row)
+        else if (Object.keys(row).some(key => model.get(i)[key] !== row[key]))
+            model.set(i, row)
+    })
+    if (model.count > rows.length)
+        model.remove(rows.length, model.count - rows.length)
 }
 
 // An answer in parts, so code gets a box of its own: [{ code: false, text }, { code: true, text, language }].

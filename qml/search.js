@@ -10,15 +10,27 @@ function isAnswer(result) { return ANSWERS.includes(result.runner) }
 function onlyWeb(results, query) {
     return !/^\s*\w+:/.test(query) && results.every(r => r.runner === "krunner_webshortcuts")
 }
-// Where asking Claude goes in the list: "first" when nothing else is found, "last" when something is
-// but the words read like a question, else "". Not first until the search is over.
-function askPlace(query, results, over) {
-    const text = query.trim()
-    if (text.length < 2)
-        return ""
-    if (onlyWeb(results, query))
-        return over ? "first" : ""
-    return /\s\S|\?$/.test(text) && !/^\w+:/.test(text) && !results.some(isAnswer) ? "last" : ""
+// Whether asking Claude is offered: for anything but a sum or a shortcut typed on purpose. With only
+// the web found, not until the search is over, as it then comes first.
+function offersAsk(query, results, over) {
+    if (query.trim().length < 2 || /^\s*\w+:/.test(query) || results.some(isAnswer))
+        return false
+    return over || !onlyWeb(results, query)
+}
+// The list with it: after the apps, or after the first kind when there are none, or on top of the web.
+function withAsk(rows, ask, web) {
+    let at = rows.length
+    if (web) {
+        at = 0
+    } else {
+        const apps = rows.map(r => !!r.result && r.result.runner === "krunner_services").lastIndexOf(true)
+        const next = rows.findIndex((r, i) => i > 0 && r.header !== undefined)
+        if (apps >= 0)
+            at = apps + 1
+        else if (next >= 0)
+            at = next
+    }
+    return rows.slice(0, at).concat([{ result: ask }], rows.slice(at))
 }
 function question(text) { return { key: "ask", runner: "ask", title: text.trim(), subtitle: "Ask Claude", category: "", icon: "", actions: [] } }
 

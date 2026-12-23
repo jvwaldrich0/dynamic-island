@@ -20,7 +20,7 @@ QtObject {
         history: { save: true, days: 7, system: true, apps: true, others: true, off: [] },
         fullScreen: { levels: true, jobs: true, privacy: true, devices: true, power: true, allNotifications: false, urgent: [], prayer: true },
         addons: { place: "island", look: "same", joined: false, gap: 10, list: "", popupHeight: 100, openOnHover: true },
-        search: { ask: false },
+        search: { ask: false, terminal: false },
         chime: { sound: "glass", file: "", volume: 60 },
         notification: { fit: true, width: 640, detach: true },
         tiling: { enabled: true, reach: 40, thumb: 132, innerGap: 8, outerGap: 8, overlay: "ctrl", edges: true, restoreSize: true, speed: 320 }
@@ -96,6 +96,8 @@ QtObject {
         location: prefs.location
         category: "search"
         property bool ask: prefs.defaults.search.ask
+        // It may run commands, and asks before the ones that change something.
+        property bool terminal: prefs.defaults.search.terminal
     }
 
     // Calendar links are not part of reset: they are the user's data, not a look.

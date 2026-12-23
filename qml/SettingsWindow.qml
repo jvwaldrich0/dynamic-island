@@ -573,17 +573,24 @@ QQC.ApplicationWindow {
                     }
                     QQC.CheckBox {
                         objectName: "searchAsk"
-                        text: "Ask Claude when nothing is found"
+                        text: "Ask Claude from the search"
                         enabled: win.chat !== null && win.chat.available
                         checked: win.prefs.search.ask
                         onToggled: win.prefs.search.ask = checked
+                    }
+                    QQC.CheckBox {
+                        objectName: "searchTerminal"
+                        text: "Let it use the terminal"
+                        enabled: win.chat !== null && win.chat.available && win.prefs.search.ask
+                        checked: win.prefs.search.terminal
+                        onToggled: win.prefs.search.terminal = checked
                     }
                     QQC.Label {
                         objectName: "searchAskNote"
                         Layout.fillWidth: true
                         Layout.maximumWidth: Kirigami.Units.gridUnit * 24
                         text: win.chat !== null && win.chat.available
-                              ? "Enter sends the question to Claude's newest Sonnet, through your own Claude Code. It counts towards your plan's limits."
+                              ? "Enter sends the question to Claude's newest Sonnet, through your own Claude Code. It counts towards your plan's limits. In the terminal, commands that only look things up run by themselves; the others wait for you to allow them."
                               : "Needs Claude Code, installed and signed in."
                         wrapMode: Text.WordWrap
                         opacity: 0.7

@@ -1,15 +1,19 @@
 #pragma once
 
 #include <QObject>
+#include <QHash>
+#include <QJsonObject>
 #include <QPointer>
 #include <QProcess>
 #include <QString>
 #include <QTimer>
+#include <QVariantList>
 #include <qqmlintegration.h>
 
 // Answers for the search, from the newest Sonnet. It runs the Claude Code installed here, signed in
-// as it already is, and never opens that sign-in. Claude Code gets no tools but its web search, none
-// of the user's own settings, and an empty folder, so an answer can't read or change anything here.
+// as it already is, and never opens that sign-in. Claude Code gets its web search, none of the user's
+// own settings and an empty folder. With terminal it can run commands too: the ones that only look
+// things up run by themselves, and any other waits for an answer to it.
 class ClaudeChat : public QObject
 {
     Q_OBJECT
@@ -18,7 +22,15 @@ class ClaudeChat : public QObject
     // Claude Code is installed. Looked up again by look().
     Q_PROPERTY(bool available READ available NOTIFY availableChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY stageChanged)
-    // "" while idle, else "thinking", "searching" (the web) or "writing".
+    // It may run commands.
+    Q_PROPERTY(bool terminal READ terminal WRITE setTerminal NOTIFY terminalChanged)
+    // Every command may run without asking, for as long as this is on.
+    Q_PROPERTY(bool trusted MEMBER m_trusted)
+    // The commands of the answer so far: { id, command, state, output }. state is "asks", "running",
+    // "done", "failed" or "refused".
+    Q_PROPERTY(QVariantList commands READ commands NOTIFY commandsChanged)
+    // "" while idle, else "thinking", "searching" (the web), "running" (a command), "asking" (whether
+    // to run one) or "writing".
     Q_PROPERTY(QString stage READ stage NOTIFY stageChanged)
     // The answer so far, as Markdown.
     Q_PROPERTY(QString answer READ answer NOTIFY answerChanged)
@@ -32,6 +44,9 @@ public:
     bool available() const { return m_available; }
     bool busy() const { return !m_stage.isEmpty(); }
     QString stage() const { return m_stage; }
+    bool terminal() const { return m_terminal; }
+    void setTerminal(bool on);
+    QVariantList commands() const { return m_commands; }
     QString answer() const { return m_answer; }
     QString model() const { return m_model; }
 
@@ -42,11 +57,16 @@ public:
     // Gives up on the answer being written; nothing is reported as finished.
     Q_INVOKABLE void stop();
 
+    // For a command that asks.
+    Q_INVOKABLE void allow(const QString &id, bool yes);
+
     // One line of what Claude Code prints.
     void read(const QByteArray &line);
 
 Q_SIGNALS:
     void availableChanged();
+    void terminalChanged();
+    void commandsChanged();
     void stageChanged();
     void answerChanged();
     void modelChanged();
@@ -60,7 +80,18 @@ private:
     void setStage(const QString &stage);
     void setModel(const QString &model);
     void finish(const QString &problem);
+    void send(const QJsonObject &message);
+    void permission(const QString &request, const QJsonObject &input, bool yes);
+    void setCommand(const QString &id, const QVariantMap &values);
+    QString stateOf(const QString &id) const;
 
+    // A request of Claude Code's that waits for allow(), by the command's id.
+    struct Asked {
+        QString request;
+        QJsonObject input;
+    };
+    QHash<QString, Asked> m_asked;
+    QVariantList m_commands;
     QPointer<QProcess> m_process;
     // Words come faster than they're worth drawing.
     QTimer m_drawing;
@@ -69,6 +100,8 @@ private:
     QString m_stage;
     QString m_answer;
     QString m_model;
+    bool m_terminal = false;
+    bool m_trusted = false;
     bool m_signedOut = false;
     bool m_available = false;
 };

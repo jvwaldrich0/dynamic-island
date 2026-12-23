@@ -51,7 +51,10 @@ TestCase {
         ask.toggle()
         ask.toggled()
         verify(prefs.search.ask)
+        const terminal = findChild(win.contentItem, "searchTerminal")
+        verify(terminal.enabled && !terminal.checked)
         prefs.search.ask = false
+        verify(!terminal.enabled)
         win.chat = null
         chat.destroy()
     }

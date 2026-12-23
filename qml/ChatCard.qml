@@ -172,6 +172,8 @@ FocusScope {
                             width: turns.width
                             question: model.question
                             answer: model.answer
+                            commands: model.commands
+                            onAllowed: (id, yes, all) => card.talk.allow(id, yes, all)
                             progress: model.state
                             problem: model.problem
                             stage: busy && card.talk.source ? card.talk.source.stage : ""
@@ -213,6 +215,15 @@ FocusScope {
                     selectedTextColor: "#ffffff"
                     font.pixelSize: 14
                     onAccepted: card.send()
+                    // Not Enter alone, which may be meant for what was being typed.
+                    Keys.onPressed: event => {
+                        if (!(event.modifiers & Qt.ControlModifier) || (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter))
+                            return
+                        event.accepted = true
+                        const asks = card.talk.busy ? card.talk.source.commands.find(c => c.state === "asks") : null
+                        if (asks)
+                            card.talk.allow(asks.id, true, false)
+                    }
                     Text {
                         visible: !input.text && !input.preeditText
                         text: "Ask something else"

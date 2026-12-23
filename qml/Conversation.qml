@@ -14,10 +14,11 @@ QtObject {
     // An answer came in while it was in the island.
     property bool unseen: false
     readonly property bool busy: source !== null && source.busy
-    // For the island: "" for no mark, else "busy", "new" or "idle".
-    readonly property string mark: shown !== "small" ? "" : busy ? "busy" : unseen ? "new" : "idle"
+    // For the island: "" for no mark, else "asks" (to run a command), "busy", "new" or "idle".
+    readonly property string mark: shown !== "small" ? "" : busy ? source.stage === "asking" ? "asks" : "busy" : unseen ? "new" : "idle"
 
-    // { question, answer, state, problem }: state is "busy", "done", "stopped" or "failed".
+    // commands is ClaudeChat.commands as JSON text.
+    // { question, answer, commands, state, problem }: state is "busy", "done", "stopped" or "failed".
     readonly property ListModel turns: ListModel {}
 
     function list() {
@@ -37,7 +38,7 @@ QtObject {
             return
         stop()
         const earlier = C.earlier(list())
-        turns.append({ question: text, answer: "", state: "busy", problem: "" })
+        turns.append({ question: text, answer: "", commands: "[]", state: "busy", problem: "" })
         shown = "open"
         source.ask(text, earlier)
     }
@@ -55,11 +56,21 @@ QtObject {
         source.stop()
         setLast({ state: "stopped" })
     }
+    // Runs a command that asks, or doesn't; all is every later one of this conversation too.
+    function allow(id, yes, all) {
+        if (all)
+            source.trusted = true
+        source.allow(id, yes)
+        if (all)
+            source.commands.filter(c => c.state === "asks").forEach(c => source.allow(c.id, true))
+    }
     function minimise() { if (shown === "open") shown = "small" }
     function restore() { if (shown === "small") shown = "open" }
     function close() {
-        if (source)
+        if (source) {
             source.stop()
+            source.trusted = false
+        }
         shown = ""
         pinned = false
         turns.clear()
@@ -69,6 +80,7 @@ QtObject {
     readonly property Connections listener: Connections {
         target: talk.source
         function onAnswerChanged() { if (talk.busy) talk.setLast({ answer: talk.source.answer }) }
+        function onCommandsChanged() { if (talk.busy) talk.setLast({ commands: JSON.stringify(talk.source.commands) }) }
         function onFinished(problem) {
             talk.setLast({ answer: talk.source.answer, state: problem ? "failed" : "done", problem: problem })
             talk.unseen = talk.shown === "small"
