@@ -11,7 +11,7 @@
 
 [Install](#install) · [Using it](#using-it) · [What it does](#what-it-does) · [Addons](#addons) · [Search](#search) · [Window layouts](#window-layouts) · [Top bar](#top-bar) · [Make it yours](#make-it-yours) · [Privacy](#privacy)
 
-<a href="docs/demo.mp4"><img src="docs/demo.webp" alt="The island with addons on both sides: a song starts, a message arrives, the graphics card, date and profile popups open under the pointer, the panel opens, and three windows are dragged to the island and snapped side by side" width="820"></a>
+<a href="docs/demo.mp4"><img src="docs/demo.webp" alt="Film of the island: it shows a song and a message, opens into the panel, finds an app, asks Claude a question and approves a command, lines up its addons, snaps a dragged window into a layout and becomes a top bar over a maximized one" width="100%"></a>
 
 <sub>Recorded on X11 with demo data. Click it for the video.</sub>
 
@@ -41,6 +41,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 |---|---|
 | **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, Bluetooth, screen brightness, Night Light, market prices, date, and every tab of the panel. See [Addons](#addons). |
 | **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
+| **Search and ask** | One box for apps, files, settings and sums. Turn on [Ask Claude](#ask-claude) and it answers your questions in a floating window. See [Search](#search). |
 | **Top bar** | Maximize a window and the island and the addons join into one bar above it, then come apart when you restore it. See [Top bar](#top-bar). |
 | **Window layouts** | Drag a window to the island and it opens into your layouts; let go over a tile and the window takes that place. You draw the layouts yourself. |
 | **Whole notifications** | The island widens to fit the message, stops before your addons and adds lines when there's no more room. It can also come off the notch as a floating island. |
