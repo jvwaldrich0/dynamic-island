@@ -1920,18 +1920,99 @@ Item {
             mouseClick(island, 10, 10)
             tryCompare(island, "open", true)
             tryCompare(island, "height", island.size.h)
-            compare(findChild(island, "tabLabel-extra").text, "Clipboard")
+            verify(findChild(island, "tab-clipboard"))
+            compare(findChild(island, "tab-notes"), null)
             mouseClick(findChild(island, "tab-more"))
             const menu = findChild(island, "moreMenu")
             compare(menu.visible, true)
+            // What's pinned isn't in it.
+            compare(findChild(menu, "menu-clipboard"), null)
             mouseClick(findChild(island, "menu-notes"))
             compare(menu.visible, false)
             compare(findChild(island, "homePanel").tab, "notes")
-            compare(island.extraTool, "notes")
-            compare(findChild(island, "tabLabel-extra").text, "Notes")
+            // An icon of its own while it's open.
+            compare(findChild(island, "tabLabel-notes").text, "Notes")
             compare(island.wantsKeyboard, true)
+            tryVerify(() => findChild(island, "tab-notes").x > 0)
             mouseClick(findChild(island, "tab-home"))
             compare(island.wantsKeyboard, false)
+            tryVerify(() => findChild(island, "tab-notes") === null)
+        }
+
+        function test_choosing_the_icons() {
+            const { island } = make()
+            island.pinnedPicked.connect(keys => island.pinned = keys)
+            island.pinned = ["home", "music", "timer", "bluetooth"]
+            const panel = openTab(island, "timer")
+            compare(panel.tabKeys, ["home", "music", "timer"])
+            mouseClick(findChild(island, "tab-more"))
+            mouseClick(findChild(island, "menu-icons"))
+            compare(panel.tab, "icons")
+            const picker = findChild(panel, "tabPicker")
+            tryCompare(picker, "settled", true)
+            // Bluetooth isn't here, and stays pinned for when it is.
+            mouseClick(findChild(picker, "pick-notes"))
+            compare(island.pinned, ["home", "music", "timer", "notes", "bluetooth"])
+            mouseClick(findChild(picker, "pick-music"))
+            compare(island.pinned, ["home", "timer", "notes", "bluetooth"])
+            // Dragged to the front.
+            const notes = findChild(picker, "pick-notes")
+            tryCompare(notes, "x", 2 * picker.cardW)
+            wait(200)
+            const y = notes.y + 26
+            mousePress(picker, notes.x + 20, y)
+            for (let x = notes.x + 10; x > 10; x -= 10)
+                mouseMove(picker, x, y)
+            verify(panel.typing)
+            compare(picker.shown, ["notes", "home", "timer"])
+            mouseRelease(picker, 10, y)
+            compare(island.pinned, ["notes", "home", "timer", "bluetooth"])
+            compare(panel.tabKeys, ["notes", "home", "timer", "icons"])
+            // Dragged down to the others.
+            const home = findChild(picker, "pick-home")
+            wait(250)
+            mousePress(picker, home.x + 20, home.y + 20)
+            for (let y = home.y + 20; y < picker.othersTop + 50; y += 10)
+                mouseMove(picker, home.x + 20, y)
+            mouseRelease(picker, 100, picker.othersTop + 50)
+            compare(island.pinned, ["notes", "timer", "bluetooth"])
+        }
+
+        // The real ones talk to the system, so a stand-in takes their place.
+        Component {
+            id: fakeButtons
+            Item {
+                property var hidden
+                property var devices
+                property var network
+                property bool any: true
+                signal tabRequested(string tab)
+                width: 260
+                height: 30
+            }
+        }
+        function test_buttons_put_away_are_in_the_menu() {
+            const { island } = make()
+            const panel = openTab(island, "timer")
+            const menu = findChild(island, "moreMenu")
+            const slot = findChild(menu, "moreButtons")
+            slot.sourceComponent = fakeButtons
+            mouseClick(findChild(island, "tab-more"))
+            compare(menu.visible, true)
+            compare(slot.visible, false)
+            const before = menu.height
+            island.systemControls = true
+            island.quickHidden = ["volume"]
+            tryCompare(slot, "visible", true)
+            tryCompare(menu, "height", before + 42)
+            verify(menu.width >= 260)
+            verify(!slot.item.hidden.includes("volume") && slot.item.hidden.includes("lock"))
+            slot.item.any = false
+            tryCompare(menu, "height", before)
+            slot.item.any = true
+            slot.item.tabRequested("mixer")
+            compare(panel.tab, "mixer")
+            compare(menu.visible, false)
         }
 
         function test_volume_alert_then_back() {

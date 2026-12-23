@@ -183,6 +183,8 @@ Over a full-screen game or film, alerts still show for a moment. Notifications o
 
 </details>
 
+**Choose the icons:** open the `⋯` menu and pick Choose icons…, or go to Settings → Panel icons. Click a tab or a quick button to pin it at the top or put it in the `⋯` menu, or drag it there. The tabs go in the order you drag them to.
+
 **Quick buttons:** battery, volume, Wi-Fi, Bluetooth (with a badge for a connected device's battery), do not disturb, keeping the screen awake, screenshot and lock. A right-click on Wi-Fi opens the Network tab. They use `wpctl`, `nmcli`, `bluetoothctl`, `spectacle` and `loginctl`.
 
 ## Addons
@@ -383,7 +385,7 @@ The gear button in the panel opens Settings.
 | **Alerts** | Which ones show, their [sound](#sounds), which show over full-screen apps, and which apps are urgent. |
 | **Top bar** | Whether the island and the addons join into one with maximized windows, and the round corners below it. |
 | **Addons** | Which ones, where, in what order and with what in them. See [Addons](#addons). |
-| **Panel** | Quick buttons, quick links, calendars, weather and Catholic prayer. |
+| **Panel** | Its icons, quick links, calendars, weather and Catholic prayer. |
 
 ### Size
 

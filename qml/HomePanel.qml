@@ -143,35 +143,21 @@ Item {
     signal colorPickRequested()
     signal copyRequested(string text)
     signal linkRequested(string url)
-    // The tool picked from the ⋯ menu; it gets the tab slot after the divider.
-    property string extraTool: "clipboard"
-    readonly property var tools: [
-        { key: "clipboard", label: "Clipboard", icon: "edit-paste-symbolic" },
-        { key: "notes", label: "Notes", icon: "document-edit-symbolic" },
-        { key: "shelf", label: "Shelf", icon: "folder-download-symbolic" },
-        { key: "links", label: "Quick links", icon: "link-symbolic" },
-        { key: "color", label: "Colour picker", icon: "color-picker-symbolic" }
-    ]
-    readonly property var extra: tools.find(t => t.key === extraTool) || tools[0]
+    // The keys of the tabs with an icon of their own, in order. The rest are in the ⋯ menu, and get one
+    // only while they're open.
+    property var pinned: L.pinnedTabs("", "clipboard")
+    signal pinnedPicked(var keys)
+    signal quickHiddenPicked(var keys)
     property bool menuOpen: false
-    readonly property var tabList: [
-        { key: "home", label: "Home", icon: "go-home" },
-        { key: "music", label: "Music", icon: "media-playback-start" },
-        { key: "timer", label: "Timer", icon: "chronometer" },
-        { key: "mixer", label: "Sound Mixer", icon: "view-media-equalizer" },
-        ...(history && history.settings.save ? [{ key: "notifications", label: "Notifications", icon: "notifications" }] : []),
-        ...(rosary ? [{ key: "rosary", label: (C.LABELS[rosary.language] || C.LABELS.en).rosary, icon: "qrc:/data/rosary.svg" }] : []),
-        { divider: true },
-        { key: "todo", label: "To-Do", icon: "view-list-symbolic" },
-        { key: "system", label: "System", icon: "utilities-system-monitor-symbolic" },
-        ...(hasNetwork ? [{ key: "network", label: "Network", icon: "qrc:/data/network/wifi-4.svg" }] : []),
-        ...(hasBluetooth ? [{ key: "bluetooth", label: "Bluetooth", icon: "network-bluetooth" }] : []),
-        ...(hasScreens ? [{ key: "screens", label: "Screens", icon: "brightness-high-symbolic" }] : []),
-        { key: extra.key, label: extra.label, icon: extra.icon, name: "extra" },
-        { key: "more", label: "More", icon: "overflow-menu" }
-    ]
+    readonly property var tabItems: L.PANEL_TABS.filter(t => t.key === "network" ? hasNetwork : t.key === "bluetooth" ? hasBluetooth : t.key === "screens" ? hasScreens
+            : t.key === "rosary" ? rosary !== null : t.key !== "notifications" || (history !== null && history.settings.save))
+        .map(t => t.key === "rosary" ? Object.assign({}, t, { label: (C.LABELS[rosary.language] || C.LABELS.en).rosary }) : t)
+    readonly property var pinnedItems: pinned.map(k => tabItems.find(t => t.key === k)).filter(t => t)
+    readonly property var otherItems: tabItems.filter(t => !pinned.includes(t.key))
+    // The open one, when it isn't pinned.
+    readonly property var guests: tab === "icons" ? [{ key: "icons", label: "Icons", icon: "window-pin" }] : otherItems.filter(t => t.key === tab)
     // The tabs the keyboard steps through, in order (the ⋯ menu isn't one).
-    readonly property var tabKeys: tabList.filter(t => !t.divider && t.key !== "more").map(t => t.key)
+    readonly property var tabKeys: pinnedItems.concat(guests).map(t => t.key)
     readonly property bool wantsKeyboard: tab === "clipboard" || tab === "notes" || tab === "todo" || tab === "rosary"
                                           || (bluetoothTab.item !== null && bluetoothTab.item.wantsCode)
                                           || (networkTab.item !== null && networkTab.item.wantsKeyboard)
@@ -181,6 +167,7 @@ Item {
     readonly property bool typing: (clipboardTab.item && clipboardTab.item.typing) || (notesTab.item && notesTab.item.typing)
                                    || (todoTab.item && todoTab.item.typing) || (bluetoothTab.item && bluetoothTab.item.typing)
                                    || (networkTab.item && networkTab.item.typing)
+                                   || (iconsTab.item && iconsTab.item.typing)
                                    || (screensTab.item && screensTab.item.typing)
                                    // Praying the rosary keeps the panel open with the pointer elsewhere, too.
                                    || (tab === "rosary" && rosary !== null && rosary.praying) || false
@@ -220,8 +207,7 @@ Item {
             clipboardTab.item.focusSearch()
     }
 
-    function pickTool(key) {
-        extraTool = key
+    function pickTab(key) {
         tab = key
         menuOpen = false
     }
@@ -280,126 +266,119 @@ Item {
             anchors.centerIn: parent
             spacing: 2
 
-            Repeater {
-                model: panel.tabList
-                delegate: Rectangle {
-                    required property var modelData
-                    readonly property bool selected: panel.tab === modelData.key
-                    // One animated value drives the name, spacing, padding and background together,
-                    // so the pill never lags behind the name sliding out.
-                    property real grow: selected ? 1 : 0
-                    Behavior on grow { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-                    readonly property bool lit: modelData.key === "more" && panel.menuOpen
-                    objectName: modelData.divider ? "" : "tab-" + (modelData.name || modelData.key)
-                    // Icons only; the open tab slides out to show its name.
-                    width: modelData.divider ? 1 : tabRow.width + 9 + 15 * grow
-                    height: modelData.divider ? 16 : 30
-                    anchors.verticalCenter: parent.verticalCenter
-                    radius: modelData.divider ? 0 : 15
-                    color: modelData.divider ? palette.button
-                         : lit ? palette.button
-                         : tabArea.containsMouse && !selected ? palette.alternateBase
-                         : Qt.rgba(palette.button.r, palette.button.g, palette.button.b, grow)
+            // Apart, so the pinned ones stay the same ones, and glide, while another comes and goes.
+            Repeater { model: panel.pinnedItems; delegate: TabIcon {} }
+            Repeater { model: [{ divider: true }]; delegate: TabIcon {} }
+            Repeater { model: panel.guests; delegate: TabIcon {} }
+            Repeater { model: [{ key: "more", label: "More", icon: "overflow-menu" }]; delegate: TabIcon {} }
+        }
+    }
+    component TabIcon: Rectangle {
+        required property var modelData
+        readonly property bool selected: panel.tab === modelData.key
+        // One animated value drives the name, spacing, padding and background together,
+        // so the pill never lags behind the name sliding out.
+        property real grow: selected ? 1 : 0
+        Behavior on grow { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+        readonly property bool lit: modelData.key === "more" && panel.menuOpen
+        objectName: modelData.divider ? "" : "tab-" + (modelData.key)
+        // Icons only; the open tab slides out to show its name.
+        width: modelData.divider ? 1 : tabRow.width + 9 + 15 * grow
+        height: modelData.divider ? 16 : 30
+        anchors.verticalCenter: parent.verticalCenter
+        radius: modelData.divider ? 0 : 15
+        color: modelData.divider ? palette.button
+             : lit ? palette.button
+             : tabArea.containsMouse && !selected ? palette.alternateBase
+             : Qt.rgba(palette.button.r, palette.button.g, palette.button.b, grow)
 
-                    Row {
-                        id: tabRow
-                        visible: !modelData.divider
-                        anchors.centerIn: parent
-                        spacing: 7 * grow
-                        scale: tabArea.pressed ? 0.88 : 1
-                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
-                        Kirigami.Icon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 15
-                            height: 15
-                            source: modelData.icon || ""
-                            color: selected || tabArea.containsMouse || (modelData.key === "more" && panel.menuOpen) ? palette.windowText : palette.placeholderText
-                            isMask: true
-                        }
-                        Text {
-                            objectName: "tabLabel-" + (modelData.name || modelData.key)
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: implicitWidth * grow
-                            clip: true
-                            opacity: grow
-                            text: modelData.label || ""
-                            color: palette.windowText
-                            font.pixelSize: 13
-                            font.weight: Font.DemiBold
-                        }
-                        Rectangle {
-                            objectName: modelData.key === "notifications" ? "notificationsBadge" : ""
-                            visible: modelData.key === "notifications" && panel.newNotifications > 0
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Math.max(16, badgeText.implicitWidth + 10)
-                            height: 16
-                            radius: 8
-                            color: "#ffb340"
-                            Text {
-                                id: badgeText
-                                objectName: modelData.key === "notifications" ? "notificationsBadgeText" : ""
-                                anchors.centerIn: parent
-                                text: panel.newNotifications
-                                color: "#1a1205"
-                                font.pixelSize: 10
-                                font.weight: Font.DemiBold
-                                font.features: { "tnum": 1 }
-                            }
-                        }
-                    }
-                    MouseArea {
-                        id: tabArea
-                        anchors.fill: parent
-                        enabled: !modelData.divider
-                        hoverEnabled: true
-                        onClicked: {
-                            if (modelData.key === "more") {
-                                panel.menuOpen = !panel.menuOpen
-                            } else {
-                                panel.tab = modelData.key
-                                panel.menuOpen = false
-                            }
-                        }
-                    }
-                    QQC.ToolTip.visible: tabArea.containsMouse && !selected && !modelData.divider && !(modelData.key === "more" && panel.menuOpen)
-                    QQC.ToolTip.text: modelData.label || ""
-                    QQC.ToolTip.delay: 400
+        Row {
+            id: tabRow
+            visible: !modelData.divider
+            anchors.centerIn: parent
+            spacing: 7 * grow
+            scale: tabArea.pressed ? 0.88 : 1
+            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
+            Kirigami.Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 15
+                height: 15
+                source: modelData.icon || ""
+                color: selected || tabArea.containsMouse || (modelData.key === "more" && panel.menuOpen) ? palette.windowText : palette.placeholderText
+                isMask: true
+            }
+            Text {
+                objectName: "tabLabel-" + (modelData.key)
+                anchors.verticalCenter: parent.verticalCenter
+                width: implicitWidth * grow
+                clip: true
+                opacity: grow
+                text: modelData.label || ""
+                color: palette.windowText
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+            }
+            Rectangle {
+                objectName: modelData.key === "notifications" ? "notificationsBadge" : ""
+                visible: modelData.key === "notifications" && panel.newNotifications > 0
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(16, badgeText.implicitWidth + 10)
+                height: 16
+                radius: 8
+                color: "#ffb340"
+                Text {
+                    id: badgeText
+                    objectName: modelData.key === "notifications" ? "notificationsBadgeText" : ""
+                    anchors.centerIn: parent
+                    text: panel.newNotifications
+                    color: "#1a1205"
+                    font.pixelSize: 10
+                    font.weight: Font.DemiBold
+                    font.features: { "tnum": 1 }
                 }
             }
         }
+        MouseArea {
+            id: tabArea
+            anchors.fill: parent
+            enabled: !modelData.divider
+            hoverEnabled: true
+            onClicked: {
+                if (modelData.key === "more") {
+                    panel.menuOpen = !panel.menuOpen
+                } else {
+                    panel.tab = modelData.key
+                    panel.menuOpen = false
+                }
+            }
+        }
+        QQC.ToolTip.visible: tabArea.containsMouse && !selected && !modelData.divider && !(modelData.key === "more" && panel.menuOpen)
+        QQC.ToolTip.text: modelData.label || ""
+        QQC.ToolTip.delay: 400
     }
 
-    Loader {
+    // The quick buttons but the hidden ones, which are the pinned ones in the ⋯ menu's.
+    component QuickSlot: Loader {
+        id: slot
+        property var hidden: []
+        source: "QuickButtons.qml"
+        Binding { target: slot.item; property: "hidden"; value: slot.hidden; when: slot.item !== null }
+        Binding { target: slot.item; property: "devices"; value: panel.btDevices; when: slot.item !== null }
+        Binding { target: slot.item; property: "network"; value: panel.network; when: slot.item !== null }
+        Connections {
+            target: slot.item
+            ignoreUnknownSignals: true
+            function onTabRequested(tab) { panel.pickTab(tab) }
+        }
+    }
+    QuickSlot {
         id: quickSlot
         objectName: "quickSlot"
         anchors.right: settingsButton.left
         anchors.rightMargin: 4
         anchors.verticalCenter: tabs.verticalCenter
         active: panel.showQuickButtons && !panel.bare
-        source: "QuickButtons.qml"
-    }
-    Binding {
-        target: quickSlot.item
-        property: "hidden"
-        value: panel.quickHidden
-        when: quickSlot.item !== null
-    }
-    Connections {
-        target: quickSlot.item
-        ignoreUnknownSignals: true
-        function onTabRequested(tab) { panel.tab = tab }
-    }
-    Binding {
-        target: quickSlot.item
-        property: "devices"
-        value: panel.btDevices
-        when: quickSlot.item !== null
-    }
-    Binding {
-        target: quickSlot.item
-        property: "network"
-        value: panel.network
-        when: quickSlot.item !== null
+        hidden: panel.quickHidden
     }
 
     Rectangle {
@@ -655,6 +634,44 @@ Item {
             active: panel.tab === "system"
             sourceComponent: SystemTab { stats: SystemStats }
         }
+        // Which icons are pinned and which go in the ⋯ menu.
+        Loader {
+            id: iconsTab
+            objectName: "iconsTab"
+            anchors.fill: parent
+            active: panel.tab === "icons"
+            sourceComponent: Item {
+                readonly property bool typing: tabPicker.held !== "" || buttonPicker.held !== ""
+                IconPicker {
+                    id: tabPicker
+                    objectName: "tabPicker"
+                    width: buttonPicker.visible ? (parent.width - 32) * 0.6 : parent.width
+                    title: "Tabs"
+                    items: panel.tabItems
+                    pinned: panel.pinned
+                    onPicked: keys => panel.pinnedPicked(L.keepPinned(panel.pinned, panel.tabItems, keys))
+                }
+                IconPicker {
+                    id: buttonPicker
+                    objectName: "buttonPicker"
+                    visible: panel.showQuickButtons
+                    anchors.right: parent.right
+                    width: (parent.width - 32) * 0.4
+                    title: "Quick buttons"
+                    ordered: false
+                    items: L.QUICK_BUTTONS
+                    pinned: L.QUICK_BUTTONS.map(b => b.key).filter(k => !panel.quickHidden.includes(k))
+                    onPicked: keys => panel.quickHiddenPicked(L.QUICK_BUTTONS.map(b => b.key).filter(k => !keys.includes(k)))
+                }
+                Text {
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 2
+                    text: "Click one to pin it or put it away, or drag it. Tabs go in the order you want."
+                    color: palette.placeholderText
+                    font.pixelSize: 11
+                }
+            }
+        }
         Loader {
             id: networkTab
             objectName: "networkTab"
@@ -768,60 +785,109 @@ Item {
         z: 10
         x: tabs.width - width
         y: tabs.height + 6
-        width: 150
-        height: menuColumn.height + 12
+        width: Math.max(190, moreButtons.any ? moreButtons.width + 24 : 0)
+        height: menuList.height + menuFoot.height + 12
         radius: 16
         color: palette.base
         border.color: palette.button
 
-        Column {
-            id: menuColumn
+        // As tall as the panel leaves room for.
+        Flickable {
+            id: menuList
             x: 6
             y: 6
             width: parent.width - 12
-            Repeater {
-                model: panel.tools
-                delegate: Rectangle {
-                    required property var modelData
-                    objectName: "menu-" + modelData.key
-                    width: menuColumn.width
-                    height: 36
-                    radius: 10
-                    color: itemArea.containsMouse ? palette.button : "transparent"
-                    Row {
-                        x: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 9
-                        Rectangle {
-                            width: 24
-                            height: 24
-                            radius: 7
-                            color: panel.extraTool === modelData.key ? palette.accent : palette.button
-                            Kirigami.Icon {
-                                anchors.centerIn: parent
-                                width: 14
-                                height: 14
-                                source: modelData.icon
-                                color: panel.extraTool === modelData.key ? "#ffffff" : palette.windowText
-                                isMask: true
-                            }
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: modelData.label
-                            color: palette.windowText
-                            font.pixelSize: 12
-                            font.weight: Font.DemiBold
-                        }
-                    }
-                    MouseArea {
-                        id: itemArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onClicked: panel.pickTool(modelData.key)
+            height: Math.min(menuColumn.height, panel.height - moreMenu.y - menuFoot.height - 12)
+            contentHeight: menuColumn.height
+            interactive: contentHeight > height
+            clip: interactive
+            boundsBehavior: Flickable.StopAtBounds
+            QQC.ScrollBar.vertical: QQC.ScrollBar { policy: menuList.interactive ? QQC.ScrollBar.AlwaysOn : QQC.ScrollBar.AlwaysOff }
+            Column {
+                id: menuColumn
+                width: parent.width
+                Repeater {
+                    model: panel.otherItems
+                    delegate: MenuRow {
+                        required property var modelData
+                        objectName: "menu-" + modelData.key
+                        text: modelData.label
+                        icon: modelData.icon
+                        lit: panel.tab === modelData.key
+                        onClicked: panel.pickTab(modelData.key)
                     }
                 }
             }
+        }
+        Column {
+            id: menuFoot
+            x: 6
+            anchors.top: menuList.bottom
+            width: parent.width - 12
+            spacing: 4
+            Item {
+                width: parent.width
+                height: 38
+                visible: moreButtons.any
+                QuickSlot {
+                    id: moreButtons
+                    objectName: "moreButtons"
+                    anchors.centerIn: parent
+                    active: panel.menuOpen && panel.showQuickButtons && panel.quickHidden.length > 0
+                    // Not its own visible, which waits for this row's.
+                    readonly property bool any: item !== null && item.any
+                    hidden: L.QUICK_BUTTONS.map(b => b.key).filter(k => !panel.quickHidden.includes(k))
+                }
+            }
+            MenuRow {
+                objectName: "menu-icons"
+                text: "Choose icons…"
+                icon: "window-pin"
+                onClicked: panel.pickTab("icons")
+            }
+        }
+    }
+    component MenuRow: Rectangle {
+        id: menuRow
+        property string text
+        property string icon
+        property bool lit: false
+        signal clicked()
+        width: parent.width
+        height: 36
+        radius: 10
+        color: itemArea.containsMouse ? palette.button : "transparent"
+        Row {
+            x: 8
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 9
+            Rectangle {
+                width: 24
+                height: 24
+                radius: 7
+                color: menuRow.lit ? palette.accent : palette.button
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: 14
+                    height: 14
+                    source: menuRow.icon
+                    color: menuRow.lit ? "#ffffff" : palette.windowText
+                    isMask: true
+                }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: menuRow.text
+                color: palette.windowText
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+            }
+        }
+        MouseArea {
+            id: itemArea
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: menuRow.clicked()
         }
     }
 }

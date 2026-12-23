@@ -11,6 +11,8 @@ Row {
     spacing: 4
     // objectName suffixes ("volume", "wifi", ...) of buttons to leave out.
     property var hidden: []
+    // Whether there's one to show: without a battery, there's nothing for that one.
+    readonly property bool any: L.QUICK_BUTTONS.some(b => !hidden.includes(b.key) && (b.key !== "battery" || SystemStatus.battery >= 0))
     // Connected Bluetooth devices: the emptiest battery shows as a badge on the Bluetooth button.
     property var devices: []
     readonly property var btSummary: L.bluetoothSummary(devices)
