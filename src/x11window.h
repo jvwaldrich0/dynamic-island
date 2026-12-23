@@ -30,6 +30,9 @@ public:
     // above normal windows. The island's own type is in a layer above that.
     static void makeOverlay(QWindow *window);
 
+    // For InputRegion::setFloating: the same kind of dock, but one that takes clicks and the keyboard.
+    void makeFloating();
+
     // Where a window this wide goes on a screen with this geometry.
     static QPoint topCentre(const QRect &screen, int width);
     // rect in device pixels, rounded outwards so a scaled screen never loses the pill's edge.
@@ -56,5 +59,6 @@ private:
     QRegion m_outline;
     WId m_previousFocus = 0;
     bool m_composited = true;
+    bool m_floating = false;
     bool m_keyboard = false;
 };

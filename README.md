@@ -258,6 +258,24 @@ The island opens into a search box with the apps you use most. Type to find apps
 | Tab | Goes through what else the picked one can do, then on to the next |
 | Esc, or the search key again | Closes it |
 
+### Ask Claude
+
+When the search finds nothing but the web, it can offer to ask Claude instead. Press Enter and the search box comes off the island as a floating window, with the answer written into it as it arrives. It answers with the newest Sonnet, and can look things up on the web.
+
+<div align="center">
+<img src="docs/ask.webp" alt="A question asked from the search, answered in a floating window below the island, with buttons to pin, minimise and close it" width="720">
+</div>
+
+- **Go on asking** in the line at the bottom. The button beside it stops an answer.
+- **Pin** keeps the window in front. Without it, picking another window folds it into the island.
+- **Minimise**, or Esc, folds it into the island too. A star there turns while Claude is working and gets a green dot when there's an answer to read; click it to bring the window back.
+- **Close** forgets the conversation. Nothing of it is saved.
+- Drag it by its top to move it.
+
+It's off until you turn it on in Settings → Behaviour → Search. It needs [Claude Code](https://code.claude.com) installed and signed in, and each question counts towards your plan's limits. When other things are found too, a question of several words still has "Ask Claude" at the end of the list.
+
+### Its keys and what it looks through
+
 Alt+Space belongs to KRunner until you hand it over: Settings → Behaviour → Search has a button for it, and one for the Meta key on its own. KRunner keeps its other keys, such as Alt+F2.
 
 It finds what KRunner finds, since it asks the same sources. Choose them in System Settings → Search, or with "Choose what it searches…" in the same place.
@@ -366,6 +384,7 @@ There is no account. What you write and what you copy stays on your computer. Th
 | The cover | The address your player gives, or the iTunes Search API when it gives none | Artist and title, to iTunes only |
 | Is the internet up? | ping.archlinux.org, once a minute while Wi-Fi is on | Nothing else |
 | Claude usage (off by default) | Anthropic, by running your own Claude Code's `/usage` every 5 minutes | Whatever Claude Code sends; the island never opens your sign-in |
+| Ask Claude in the search (off by default) | Anthropic, by running your own Claude Code, only when you press Enter on it | Your question and the conversation in that window. Claude Code runs without your files, settings or tools other than its web search, and the island never opens your sign-in |
 | Crypto prices (off by default) | [Kraken](https://www.kraken.com), every 5 minutes | The symbols you follow |
 | Metal prices (off by default) | [gold-api.com](https://gold-api.com), every 10 minutes | The metals you follow |
 | B3 stocks (off by default) | [brapi.dev](https://brapi.dev), every 30 minutes or more, and once at each start for the logos | The symbols you follow and your own key |

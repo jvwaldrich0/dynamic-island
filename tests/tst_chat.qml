@@ -1,0 +1,312 @@
+import QtQuick
+import QtTest
+import "../qml"
+import "../qml/chat.js" as C
+import "../qml/search.js" as S
+
+Item {
+    id: stage
+    width: 1000
+    height: 700
+    property var calls: []
+
+    // ClaudeChat, answering when told to.
+    component FakeChat: QtObject {
+        property string stage: ""
+        readonly property bool busy: stage !== ""
+        property string answer: ""
+        property string model: ""
+        signal finished(string problem)
+        function ask(question, earlier) { page.calls.push([question, earlier]); answer = ""; stage = "thinking" }
+        function stop() { stage = "" }
+        function say(text) { stage = "writing"; answer = text }
+        function end(problem) { stage = ""; finished(problem || "") }
+        property var page: null
+    }
+    Component { id: chatComp; FakeChat {} }
+    Component { id: talkComp; Conversation {} }
+    Component { id: cardComp; ChatCard { width: 600; height: fitHeight } }
+    Component { id: windowComp; ChatWindow {} }
+    Component { id: islandComp; Island { x: 100; y: 0; systemControls: false } }
+    Component { id: searchComp
+        QtObject {
+            property string query: ""
+            property bool querying: false
+            property var results: []
+            property var frequent: []
+            signal queryRequested(string query)
+            function prepare() {}
+            function run(key, action) { stage.calls.push("run " + key) }
+            function launch(key) {}
+            function clear() { query = ""; results = [] }
+        }
+    }
+    SignalSpy { id: spy }
+
+    TestCase {
+        name: "Chat"
+        when: windowShown
+
+        function init() {
+            failOnWarning(/TypeError|ReferenceError|Binding loop/)
+            stage.calls = []
+            spy.target = null
+            spy.clear()
+        }
+        function make() {
+            const chat = createTemporaryObject(chatComp, stage, { page: stage })
+            const talk = createTemporaryObject(talkComp, stage, { source: chat })
+            return { chat: chat, talk: talk }
+        }
+        // Before the conversation it shows, which temporary objects don't promise.
+        property var shown: null
+        function show(component, props) { return shown = component.createObject(stage, props) }
+        function cleanup() {
+            if (shown)
+                shown.destroy()
+            shown = null
+            wait(0)
+        }
+        function found(runner, title) { return { key: runner + title, runner: runner, title: title || "", subtitle: "", category: "", icon: "", actions: [] } }
+
+        function test_model_name() {
+            compare(C.modelName("claude-sonnet-5-6"), "Sonnet 5.6")
+            compare(C.modelName("claude-sonnet-6"), "Sonnet 6")
+            compare(C.modelName("claude-sonnet-5-6-20261101"), "Sonnet 5.6")
+            compare(C.modelName(""), "Claude")
+        }
+        function test_blocks() {
+            compare(C.blocks(""), [])
+            compare(C.blocks("Hi\n\n```js\na\n\nb\n```\nBye"), [{ code: false, text: "Hi" }, { code: true, text: "a\n\nb", language: "js" }, { code: false, text: "Bye" }])
+            // A paragraph each, but a list in one.
+            compare(C.blocks("A\n\nB\nb\n\n1. x\n\n2. y\n\n   z\n\nC").map(b => b.text), ["A", "B\nb", "1. x\n\n2. y\n\n   z", "C"])
+            // Still being written.
+            compare(C.blocks("Hi\n```py\nx = 1"), [{ code: false, text: "Hi" }, { code: true, text: "x = 1", language: "py" }])
+            // A longer fence holds a shorter one.
+            compare(C.blocks("````\n```\nx\n```\n````"), [{ code: true, text: "```\nx\n```", language: "" }])
+        }
+        function test_safe() {
+            verify(!C.safe("![x](http://a/b.png)").includes("!["))
+            verify(!/<img/i.test(C.safe("a <IMG src='http://a/b.png'> 1 < 2")))
+            verify(C.safe("1 < 2").includes("1 < 2"))
+            compare(C.safe("# Big"), "#### Big")
+            verify(C.opens("https://kde.org"))
+            verify(!C.opens("file:///etc/passwd"))
+            verify(!C.opens("javascript:x"))
+        }
+        function test_ask_place() {
+            const web = found("krunner_webshortcuts"), app = found("krunner_services"), sum = found("calculator")
+            compare(S.askPlace("why", [], true), "first")
+            compare(S.askPlace("why", [web], true), "first")
+            compare(S.askPlace("why", [web], false), "")
+            compare(S.askPlace("w", [], true), "")
+            compare(S.askPlace("firefox", [app, web], true), "")
+            compare(S.askPlace("firefox or chrome", [app, web], true), "last")
+            compare(S.askPlace("firefox?", [app], true), "last")
+            compare(S.askPlace("2 + 2", [sum], true), "")
+            compare(S.askPlace("gh:island", [web], true), "")
+        }
+
+        function test_conversation() {
+            const { chat, talk } = make()
+            talk.ask("  Capital? ")
+            compare(stage.calls, [["Capital?", ""]])
+            compare(talk.shown, "open")
+            compare(talk.turns.get(0).state, "busy")
+            chat.say("Can")
+            compare(talk.turns.get(0).answer, "Can")
+            chat.say("Canberra")
+            chat.end()
+            compare(talk.turns.get(0).state, "done")
+            compare(talk.mark, "")
+            talk.ask("And Peru?")
+            verify(stage.calls[1][1].includes("Me: Capital?\n\nYou: Canberra"))
+            compare(talk.turns.get(0).answer, "Canberra")
+            compare(talk.turns.get(1).answer, "")
+            // Into the island while it answers.
+            talk.minimise()
+            compare(talk.mark, "busy")
+            chat.say("Lima")
+            chat.end()
+            compare(talk.mark, "new")
+            talk.restore()
+            compare(talk.shown, "open")
+            talk.minimise()
+            compare(talk.mark, "idle")
+            talk.close()
+            compare(talk.shown, "")
+            compare(talk.turns.count, 0)
+        }
+        function test_stopping_and_trying_again() {
+            const { chat, talk } = make()
+            talk.ask("One")
+            talk.stop()
+            compare(talk.turns.get(0).state, "stopped")
+            talk.retry()
+            compare(talk.turns.count, 1)
+            compare(talk.turns.get(0).state, "busy")
+            chat.end("signin")
+            compare(talk.turns.get(0).state, "failed")
+            // A new question while one is being answered takes its place.
+            talk.ask("Two")
+            talk.ask("Three")
+            compare(talk.turns.get(1).state, "stopped")
+            compare(talk.turns.get(2).state, "busy")
+        }
+
+        function test_card() {
+            const { chat, talk } = make()
+            const card = show(cardComp, { talk: talk })
+            talk.ask("How?")
+            card.focusInput()
+            const input = findChild(card, "chatInput")
+            tryCompare(input, "activeFocus", true)
+            const go = findChild(card, "chatGo")
+            verify(go.stops)
+            verify(findChild(card, "chatStage").visible)
+            chat.model = "claude-sonnet-5-6"
+            chat.say("Like **this**:\n```sh\nls -l\n```")
+            compare(findChild(card, "chatModel").text, "Sonnet 5.6")
+            compare(findChild(card, "chatCode").text, "ls -l")
+            verify(!findChild(card, "chatStage").visible)
+            const code = findChild(card, "chatCode")
+            chat.say("Like **this**:\n```sh\nls -l\n```\nor")
+            compare(findChild(card, "chatCode"), code)
+            chat.say("Like **this**:\n```sh\nls -l\n```")
+            chat.end()
+            spy.target = card
+            spy.signalName = "copyRequested"
+            wait(50)
+            mouseClick(findChild(card, "chatCopyCode"))
+            compare(spy.signalArguments[0][0], "ls -l")
+            mouseClick(findChild(card, "chatCopy"))
+            compare(spy.signalArguments[1][0], "Like **this**:\n```sh\nls -l\n```")
+            verify(!go.ready)
+            input.forceActiveFocus()
+            keyClick("a")
+            keyClick(Qt.Key_Return)
+            compare(stage.calls[1][0], "a")
+            compare(input.text, "")
+            mouseClick(go)
+            compare(talk.turns.get(1).state, "stopped")
+            spy.clear()
+            spy.signalName = "pressed"
+            mouseClick(findChild(card, "chatPin"))
+            verify(talk.pinned)
+            compare(spy.count, 1)
+            keyClick(Qt.Key_Escape)
+            compare(talk.shown, "small")
+            talk.restore()
+            mouseClick(findChild(card, "chatMinimise"))
+            compare(talk.shown, "small")
+            talk.restore()
+            mouseClick(findChild(card, "chatClose"))
+            compare(talk.shown, "")
+        }
+        function test_typing_over_an_answer() {
+            const { chat, talk } = make()
+            const card = show(cardComp, { talk: talk })
+            talk.ask("How?")
+            chat.say("So")
+            chat.end()
+            findChild(card, "chatText").forceActiveFocus()
+            keyClick("b")
+            compare(findChild(card, "chatInput").text, "b")
+            tryCompare(findChild(card, "chatInput"), "activeFocus", true)
+        }
+        function test_long_answers_scroll() {
+            const { chat, talk } = make()
+            const card = show(cardComp, { talk: talk, mostHeight: 300 })
+            talk.ask("How?")
+            const list = findChild(card, "chatList")
+            let text = ""
+            for (let i = 0; i < 40; ++i)
+                text += "Line " + i + "\n\n"
+            chat.say(text)
+            tryCompare(card, "height", 300)
+            tryVerify(() => list.end > 200 && Math.abs(list.contentY - list.end) < 2)
+            list.follow = false
+            list.contentY = 0
+            chat.say(text + text)
+            wait(50)
+            compare(list.contentY, 0)
+        }
+
+        function test_window() {
+            const { chat, talk } = make()
+            const win = show(windowComp, { talk: talk, islandRect: Qt.rect(300, 0, 200, 32) })
+            const card = findChild(win.contentItem, "chatCard")
+            verify(!win.visible)
+            win.comeFrom(Qt.rect(100, 0, 660, 130), 26, true)
+            talk.ask("How?")
+            verify(win.visible)
+            // Out of the search box, square at the edge of the screen.
+            compare(win.from, Qt.rect(100, 0, 660, 130))
+            verify(card.topRadius < 5)
+            tryCompare(win, "t", 1)
+            tryCompare(card, "x", (win.room.width - win.cardWidth) / 2)
+            compare(card.topRadius, 24)
+            // Back to where it was put, out of the island and into it.
+            card.dragged(40, 30)
+            const at = win.spot
+            talk.minimise()
+            compare(win.from, Qt.rect(300, 0, 200, 32))
+            tryCompare(win, "visible", false)
+            talk.restore()
+            tryCompare(win, "t", 1)
+            compare(win.spot, at)
+            // Never off the screen.
+            card.dragged(-5000, -5000)
+            compare(win.spot, Qt.point(8, 8))
+            talk.close()
+            tryCompare(win, "visible", false)
+            verify(!win.placed)
+        }
+
+        function test_from_the_search() {
+            const search = createTemporaryObject(searchComp, stage)
+            const island = createTemporaryObject(islandComp, stage, { search: search, asksClaude: true })
+            spy.target = island
+            spy.signalName = "askRequested"
+            island.toggleSearch()
+            const input = findChild(island, "searchInput")
+            tryCompare(input, "activeFocus", true)
+            search.querying = true
+            input.text = "why is the sky blue"
+            search.results = [found("krunner_webshortcuts", "Web")]
+            // The web comes first only until the search is over.
+            keyClick(Qt.Key_Return)
+            wait(450)
+            verify(island.searching)
+            search.querying = false
+            tryCompare(spy, "count", 1)
+            compare(spy.signalArguments[0][0], "why is the sky blue")
+            verify(!island.searching)
+            compare(stage.calls, [])
+        }
+        function test_off_by_itself() {
+            const search = createTemporaryObject(searchComp, stage)
+            const island = createTemporaryObject(islandComp, stage, { search: search })
+            island.toggleSearch()
+            findChild(island, "searchInput").text = "why is the sky blue"
+            verify(findChild(island, "searchNothing").visible)
+        }
+        function test_star_in_the_island() {
+            const island = createTemporaryObject(islandComp, stage, { alwaysTime: true })
+            const star = findChild(island, "chatStar")
+            verify(!star.visible)
+            const before = island.size.w
+            island.chatMark = "busy"
+            compare(island.size.w, before + 28)
+            tryCompare(star, "opacity", 1)
+            island.chatMark = "new"
+            tryCompare(findChild(island, "chatNew"), "scale", 1)
+            spy.target = island
+            spy.signalName = "chatRequested"
+            tryCompare(star, "scale", 1)
+            mouseClick(star)
+            compare(spy.count, 1)
+            verify(!island.open)
+        }
+    }
+}

@@ -84,6 +84,7 @@ Window {
         appConfig: AppConfig
         shortcuts: shortcuts
         search: appSearch
+        chat: claudeChat
         blur: blurSettings
         tray: trayHost
         assistants: [claudeUsage, codexUsage]
@@ -231,11 +232,41 @@ Window {
         Component.onCompleted: InputRegion.setOverlay(this)
     }
     AppSearch { id: appSearch }
+    ClaudeChat { id: claudeChat }
+    Conversation {
+        id: conversation
+        source: claudeChat
+    }
+    ChatWindow {
+        id: chatWindow
+        talk: conversation
+        screen: root.screen
+        zoom: root.zoom
+        theme: island.theme
+        accent: prefs.style.accent
+        fillOpacity: island.fillOpacity
+        // The island's window is in the middle of the screen, and may be narrower.
+        readonly property real side: (width - root.width) / 2 / root.zoom
+        islandRect: Qt.rect(root.islandRect.x + side, root.islandRect.y, root.islandRect.width, root.islandRect.height)
+        islandRadius: island.blurRadius
+        onCopyRequested: text => clipboardHistory.copyText(text)
+        onLinkRequested: url => Qt.openUrlExternally(url)
+        onKeyboardWanted: (on, atOnce) => InputRegion.setKeyboard(this, on, atOnce)
+        onShapeChanged: (shape, clicks) => {
+            const drawn = L.scaledShape(shape, root.zoom)
+            InputRegion.set(this, [clicks ? drawn.rect : Qt.rect(0, 0, 0, 0)])
+            InputRegion.setBlur(this, [drawn], visible && island.blurBehind && island.translucent)
+        }
+        Component.onCompleted: InputRegion.setFloating(this)
+    }
     // Another window has been picked: like a menu, the search goes away.
     onActiveChanged: if (!active) island.searching = false
     PanelShortcut {
         id: shortcuts
-        onSearchActivated: island.toggleSearch()
+        onSearchActivated: {
+            claudeChat.look()
+            island.toggleSearch()
+        }
         onActivated: island.toggleFromKeyboard()
         onClipboardActivated: island.openTabFromKeyboard("clipboard")
     }
@@ -806,6 +837,13 @@ Window {
                 onColorPickRequested: SystemStatus.pickColor()
                 onCopyRequested: text => clipboardHistory.copyText(text)
                 search: appSearch
+                asksClaude: prefs.search.ask && claudeChat.available
+                chatMark: conversation.mark
+                onChatRequested: conversation.restore()
+                onAskRequested: question => {
+                    chatWindow.comeFrom(chatWindow.islandRect, island.blurRadius, !island.pill)
+                    conversation.ask(question)
+                }
                 tiling: prefs.tiling.enabled ? tiles : null
                 extraTool: prefs.panel.extraTool
                 onExtraToolChanged: prefs.panel.extraTool = extraTool

@@ -61,6 +61,23 @@ void InputRegion::setOverlay(QWindow *window)
         X11Window::makeOverlay(window);
         return;
     }
+    coverScreen(window);
+}
+
+void InputRegion::setFloating(QWindow *window)
+{
+    if (!window)
+        return;
+    window->setFlags(window->flags() | Qt::FramelessWindowHint);
+    if (KWindowSystem::isPlatformX11()) {
+        X11Window::get(window)->makeFloating();
+        return;
+    }
+    coverScreen(window);
+}
+
+void InputRegion::coverScreen(QWindow *window)
+{
     auto *layer = LayerShellQt::Window::get(window);
     layer->setScope(QStringLiteral("dock"));
     layer->setLayer(LayerShellQt::Window::LayerTop);

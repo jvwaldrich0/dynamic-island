@@ -31,10 +31,18 @@ public:
     // Makes a window that only shows things over the screen: above the other windows and below the
     // island, never clicked or given the keyboard. Called before it's first shown.
     Q_INVOKABLE void setOverlay(QWindow *window);
+    // Makes a window over the whole screen that things float in: above the other windows and below the
+    // island. It takes clicks where set() says and the keyboard when setKeyboard() does. Called
+    // before it's first shown.
+    Q_INVOKABLE void setFloating(QWindow *window);
     // KWin blurs what's behind the shapes (for the see-through look), or nothing. Each is
     // { rect, radius, topRadius, ear }: the island's, then the addons'.
     Q_INVOKABLE void setBlur(QWindow *window, const QVariantList &shapes, bool on);
     // The blur region, the same outline Island.qml draws: radius rounds the bottom corners. At the top
     // the pill has rounded corners too (topRadius) and the notch curves outwards instead (ear).
     static QRegion islandRegion(const QRectF &rect, qreal radius, qreal topRadius, qreal ear);
+
+private:
+    // The layer shell's part of setOverlay() and setFloating().
+    static void coverScreen(QWindow *window);
 };

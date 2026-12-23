@@ -126,6 +126,22 @@ void X11Window::makeOverlay(QWindow *window)
     connect(window, &QWindow::visibleChanged, window, apply, Qt::QueuedConnection);
 }
 
+void X11Window::makeFloating()
+{
+    m_floating = true;
+    m_window->setFlags(m_window->flags() | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus);
+    // As in show(), but where QML puts it.
+    connect(m_window, &QWindow::visibleChanged, this, [this](bool visible) {
+        if (!visible) {
+            m_keyboard = false;
+            m_window->setFlag(Qt::WindowDoesNotAcceptFocus);
+            return;
+        }
+        applyType();
+        QMetaObject::invokeMethod(this, &X11Window::shown, Qt::QueuedConnection);
+    });
+}
+
 QPoint X11Window::topCentre(const QRect &screen, int width)
 {
     return {screen.x() + (screen.width() - width) / 2, screen.y()};
@@ -237,6 +253,12 @@ void X11Window::applyAcceptsFocus()
 void X11Window::applyType()
 {
     const WId id = m_window->winId();
+    if (m_floating) {
+        KX11Extras::setType(id, NET::Dock);
+        KX11Extras::setState(id, NET::SkipTaskbar | NET::SkipPager | NET::SkipSwitcher);
+        KX11Extras::setOnAllDesktops(id, true);
+        return;
+    }
     // Above panels and full-screen windows. KWin picks a window's layer when it's first shown and
     // ignores a new type after that, so this can't switch the way the layer shell does. It needn't:
     // the island folds away by itself behind a full-screen window.
