@@ -10,27 +10,20 @@ function isAnswer(result) { return ANSWERS.includes(result.runner) }
 function onlyWeb(results, query) {
     return !/^\s*\w+:/.test(query) && results.every(r => r.runner === "krunner_webshortcuts")
 }
+// Apps and settings: opening these is what the search is for, so they go before Claude.
+function opens(result) { return ["krunner_services", "krunner_systemsettings"].includes(result.runner) }
 // Whether asking Claude is offered: for anything but a sum or a shortcut typed on purpose. With only
-// the web found, not until the search is over, as it then comes first.
+// the web found, not until the search is over, since most searches find more a moment later.
 function offersAsk(query, results, over) {
     if (query.trim().length < 2 || /^\s*\w+:/.test(query) || results.some(isAnswer))
         return false
     return over || !onlyWeb(results, query)
 }
-// The list with it: after the apps, or after the first kind when there are none, or on top of the web.
-function withAsk(rows, ask, web) {
-    let at = rows.length
-    if (web) {
-        at = 0
-    } else {
-        const apps = rows.map(r => !!r.result && r.result.runner === "krunner_services").lastIndexOf(true)
-        const next = rows.findIndex((r, i) => i > 0 && r.header !== undefined)
-        if (apps >= 0)
-            at = apps + 1
-        else if (next >= 0)
-            at = next
-    }
-    return rows.slice(0, at).concat([{ result: ask }], rows.slice(at))
+// The list with it: apps and settings, then Claude, then all the rest.
+function withAsk(results, ask, most, alone) {
+    const list = rows(results.filter(opens).concat(results.filter(r => !opens(r))), most, alone)
+    const at = list.map(r => !!r.result && opens(r.result)).lastIndexOf(true) + 1
+    return list.slice(0, at).concat([{ result: ask }], list.slice(at))
 }
 function question(text) { return { key: "ask", runner: "ask", title: text.trim(), subtitle: "Ask Claude", category: "", icon: "", actions: [] } }
 

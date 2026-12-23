@@ -30,6 +30,7 @@ Item {
     Component { id: chatComp; FakeChat {} }
     Component { id: talkComp; Conversation {} }
     Component { id: cardComp; ChatCard { width: 600; height: fitHeight } }
+    Component { id: markComp; Sparkle {} }
     Component { id: windowComp; ChatWindow {} }
     Component { id: islandComp; Island { x: 100; y: 0; systemControls: false } }
     Component { id: searchComp
@@ -99,7 +100,7 @@ Item {
             verify(!C.opens("javascript:x"))
         }
         function test_where_asking_goes() {
-            const web = found("krunner_webshortcuts", "w"), app = found("krunner_services", "app"), sum = found("calculator")
+            const web = Object.assign(found("krunner_webshortcuts", "w"), { category: "Web" }), app = found("krunner_services", "app"), sum = found("calculator")
             const set = Object.assign(found("krunner_systemsettings", "set"), { category: "Settings" })
             verify(S.offersAsk("why", [], true))
             verify(S.offersAsk("why", [web], true))
@@ -108,12 +109,16 @@ Item {
             verify(S.offersAsk("firefox", [app, web], false))
             verify(!S.offersAsk("2 + 2", [sum], true))
             verify(!S.offersAsk("gh:island", [web], true))
-            const order = (list, onlyWeb) => S.withAsk(S.rows(list, 5, 8), S.question("q"), onlyWeb).map(r => r.header !== undefined ? "-" : r.result.title)
-            compare(order([app, app, set]), ["-", "app", "app", "q", "-", "set"])
+            const order = list => S.withAsk(list, S.question("q"), 5, 8).map(r => r.header !== undefined ? "-" : r.result.title)
+            compare(order([app, app, set]), ["-", "app", "app", "-", "set", "q"])
             compare(order([app]), ["app", "q"])
             compare(order([set]), ["set", "q"])
             compare(order([set, web]), ["-", "set", "q", "-", "w"])
-            compare(order([web], true), ["q", "w"])
+            // Apps and settings go up, over documents found before them.
+            const doc = Object.assign(found("baloosearch", "doc"), { category: "Documents" })
+            compare(order([doc, web]), ["q", "-", "doc", "-", "w"])
+            compare(order([doc, app, web, set]), ["-", "app", "-", "set", "q", "-", "doc", "-", "w"])
+            compare(order([web]), ["q", "w"])
         }
         function test_commands_as_they_are() {
             compare(C.plainCommand("a\u202eb\n\tc"), "a\ufffdb\n\tc")
@@ -334,6 +339,29 @@ Item {
             compare(spy.signalArguments[0][0], "why is the sky blue")
             verify(!island.searching)
             compare(stage.calls, [])
+        }
+        function test_enter_waits_for_an_app() {
+            const search = createTemporaryObject(searchComp, stage)
+            const island = createTemporaryObject(islandComp, stage, { search: search, asksClaude: true })
+            island.toggleSearch()
+            search.querying = true
+            findChild(island, "searchInput").text = "notes"
+            search.results = [found("baloosearch", "notes.txt")]
+            compare(findChild(island, "searchList").model[0].result.runner, "ask")
+            keyClick(Qt.Key_Return)
+            wait(450)
+            verify(island.searching)
+            search.results = [found("krunner_services", "Notes")].concat(search.results)
+            tryVerify(() => !island.searching)
+            tryVerify(() => stage.calls.includes("run krunner_servicesNotes"))
+        }
+        function test_the_mark() {
+            const mark = show(markComp, {})
+            verify(findChild(mark, "claudeStar").visible)
+            verify(!findChild(mark, "claudeIcon").visible)
+            mark.icon = "folder"
+            verify(!findChild(mark, "claudeStar").visible)
+            verify(findChild(mark, "claudeIcon").visible)
         }
         function test_off_by_itself() {
             const search = createTemporaryObject(searchComp, stage)

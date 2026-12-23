@@ -15,6 +15,7 @@ FocusScope {
     signal launchRequested(string key)
     // Whether Claude can be asked what the search can't find, and a question for it.
     property bool asks: false
+    property string claudeIcon: ""
     signal askRequested(string question)
 
     readonly property bool typed: input.text.trim() !== ""
@@ -22,12 +23,11 @@ FocusScope {
     readonly property var rows: {
         if (!typed || !search)
             return []
-        const found = S.rows(search.results, 5, 8)
         return asks && S.offersAsk(input.text, search.results, search.query === input.text && !search.querying)
-               ? S.withAsk(found, S.question(input.text), S.onlyWeb(search.results, input.text)) : found
+               ? S.withAsk(search.results, S.question(input.text), 5, 8) : S.rows(search.results, 5, 8)
     }
-    // Only the web so far, and Claude goes before that if nothing else turns up.
-    readonly property bool undecided: asks && typed && search !== null && search.querying && S.onlyWeb(search.results, input.text)
+    // No app or setting so far, which would go before Claude and the rest.
+    readonly property bool undecided: asks && typed && search !== null && search.querying && !search.results.some(S.opens)
     // The picked row, or app while nothing is typed, and which of the row's actions (-1 for itself).
     property int at: typed ? -1 : 0
     property int action: -1
@@ -96,9 +96,12 @@ FocusScope {
 
     // Enter right after the last letter waits for that letter's results; what shows is from before it.
     property bool eager: false
+    // How often it has gone on waiting: the apps are quick, and not to be waited for as long as files.
+    property int waits: 0
     function accept() {
         if (typed && !moved && search.querying) {
             eager = true
+            waits = 0
             patience.restart()
             return
         }
@@ -119,7 +122,7 @@ FocusScope {
         if (!eager)
             return
         // Nothing yet from the slow ones: go on waiting.
-        if ((!picked || undecided) && search.querying)
+        if (search.querying && (!picked || (undecided && waits++ < 3)))
             return patience.restart()
         eager = false
         runPicked()
@@ -354,6 +357,7 @@ FocusScope {
             }
             Sparkle {
                 visible: row.ask
+                icon: box.claudeIcon
                 x: 14
                 anchors.verticalCenter: parent.verticalCenter
                 width: 26

@@ -1,8 +1,9 @@
 import QtQuick
 import QtQuick.Shapes
+import org.kde.kirigami as Kirigami
 
-// The mark of an answer from Claude: a star in the accent colour, which turns and breathes while
-// it's working.
+// The mark of an answer from Claude, which turns and breathes while it's working. Claude's own icon
+// when this computer has it, else a star in the accent colour.
 Item {
     id: sparkle
     property color tint: palette.accent
@@ -10,6 +11,33 @@ Item {
     readonly property color warm: Qt.hsva((tint.hsvHue + 0.13) % 1, Math.min(1, tint.hsvSaturation * 0.75), 1, 1)
     implicitWidth: 20
     implicitHeight: 20
+    // Its name in the icon theme, "" for the star.
+    property string icon: ""
+    readonly property bool own: icon !== ""
+
+    Kirigami.Icon {
+        id: claude
+        objectName: "claudeIcon"
+        anchors.fill: parent
+        visible: sparkle.own
+        source: sparkle.icon
+        // Else 20 becomes 16.
+        roundToIconSize: false
+    }
+    SequentialAnimation {
+        running: sparkle.busy && sparkle.visible && sparkle.own
+        loops: Animation.Infinite
+        alwaysRunToEnd: true
+        ParallelAnimation {
+            // The app's icon is a square, which would only tumble.
+            NumberAnimation { target: claude; property: "rotation"; from: 0; to: sparkle.icon.endsWith("symbol") ? 180 : 0; duration: 1300; easing.type: Easing.InOutCubic }
+            SequentialAnimation {
+                NumberAnimation { target: claude; property: "scale"; to: 0.78; duration: 650; easing.type: Easing.InOutQuad }
+                NumberAnimation { target: claude; property: "scale"; to: 1; duration: 650; easing.type: Easing.OutBack }
+            }
+        }
+        ScriptAction { script: claude.rotation = 0 }
+    }
 
     component Star: Shape {
         id: star
@@ -34,17 +62,20 @@ Item {
 
     Star {
         id: big
+        objectName: "claudeStar"
+        visible: !sparkle.own
         width: sparkle.width * 0.86
         y: sparkle.height - height
     }
     Star {
         id: small
+        visible: !sparkle.own
         width: sparkle.width * 0.38
         x: sparkle.width - width
     }
     // Finishes the turn it's in instead of jumping back.
     SequentialAnimation {
-        running: sparkle.busy && sparkle.visible
+        running: sparkle.busy && sparkle.visible && !sparkle.own
         loops: Animation.Infinite
         alwaysRunToEnd: true
         ParallelAnimation {

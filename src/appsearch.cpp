@@ -89,6 +89,14 @@ QVariantList AppSearch::apps(const QStringList &ids, int most)
     return list;
 }
 
+QString AppSearch::themeIcon(const QStringList &names)
+{
+    for (const QString &name : names)
+        if (QIcon::hasThemeIcon(name))
+            return name;
+    return {};
+}
+
 void AppSearch::setQuery(const QString &query)
 {
     if (query == m_query)

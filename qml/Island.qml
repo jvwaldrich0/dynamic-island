@@ -328,6 +328,8 @@ FocusScope {
     property bool searching: false
     // Claude answers what the search doesn't find; the answers have a window of their own.
     property bool asksClaude: false
+    // For Sparkle.
+    property string claudeIcon: ""
     signal askRequested(string question)
     // A conversation waiting in the island (Conversation.mark), and a click on its star.
     property string chatMark: ""
@@ -1576,6 +1578,7 @@ FocusScope {
         Sparkle {
             anchors.fill: parent
             busy: island.chatMark === "busy"
+            icon: island.claudeIcon
         }
         // An answer that hasn't been read.
         Rectangle {
@@ -1693,6 +1696,7 @@ FocusScope {
             onCloseRequested: island.searching = false
             onRunRequested: (key, action) => island.choose({ key: key, action: action, app: false })
             asks: island.asksClaude
+            claudeIcon: island.claudeIcon
             onAskRequested: question => {
                 // First, while the island still is the search box the answer comes out of.
                 island.askRequested(question)

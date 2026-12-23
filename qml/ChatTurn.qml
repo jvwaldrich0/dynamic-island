@@ -11,6 +11,7 @@ Column {
     required property string problem
     // What ClaudeChat is doing, while this is the one it's on.
     property string stage: ""
+    property string claudeIcon: ""
     readonly property bool busy: progress === "busy"
     // A model of its own, so a new part comes in without making the others again.
     readonly property ListModel parts: ListModel {}
@@ -226,6 +227,7 @@ Column {
             width: 18
             height: 18
             busy: parent.visible
+            icon: turn.claudeIcon
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter

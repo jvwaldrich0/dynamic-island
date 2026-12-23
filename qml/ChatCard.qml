@@ -9,6 +9,7 @@ FocusScope {
     required property var talk
     // Island's colours, and how opaque it is.
     property var theme: null
+    property string claudeIcon: ""
     property color accent: "#0a84ff"
     property real fillOpacity: 1
     property real radius: 24
@@ -100,6 +101,7 @@ FocusScope {
                     width: 20
                     height: 20
                     busy: card.talk.busy
+                    icon: card.claudeIcon
                 }
                 Text {
                     objectName: "chatModel"
@@ -173,6 +175,7 @@ FocusScope {
                             question: model.question
                             answer: model.answer
                             commands: model.commands
+                            claudeIcon: card.claudeIcon
                             onAllowed: (id, yes, all) => card.talk.allow(id, yes, all)
                             progress: model.state
                             problem: model.problem

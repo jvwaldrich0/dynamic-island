@@ -232,6 +232,8 @@ Window {
         Component.onCompleted: InputRegion.setOverlay(this)
     }
     AppSearch { id: appSearch }
+    // The usage widget brings the first, the desktop app the second.
+    readonly property string claudeIcon: appSearch.themeIcon(["claude-symbol", "claude-desktop"])
     ClaudeChat {
         id: claudeChat
         terminal: prefs.search.terminal
@@ -243,6 +245,7 @@ Window {
     ChatWindow {
         id: chatWindow
         talk: conversation
+        claudeIcon: root.claudeIcon
         screen: root.screen
         zoom: root.zoom
         theme: island.theme
@@ -842,6 +845,7 @@ Window {
                 search: appSearch
                 asksClaude: prefs.search.ask && claudeChat.available
                 chatMark: conversation.mark
+                claudeIcon: root.claudeIcon
                 onChatRequested: conversation.restore()
                 onAskRequested: question => {
                     chatWindow.comeFrom(chatWindow.islandRect, island.blurRadius, !island.pill)

@@ -260,7 +260,7 @@ The island opens into a search box with the apps you use most. Type to find apps
 
 ### Ask Claude
 
-The search can offer to ask Claude, right after the apps it finds, or on top when it finds nothing but the web. Pick it, press Enter and the search box comes off the island as a floating window, with the answer written into it as it arrives. It answers with the newest Sonnet, and can look things up on the web.
+The search can offer to ask Claude, right after the apps and settings it finds, or first when it finds none. Pick it, press Enter and the search box comes off the island as a floating window, with the answer written into it as it arrives. It answers with the newest Sonnet, and can look things up on the web.
 
 <div align="center">
 <img src="docs/ask.webp" alt="A question asked from the search, answered in a floating window below the island, with buttons to pin, minimise and close it" width="720">
