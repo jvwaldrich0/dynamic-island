@@ -5,6 +5,23 @@
 const ANSWERS = ["calculator", "unitconverter"]
 function isAnswer(result) { return ANSWERS.includes(result.runner) }
 
+// Looking the words up on the web, which KRunner offers for anything. A shortcut typed on purpose
+// ("gh:island") is a result like any other.
+function onlyWeb(results, query) {
+    return !/^\s*\w+:/.test(query) && results.every(r => r.runner === "krunner_webshortcuts")
+}
+// Where asking Claude goes in the list: "first" when nothing else is found, "last" when something is
+// but the words read like a question, else "". Not first until the search is over.
+function askPlace(query, results, over) {
+    const text = query.trim()
+    if (text.length < 2)
+        return ""
+    if (onlyWeb(results, query))
+        return over ? "first" : ""
+    return /\s\S|\?$/.test(text) && !/^\w+:/.test(text) && !results.some(isAnswer) ? "last" : ""
+}
+function question(text) { return { key: "ask", runner: "ask", title: text.trim(), subtitle: "Ask Claude", category: "", icon: "", actions: [] } }
+
 // Results by kind, in the order their first one came: [{ header }, { result }, ...]. One kind alone
 // has no header and may be longer.
 function rows(results, most, alone) {
@@ -25,7 +42,7 @@ function rows(results, most, alone) {
     return out
 }
 
-function height(row) { return row.header !== undefined ? 26 : isAnswer(row.result) ? 60 : 46 }
+function height(row) { return row.header !== undefined ? 26 : isAnswer(row.result) || row.result.runner === "ask" ? 60 : 46 }
 
 // The next row that can be picked, going round at the ends; -1 with none.
 function next(rows, from, dir) {

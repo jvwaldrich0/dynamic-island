@@ -13,10 +13,20 @@ FocusScope {
     // Something was chosen: a result by its key and action, or an app from the grid.
     signal runRequested(string key, int action)
     signal launchRequested(string key)
+    // Whether Claude can be asked what the search can't find, and a question for it.
+    property bool asks: false
+    signal askRequested(string question)
 
     readonly property bool typed: input.text.trim() !== ""
     readonly property var apps: search ? search.frequent : []
-    readonly property var rows: typed && search ? S.rows(search.results, 5, 8) : []
+    readonly property string askPlace: asks && typed && search ? S.askPlace(input.text, search.results, search.query === input.text && !search.querying) : ""
+    readonly property var rows: {
+        const found = typed && search ? S.rows(search.results, 5, 8) : []
+        const ask = askPlace ? [{ result: S.question(input.text) }] : []
+        return askPlace === "first" ? ask.concat(found) : found.concat(ask)
+    }
+    // Only the web so far, and Claude goes before that if nothing else turns up.
+    readonly property bool undecided: asks && typed && search !== null && search.querying && S.onlyWeb(search.results, input.text)
     // The picked row, or app while nothing is typed, and which of the row's actions (-1 for itself).
     property int at: typed ? -1 : 0
     property int action: -1
@@ -97,7 +107,8 @@ FocusScope {
     Connections {
         target: box.search
         ignoreUnknownSignals: true
-        function onQueryingChanged() { if (!box.search.querying) box.finishEager() }
+        // Later, so the list has heard of it too.
+        function onQueryingChanged() { if (!box.search.querying) Qt.callLater(box.finishEager) }
         function onQueryRequested(query) {
             input.text = query
             input.cursorPosition = query.length
@@ -107,7 +118,7 @@ FocusScope {
         if (!eager)
             return
         // Nothing yet from the slow ones: go on waiting.
-        if (!picked && search.querying)
+        if ((!picked || undecided) && search.querying)
             return patience.restart()
         eager = false
         runPicked()
@@ -120,8 +131,10 @@ FocusScope {
         }
         if (!picked)
             return
+        if (picked.runner === "ask")
+            askRequested(picked.title)
         // These only fill in the search box.
-        if (picked.runner === "helprunner")
+        else if (picked.runner === "helprunner")
             search.run(picked.key, action)
         else
             // Enter on a sum copies the answer.
@@ -316,6 +329,7 @@ FocusScope {
             readonly property var result: modelData.result || null
             readonly property bool current: result !== null && box.at === index
             readonly property bool answer: result !== null && S.isAnswer(result)
+            readonly property bool ask: result !== null && result.runner === "ask"
             objectName: result ? "searchRow" + index : "searchHeader" + index
             width: list.width
             height: S.height(modelData)
@@ -335,7 +349,17 @@ FocusScope {
                 anchors.topMargin: 1
                 anchors.bottomMargin: 1
                 radius: 12
-                color: Qt.alpha(palette.windowText, row.current ? 0.12 : 0)
+                color: row.ask ? Qt.alpha(palette.accent, row.current ? 0.3 : 0.12) : Qt.alpha(palette.windowText, row.current ? 0.12 : 0)
+            }
+            Sparkle {
+                visible: row.ask
+                x: 14
+                anchors.verticalCenter: parent.verticalCenter
+                width: 26
+                height: 26
+                // Once, as it's offered.
+                NumberAnimation on scale { running: row.ask; from: 0.3; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2.4 }
+                NumberAnimation on rotation { running: row.ask; from: -90; to: 0; duration: 420; easing.type: Easing.OutCubic }
             }
             MouseArea {
                 anchors.fill: parent
@@ -350,7 +374,7 @@ FocusScope {
             }
             Kirigami.Icon {
                 id: icon
-                visible: row.result !== null
+                visible: row.result !== null && !row.ask
                 x: 12
                 anchors.verticalCenter: parent.verticalCenter
                 width: 30
@@ -435,7 +459,7 @@ FocusScope {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     leftPadding: 6
-                    text: row.answer ? "Copy ↵" : "↵"
+                    text: row.answer ? "Copy ↵" : row.ask ? "Ask ↵" : "↵"
                     color: palette.placeholderText
                     font.pixelSize: 13
                 }

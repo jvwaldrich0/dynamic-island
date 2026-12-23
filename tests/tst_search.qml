@@ -147,7 +147,7 @@ Item {
             verify(island.searching)
             search.results = [stage.result("new", "Apps")]
             search.querying = false
-            verify(!island.searching)
+            tryVerify(() => !island.searching)
             tryVerify(() => stage.calls.includes("clear"))
             compare(stage.calls.filter(c => c.startsWith("run")), ["run new -1"])
         }

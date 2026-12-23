@@ -227,7 +227,7 @@ FocusScope {
     readonly property bool showPinnedTime: alwaysTime && (mode === "compact" || mode === "peek" || mode === "alert" || (mode === "idle" && !idleClock))
     // An idle pill with nothing else in it has the time in the middle.
     readonly property bool pinnedTimeAlone: mode === "idle" && (idleMode === "nothing" || (idleMode === "glances" && glance.kind === "none"))
-    readonly property real timeInset: showPinnedTime && !pinnedTimeAlone ? Math.ceil(pinnedTime.implicitWidth) + 14 : 0
+    readonly property real timeInset: chatInset + (showPinnedTime && !pinnedTimeAlone ? Math.ceil(pinnedTime.implicitWidth) + 14 : 0)
     Timer {
         // Fires just after each minute starts, so the time is never behind.
         interval: 60050 - island.now().getTime() % 60000
@@ -326,6 +326,13 @@ FocusScope {
     // AppSearch, and whether the island is its search box now.
     property var search: null
     property bool searching: false
+    // Claude answers what the search doesn't find; the answers have a window of their own.
+    property bool asksClaude: false
+    signal askRequested(string question)
+    // A conversation waiting in the island (Conversation.mark), and a click on its star.
+    property string chatMark: ""
+    signal chatRequested()
+    readonly property real chatInset: chatMark ? 28 : 0
     function toggleSearch() {
         if (!search || searching) {
             searching = false
@@ -1540,7 +1547,7 @@ FocusScope {
         opacity: island.showPinnedTime && !island.tucked ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 150 } }
-        x: island.pinnedTimeAlone ? (island.width - island.indicatorWidth - width) / 2 : 12
+        x: island.chatInset + (island.pinnedTimeAlone ? (island.width - island.chatInset - island.indicatorWidth - width) / 2 : 12)
         anchors.verticalCenter: parent.verticalCenter
         text: {
             island.glanceTick
@@ -1550,6 +1557,48 @@ FocusScope {
         font.pixelSize: 12
         font.weight: Font.DemiBold
         font.features: { "tnum": 1 }
+    }
+
+    // The answers' window, while it's in here: a click brings it back out.
+    Item {
+        id: chatStar
+        objectName: "chatStar"
+        readonly property bool shown: island.chatMark !== "" && !island.tucked && ["idle", "compact", "peek", "alert"].includes(island.mode)
+        x: 11
+        anchors.verticalCenter: parent.verticalCenter
+        width: 18
+        height: 18
+        opacity: shown ? 1 : 0
+        visible: opacity > 0
+        scale: !shown ? 0.2 : chatArea.pressed ? 0.85 : chatArea.containsMouse ? 1.18 : 1
+        Behavior on opacity { NumberAnimation { duration: 180 } }
+        Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
+        Sparkle {
+            anchors.fill: parent
+            busy: island.chatMark === "busy"
+        }
+        // An answer that hasn't been read.
+        Rectangle {
+            objectName: "chatNew"
+            x: 13
+            y: 11
+            width: 8
+            height: 8
+            radius: 4
+            color: "#30d158"
+            border.width: 1.5
+            border.color: palette.window
+            scale: island.chatMark === "new" ? 1 : 0
+            Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+        }
+        MouseArea {
+            id: chatArea
+            anchors.fill: parent
+            anchors.margins: -6
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: island.chatRequested()
+        }
     }
 
     // Mic and camera dots, plus the shelf count; they sit at the right end of the closed pill.
@@ -1642,6 +1691,12 @@ FocusScope {
             mostHeight: 430
             onCloseRequested: island.searching = false
             onRunRequested: (key, action) => island.choose({ key: key, action: action, app: false })
+            asks: island.asksClaude
+            onAskRequested: question => {
+                // First, while the island still is the search box the answer comes out of.
+                island.askRequested(question)
+                island.searching = false
+            }
             onLaunchRequested: key => island.choose({ key: key, action: -1, app: true })
         }
     }

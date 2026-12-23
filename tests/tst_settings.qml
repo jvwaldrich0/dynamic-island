@@ -37,6 +37,25 @@ TestCase {
         property var searchKeys: []
         function takeSearchKey(key) { searchKeys = searchKeys.concat([key]) }
     }
+    function test_asking_claude() {
+        const { prefs, win } = make()
+        win.page = 1
+        const chat = Qt.createQmlObject("import QtQuick; QtObject { property bool available: false }", win)
+        win.chat = chat
+        const ask = findChild(win.contentItem, "searchAsk")
+        const note = findChild(win.contentItem, "searchAskNote")
+        verify(ask && !ask.enabled && !ask.checked)
+        verify(note.text.startsWith("Needs Claude Code"))
+        chat.available = true
+        verify(ask.enabled)
+        ask.toggle()
+        ask.toggled()
+        verify(prefs.search.ask)
+        prefs.search.ask = false
+        win.chat = null
+        chat.destroy()
+    }
+
     function test_search_keys() {
         const { win } = make()
         win.shortcuts = keys

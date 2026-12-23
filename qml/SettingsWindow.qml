@@ -25,6 +25,8 @@ QQC.ApplicationWindow {
     // Read again each time the window opens: the keys can change in System Settings too.
     readonly property var searchKeys: (visible, shortcuts ? shortcuts.searchKeys : [])
     property var search: null
+    // ClaudeChat, to know whether there's a Claude Code to ask.
+    property var chat: null
     // BlurSettings: KWin's blur strength. Passed in, like appConfig, so tests load without it.
     property var blur: null
     // TrayHost, the AI usage sources and KdeConnect, for the lists on the Addons page.
@@ -568,6 +570,24 @@ QQC.ApplicationWindow {
                         text: "Choose what it searches…"
                         icon.name: "plasma-search"
                         onClicked: win.search.openSettings()
+                    }
+                    QQC.CheckBox {
+                        objectName: "searchAsk"
+                        text: "Ask Claude when nothing is found"
+                        enabled: win.chat !== null && win.chat.available
+                        checked: win.prefs.search.ask
+                        onToggled: win.prefs.search.ask = checked
+                    }
+                    QQC.Label {
+                        objectName: "searchAskNote"
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: Kirigami.Units.gridUnit * 24
+                        text: win.chat !== null && win.chat.available
+                              ? "Enter sends the question to Claude's newest Sonnet, through your own Claude Code. It counts towards your plan's limits."
+                              : "Needs Claude Code, installed and signed in."
+                        wrapMode: Text.WordWrap
+                        opacity: 0.7
+                        font: Kirigami.Theme.smallFont
                     }
                 }
             }
