@@ -1244,7 +1244,7 @@ QQC.ApplicationWindow {
                     Layout.leftMargin: Kirigami.Units.largeSpacing * 3
                     Layout.rightMargin: Kirigami.Units.largeSpacing * 3
                     spacing: Kirigami.Units.largeSpacing * 2
-                    readonly property var tabs: L.PANEL_TABS.filter(t => t.key !== "rosary" || win.prefs.catholic.rosary)
+                    readonly property var tabs: L.PANEL_TABS.filter(t => !t.button && (t.key !== "rosary" || win.prefs.catholic.rosary))
                     readonly property var pinned: L.pinnedTabs(win.prefs.panel.pinned, win.prefs.panel.extraTool)
                     readonly property var buttons: L.QUICK_BUTTONS.map(b => b.key)
                     QQC.Label {

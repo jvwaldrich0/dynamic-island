@@ -1311,6 +1311,7 @@ function rememberApp(apps, n) {
 // --- The panel's icons ---
 
 // Its tabs, in the order they start in. The first ones are pinned until the user picks; the rest start in the ⋯ menu.
+// The ones with a button open from that quick button, which is their icon too.
 const PANEL_TABS = [
     { key: "home", label: "Home", icon: "go-home" },
     { key: "music", label: "Music", icon: "media-playback-start" },
@@ -1320,8 +1321,8 @@ const PANEL_TABS = [
     { key: "rosary", label: "Rosary", icon: "qrc:/data/rosary.svg" },
     { key: "todo", label: "To-Do", icon: "view-list-symbolic" },
     { key: "system", label: "System", icon: "utilities-system-monitor-symbolic" },
-    { key: "network", label: "Network", icon: "qrc:/data/network/wifi-4.svg" },
-    { key: "bluetooth", label: "Bluetooth", icon: "network-bluetooth" },
+    { key: "network", label: "Network", icon: "qrc:/data/network/wifi-4.svg", button: "wifi" },
+    { key: "bluetooth", label: "Bluetooth", icon: "network-bluetooth", button: "bluetooth" },
     { key: "screens", label: "Screens", icon: "brightness-high-symbolic" },
     { key: "clipboard", label: "Clipboard", icon: "edit-paste-symbolic", tool: true },
     { key: "notes", label: "Notes", icon: "document-edit-symbolic", tool: true },
@@ -1332,7 +1333,7 @@ const PANEL_TABS = [
 const QUICK_BUTTONS = [
     { key: "battery", label: "Battery", icon: "battery-full" },
     { key: "volume", label: "Volume", icon: "audio-volume-high" },
-    { key: "wifi", label: "Wi-Fi", icon: "qrc:/data/network/wifi-4.svg" },
+    { key: "wifi", label: "Network", icon: "qrc:/data/network/wifi-4.svg" },
     { key: "bluetooth", label: "Bluetooth", icon: "network-bluetooth-activated" },
     { key: "dnd", label: "Do not disturb", icon: "notifications-disabled" },
     { key: "awake", label: "Keep awake", icon: "system-suspend-inhibited" },
@@ -1347,7 +1348,7 @@ function pinnedTabs(saved, extraTool) {
         if (Array.isArray(list))
             return list.filter(k => typeof k === "string")
     } catch (e) {}
-    return PANEL_TABS.filter(t => !t.tool || t.key === extraTool).map(t => t.key)
+    return PANEL_TABS.filter(t => !t.button && (!t.tool || t.key === extraTool)).map(t => t.key)
 }
 // The keys with one put at a place among them, or taken out for -1.
 function repin(keys, key, index) {

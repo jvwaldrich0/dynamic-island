@@ -1337,6 +1337,15 @@ TestCase {
         compare(A.networkShown(all()), { icon: "qrc:/data/network/wifi-4.svg", name: "Home", vpn: false, dim: false })
         compare(A.networkShown(all({ way: "wired", vpns: [{ connected: true }] })), { icon: "qrc:/data/network/cable.svg", name: "Cable", vpn: true, dim: false })
         verify(A.networkShown(all({ way: "", wifi: [] })).dim)
+        // The panel's button.
+        const button = (more, on) => { const b = A.networkButton(more ? all(more) : null, on); return [b.icon.slice(18, -4), b.on, b.label, b.hint.slice(-5)] }
+        compare(button(null, true), ["wifi-4", true, "Wi-Fi", ""])
+        compare(button(null, false), ["wifi-off", false, "Wi-Fi", ""])
+        compare(button({ hasWifi: true }, true), ["wifi-4", true, "Network · Home", " off)"])
+        compare(button({ hasWifi: true, way: "", wifi: [] }, true), ["wifi-0", true, "Network", " off)"])
+        compare(button({ hasWifi: true, way: "", wifi: [] }, false), ["wifi-off", false, "Network", "i on)"])
+        compare(button({ hasWifi: true, way: "wired" }, false), ["cable", true, "Network · Cable", "i on)"])
+        compare(button({ hasWifi: false, way: "" }, true), ["cable-off", false, "Network", ""])
         compare(A.signalIcon(-1), "qrc:/data/network/wifi-0.svg")
 
         compare(A.wifiState(net(), false), "Connected")
