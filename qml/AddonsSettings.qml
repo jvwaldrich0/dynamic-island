@@ -587,11 +587,15 @@ ColumnLayout {
                 addon: "prices"; key: "currency"; label: "Currency:"
                 model: K.CURRENCIES.map(c => ({ key: c, label: c }))
             }
+            Choice {
+                addon: "prices"; key: "news"; label: "News in the popup:"
+                model: [{ key: "off", label: "Off" }].concat(Object.keys(K.NEWS).map(n => ({ key: n, label: K.NEWS[n].label })))
+            }
             Option { addon: "prices"; key: "rotate"; text: "Take turns on the block; otherwise only the first" }
             Option { addon: "prices"; key: "icon"; text: "With the icon" }
             Option { addon: "prices"; key: "name"; text: "With the name" }
             Option { addon: "prices"; key: "change"; text: "With the day's change" }
-            Note { text: "Prices can be late: up to 30 minutes for stocks. Kraken gives the crypto prices, gold-api.com the metals and the European Central Bank the exchange rates." }
+            Note { text: "Prices can be late: up to 30 minutes for stocks. Kraken gives the crypto prices, gold-api.com the metals and the European Central Bank the exchange rates. The news come from Google News, asked only when you open the popup; those about B3 stocks are in Portuguese and those about US stocks in English." }
         }
     }
     Component {

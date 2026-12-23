@@ -11,6 +11,7 @@
 // - Stocks on B3: brapi.dev, with the user's own free key: 1000 requests a month, one stock in each,
 //   prices renewed every 30 minutes.
 // - Stocks on US exchanges: Twelve Data, with the user's own free key: 800 requests a day, 8 a minute.
+// - News: Google News' search as RSS. No key; its terms allow personal, non-commercial feed readers.
 // - Exchange rates: Frankfurter, the European Central Bank's daily rates. No key.
 // Yahoo's terms don't allow programs to read its prices, and CoinGecko says its keyless service
 // isn't for asking on a schedule.
@@ -301,4 +302,49 @@ function line(points, width, height) {
     const prices = points.map(p => p[1])
     const low = Math.min(...prices), high = Math.max(...prices), start = points[0][0], span = points[points.length - 1][0] - start
     return points.map(p => Qt.point(span > 0 ? (p[0] - start) / span * width : 0, high > low ? height - (p[1] - low) / (high - low) * height : height / 2))
+}
+
+// --- News ---
+
+const NEWS_HOST = "https://news.google.com/"
+// Google News' editions; the language is also the one the words below are in.
+const NEWS = {
+    en: { label: "English", edition: "hl=en-US&gl=US&ceid=US:en", crypto: "crypto", metal: "price", metals: {} },
+    pt: { label: "Portuguese (Brazil)", edition: "hl=pt-BR&gl=BR&ceid=BR:pt-419", crypto: "(cripto OR criptomoeda)", metal: "(onça OR metais OR cotação)",
+          metals: { XAU: "ouro", XAG: "prata", XPT: "platina", XPD: "paládio" } }
+}
+// The week's news with the item in the title: a search of the whole text finds passing mentions.
+// Each exchange's stocks are searched for in its own language, where their symbols are written about.
+function newsUrl(item, language) {
+    const n = NEWS[item.kind === "b3" ? "pt" : item.kind === "us" ? "en" : language]
+    const titled = text => 'intitle:"' + text + '"'
+    const words = item.kind === "metal" ? titled(n.metals[item.symbol] || name(item)) + " " + n.metal
+        : item.kind === "crypto" ? "(" + [name(item), item.symbol].filter((t, i, all) => all.indexOf(t) === i).map(titled).join(" OR ") + ") " + n.crypto
+        : titled(item.symbol)
+    return NEWS_HOST + "rss/search?q=" + encodeURIComponent(words + " when:7d") + "&" + n.edition
+}
+// A feed as [{ title, source, link, at }], newest first; null when it isn't one.
+function readNews(text) {
+    if (!/<rss[\s>]/.test(text))
+        return null
+    const field = (entry, tag) => {
+        const m = entry.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">"))
+        return m ? L.unescapeXml(m[1]).trim() : ""
+    }
+    return (text.match(/<item>[\s\S]*?<\/item>/g) || []).map(entry => {
+        const source = field(entry, "source"), title = field(entry, "title")
+        // Google ends each title with the source's name.
+        return { title: source && title.endsWith(" - " + source) ? title.slice(0, -source.length - 3) : title, source: source, link: field(entry, "link"), at: Date.parse(field(entry, "pubDate")) }
+    }).filter(n => n.title && n.at > 0 && n.link.startsWith(NEWS_HOST)).sort((a, b) => b.at - a.at)
+}
+// The popup's news, newest first: about ten, shared out so one item in the headlines doesn't hide
+// the rest. kept is { id: { at, list } }.
+function newsRows(all, kept, nowMs) {
+    const each = Math.max(1, Math.min(5, Math.floor(10 / Math.max(1, all.length))))
+    const out = []
+    for (const i of all) {
+        const fresh = (kept[id(i)] ? kept[id(i)].list : []).filter(n => !out.some(o => o.title === n.title))
+        out.push(...fresh.slice(0, each).map(n => Object.assign({ about: shortName(i) }, n)))
+    }
+    return out.sort((a, b) => b.at - a.at).map(n => ({ title: n.title, link: n.link, note: [n.about, n.source, L.agoText(n.at, nowMs)].filter(t => t).join(" · ") }))
 }

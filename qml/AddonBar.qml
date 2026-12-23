@@ -92,8 +92,9 @@ Item {
     property var hours: null
     property var desktops: null
     property var phones: null
-    // PriceSource.
+    // PriceSource and NewsSource.
     property var prices: null
+    property var news: null
     // BluetoothWatcher.
     property var bluetooth: null
     // NetworkControl.
