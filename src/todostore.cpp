@@ -209,6 +209,12 @@ void TodoStore::clearDone()
     save();
 }
 
+void TodoStore::show(const QString &id)
+{
+    if (m_remote)
+        call(QStringLiteral("Show"), {id});
+}
+
 int TodoStore::importJson(const QString &json)
 {
     const QJsonArray list = QJsonDocument::fromJson(json.toUtf8()).array();

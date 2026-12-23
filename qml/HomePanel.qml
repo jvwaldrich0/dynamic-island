@@ -727,6 +727,12 @@ Item {
                         panel.offerUndo("Task deleted", () => panel.todos.restore(removed))
                 }
                 clearDone: () => panel.todos.clearDone()
+                openItem: panel.todos.linked ? id => {
+                    panel.todos.show(id)
+                    panel.closeRequested()
+                } : null
+                hour12: panel.hour12
+                now: panel.clock
             }
         }
     }
@@ -739,7 +745,8 @@ Item {
         z: 20
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 4
+        // Clear of the To-Do tab's add bar.
+        anchors.bottomMargin: panel.tab === "todo" ? 52 : 4
         width: undoRow.implicitWidth + 28
         height: 34
         radius: 17

@@ -769,8 +769,9 @@ FocusScope {
                 width: 14
                 height: 14
                 radius: 7
-                color: todoCheckArea.containsMouse ? palette.accent : "transparent"
-                border.color: palette.accent
+                readonly property color tint: ["", palette.accent, "#4180ff", "#ff9f0a", "#ff5d55"][island.glance.priority || 1]
+                color: todoCheckArea.containsMouse ? tint : Qt.alpha(tint, 0.15)
+                border.color: tint
                 border.width: 1.5
                 Text {
                     anchors.centerIn: parent
@@ -816,7 +817,7 @@ FocusScope {
                 visible: parent.kind !== "clock"
                 anchors.verticalCenter: parent.verticalCenter
                 text: island.glance.detail || ""
-                color: palette.placeholderText
+                color: island.glance.late ? "#ff6b6b" : palette.placeholderText
                 font.pixelSize: 12
             }
 
