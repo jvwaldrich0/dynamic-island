@@ -8,6 +8,7 @@ Window {
     id: win
     required property var talk
     property alias theme: card.theme
+    property alias claudeIcon: card.claudeIcon
     property alias fillOpacity: card.fillOpacity
     property color accent: "#0a84ff"
     property real zoom: 1

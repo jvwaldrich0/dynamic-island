@@ -1,6 +1,8 @@
 #include <KPluginMetaData>
 #include <QDir>
 #include <QFile>
+#include <QIcon>
+#include <QImage>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -33,6 +35,23 @@ private Q_SLOTS:
         app(QStringLiteral("one.desktop"));
         app(QStringLiteral("two.desktop"));
         app(QStringLiteral("hidden.desktop"), "NoDisplay=true\n");
+    }
+
+    void anIconThatIsThere()
+    {
+        const QString icons = m_home.filePath(QStringLiteral("icons"));
+        QVERIFY(QDir().mkpath(icons + QStringLiteral("/hicolor/16x16/apps")));
+        QFile index(icons + QStringLiteral("/hicolor/index.theme"));
+        QVERIFY(index.open(QIODevice::WriteOnly));
+        index.write("[Icon Theme]\nName=hicolor\nDirectories=16x16/apps\n[16x16/apps]\nSize=16\nType=Fixed\n");
+        index.close();
+        QImage picture(16, 16, QImage::Format_ARGB32);
+        picture.fill(Qt::red);
+        QVERIFY(picture.save(icons + QStringLiteral("/hicolor/16x16/apps/island-test.png")));
+        QIcon::setThemeSearchPaths({icons});
+        QIcon::setThemeName(QStringLiteral("hicolor"));
+        QCOMPARE(AppSearch::themeIcon({QStringLiteral("gone"), QStringLiteral("island-test")}), QStringLiteral("island-test"));
+        QCOMPARE(AppSearch::themeIcon({QStringLiteral("gone")}), QString());
     }
 
     void onlyAppsThatCanBeShown()
