@@ -473,7 +473,7 @@ Lyrics, each lyrics source and cover lookups can be turned off in Settings → B
 | Settings | `~/.config/dynamic-island.conf` (only you can read it, since it can hold calendar addresses and your keys for stock prices) |
 | Clipboard history | `~/.local/share/dynamic-island/clipboard` |
 | Notes | `~/.local/share/dynamic-island/notes`, one text file per note |
-| To-Do list | `~/.local/share/dynamic-island/todo.json` |
+| To-Do list | `~/.local/share/dynamic-island/todo.json`, or in [Vitro Tasks](https://github.com/jvwaldrich0/vitro-tasks) when it is installed: the island then shows what is due today or overdue there |
 | Saved notifications | `~/.local/share/dynamic-island/notifications.json` (only you can read it, since it holds message text) |
 
 </details>

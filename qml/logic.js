@@ -217,6 +217,31 @@ function clockTime(date, hour12) {
     return hour12 ? (h % 12 || 12) + ":" + m + (h < 12 ? " AM" : " PM") : String(h).padStart(2, "0") + ":" + m
 }
 
+// A task's hour, kept as "HH:mm", the way the clock is shown.
+function taskTime(task, hour12) {
+    if (!task.time)
+        return ""
+    const [h, m] = task.time.split(":").map(Number)
+    return clockTime(new Date(2000, 0, 1, h, m), hour12)
+}
+
+// Whether an open task is from an earlier day, or its hour has gone by.
+function taskLate(task, now) {
+    return !task.done && (!!task.overdue || (!!task.time && task.time < clockTime(now, false)))
+}
+
+// The To-Do tab's rows: overdue, then today's, then the done ones. The first of each group carries
+// the group's name in head.
+function taskRows(items) {
+    const group = t => t.done ? 2 : t.overdue ? 0 : 1
+    let last = -1
+    return [].concat(...[0, 1, 2].map(g => items.filter(t => group(t) === g))).map(t => {
+        const head = group(t) === last ? "" : ["Overdue", "Today", "Completed"][group(t)]
+        last = group(t)
+        return { task: t, head: head }
+    })
+}
+
 // The left column of Up next: start time, or "All day".
 function eventWhen(ev, hour12) {
     if (ev.allDay)
@@ -411,7 +436,7 @@ function idleGlance(o) {
     if (o.show.battery && low)
         return { kind: "deviceLow", title: low.name, detail: low.battery + "%", icon: low.icon || "bluetooth" }
     if (o.show.todo !== false && o.todo && o.todo.text)
-        return { kind: "todo", id: o.todo.id, title: o.todo.text, detail: "" }
+        return { kind: "todo", id: o.todo.id, title: o.todo.text, detail: taskTime(o.todo, o.hour12), priority: o.todo.priority || 1, late: taskLate(o.todo, o.now) }
     const showTime = !!o.show.time
     const showWeather = !!o.show.weather && !isNaN(o.temperature)
     const showBattery = !!o.show.battery && o.battery >= 0
