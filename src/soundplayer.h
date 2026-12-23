@@ -17,8 +17,8 @@ public:
 
     // Plays a short sound at volume 0..100. A file: URL is played as is; a plain name is looked up in
     // dynamic-island/ under the data folders (~/.local/share, /usr/share). False when the file isn't
-    // there or the last one is still sounding.
-    Q_INVOKABLE bool chime(const QString &file, int volume);
+    // there or the last one is still sounding, unless this one is to take its place.
+    Q_INVOKABLE bool chime(const QString &file, int volume, bool replace = false);
 
 private:
     static QString find(const QString &file);

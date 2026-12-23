@@ -112,7 +112,7 @@ Window {
         kzonesLayouts: windowTiler.kzonesLayouts
         islandScale: root.zoom
         screenSize: root.screenSize
-        onChimeRequested: root.chime()
+        onChimeRequested: root.chime(true)
         onNotificationRequested: {
             island.open = false
             root.alert({ kind: "notification", title: "João V. Waldrich", icon: "mail-message",
@@ -291,7 +291,8 @@ Window {
         onClipboardActivated: island.openTabFromKeyboard("clipboard")
     }
 
-    function chime() { SoundPlayer.chime(L.chimeFile(prefs.chime.sound, prefs.chime.file), prefs.chime.volume) }
+    // replace: cut the one still playing, for trying sounds one after another.
+    function chime(replace = false) { SoundPlayer.chime(L.chimeFile(prefs.chime.sound, prefs.chime.file), prefs.chime.volume, replace) }
     function alert(a, ms) {
         const f = prefs.fullScreen
         if (fullScreen.active && !L.fullScreenAllowed(a, { levels: f.levels, jobs: f.jobs, privacy: f.privacy, devices: f.devices, power: f.power,

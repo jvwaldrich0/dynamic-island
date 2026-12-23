@@ -966,6 +966,17 @@ function scaledShape(s, by) {
     return { rect: Qt.rect(s.rect.x * by, s.rect.y * by, s.rect.width * by, s.rect.height * by), radius: s.radius * by, topRadius: s.topRadius * by, ear: s.ear * by }
 }
 
+// The sounds in data/chimes, made by tools/chimes.py. The key is the file's name.
+const SOUNDS = [
+    { key: "phone", label: "iPhone style" }, { key: "glass", label: "Glass" }, { key: "marimba", label: "Marimba" },
+    { key: "drop", label: "Drop" }, { key: "waterdrop", label: "Water drop" }, { key: "rain", label: "Raindrops" },
+    { key: "bubbles", label: "Bubbles" }, { key: "pop", label: "Pop" },
+    { key: "bell", label: "Bell" }, { key: "triangle", label: "Triangle" }, { key: "doorbell", label: "Doorbell" },
+    { key: "windchimes", label: "Wind chimes" }, { key: "bowl", label: "Singing bowl" },
+    { key: "piano", label: "Piano" }, { key: "harp", label: "Harp" }, { key: "kalimba", label: "Kalimba" }, { key: "xylophone", label: "Xylophone" },
+    { key: "flute", label: "Flute" }, { key: "whistle", label: "Whistle" }, { key: "bird", label: "Bird" },
+    { key: "knock", label: "Knock" }, { key: "arcade", label: "Arcade" }, { key: "sonar", label: "Sonar" }, { key: "dawn", label: "Dawn" }
+]
 // The notification sound: a file for SoundPlayer, or "" for none.
 function chimeFile(sound, file) {
     return sound === "own" ? file : sound ? "chimes/" + sound + ".ogg" : ""
