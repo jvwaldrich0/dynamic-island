@@ -132,7 +132,8 @@ Column {
         wrapMode: Text.WordWrap
         color: palette.placeholderText
         font.pixelSize: 12
-        text: !up.calendar || !up.calendar.configured ? "Add your Google Calendar link to see events here"
+        text: up.calendar && up.calendar.needsSignIn ? "Sign in to Google again in Settings → Calendar to see your events"
+            : !up.calendar || !up.calendar.configured ? "Add your Google Calendar in Settings to see events here"
             : !up.calendar.loaded ? "Loading events…"
             : !up.calendar.ok && up.calendar.lastSuccess.getTime() > 0
               ? "Couldn't reach Google Calendar · last updated " + L.clockTime(up.calendar.lastSuccess, up.hour12)

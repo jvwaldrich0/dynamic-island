@@ -1,9 +1,12 @@
 #pragma once
 
+#include "googleaccount.h"
+
 #include <KCalendarCore/MemoryCalendar>
 #include <QDateTime>
 #include <QHash>
 #include <QObject>
+#include <QPointer>
 #include <QStringList>
 #include <QTimer>
 #include <QVariantList>
@@ -17,6 +20,9 @@ class CalendarSource : public QObject
     QML_ELEMENT
 
     Q_PROPERTY(QStringList urls READ urls WRITE setUrls NOTIFY changed)
+    // Its main calendar counts as one more, when it is signed in. May be null.
+    Q_PROPERTY(GoogleAccount *account READ account WRITE setAccount NOTIFY changed)
+    Q_PROPERTY(bool needsSignIn READ needsSignIn NOTIFY changed)
     Q_PROPERTY(bool configured READ isConfigured NOTIFY changed)
     Q_PROPERTY(bool ok READ isOk NOTIFY changed)
     // False until the first download round has finished (success or not).
@@ -43,6 +49,8 @@ public:
     // One iCal document, parsed (null when it isn't valid iCal). The slow part: done once per
     // download, off the main thread, never on a lookup.
     static Parsed parse(const QByteArray &icsDoc);
+    // The same from the events of Google's Calendar API.
+    static Parsed fromGoogle(const QJsonArray &events);
     static QList<Occurrence> expand(const QList<Parsed> &calendars, const QDateTime &from, const QDateTime &to);
     static QList<Occurrence> expand(const QList<QByteArray> &icsDocs, const QDateTime &from, const QDateTime &to);
     // Only the occurrences that fall on the days from..to: the expansion also returns events that
@@ -54,7 +62,10 @@ public:
 
     QStringList urls() const { return m_urls; }
     void setUrls(const QStringList &urls);
-    bool isConfigured() const { return !m_urls.isEmpty(); }
+    GoogleAccount *account() const { return m_account; }
+    void setAccount(GoogleAccount *account);
+    bool needsSignIn() const { return m_account && m_account->needsSignIn(); }
+    bool isConfigured() const { return !m_urls.isEmpty() || usesAccount(); }
     bool isOk() const { return m_ok; }
     bool isLoaded() const { return m_loaded; }
     void setTransferTimeout(int ms);
@@ -73,7 +84,14 @@ Q_SIGNALS:
 private:
     QVariantList toVariant(const QList<Occurrence> &occ) const;
 
+    bool usesAccount() const { return m_account && m_account->isSignedIn(); }
+    // Starts over after the links or the account changed.
+    void restart();
+    void refreshAccount();
+
     QNetworkAccessManager *m_net;
+    QPointer<GoogleAccount> m_account;
+    bool m_usedAccount = false;
     QStringList m_urls;
     // Last good download per link, parsed, kept when a later fetch fails, and its fingerprint.
     QHash<QString, QByteArray> m_hashes;

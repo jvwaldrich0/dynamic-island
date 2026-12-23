@@ -64,7 +64,7 @@ On Arch and its derivatives:
 
 ```sh
 sudo pacman -S --needed cmake ninja qt6-base qt6-declarative qt6-shadertools \
-    layer-shell-qt kirigami kcalendarcore kguiaddons kconfig kidletime kglobalaccel kwindowsystem libxcb \
+    layer-shell-qt kirigami kcalendarcore kguiaddons kconfig kidletime kglobalaccel kwindowsystem libxcb qtkeychain-qt6 \
     krunner kservice kio plasma-activities plasma-activities-stats \
     plasma-workspace plasma-pa wireplumber networkmanager bluez-utils spectacle
 ```
@@ -423,6 +423,7 @@ The gear button in the panel opens Settings.
 
 - Public holidays and festivals come from Google's public holiday calendar for your country. That's the country your weather location is in, or else the one from your system language (en_IN gives India, for example). Pick another country, or turn festivals or holidays off, in Settings → Calendar.
 - For your own events, paste your calendar's secret iCal address. In Google Calendar it's under Settings → your calendar → Integrate calendar → Secret address in iCal format. The address is kept in the settings file and never shown or logged.
+- No secret address there (some companies turn it off)? Sign in with Google in Settings → Calendar instead. It needs a client of your own, once: in the [Google Cloud console](https://console.cloud.google.com), make a project, enable the Google Calendar API, set up the Google Auth Platform (audience *Internal* for a company account), create a client of the type *Desktop app* and download its JSON. The island only asks to read calendars and shows your main one, from three months back to a year ahead. The client and the sign-in are kept in your wallet, so the JSON can be deleted afterwards. With an *External* app still in testing, Google ends the sign-in every 7 days.
 
 ### Catholic prayer
 
@@ -440,7 +441,7 @@ The same build runs on both; it picks the right way when it starts. X11 has no l
 
 ## Privacy
 
-There is no account. What you write and what you copy stays on your computer. These are the services the island talks to, and what each one gets:
+The island has no account of its own. What you write and what you copy stays on your computer. These are the services the island talks to, and what each one gets:
 
 | For | It asks | And sends |
 |---|---|---|
@@ -448,6 +449,7 @@ There is no account. What you write and what you copy stays on your computer. Th
 | Your location | geojs.io, or nobody if you set a city | Your IP address |
 | A missing place name | BigDataCloud | Your coordinates |
 | Holidays and your events | Google's public holiday calendar, and the calendar addresses you paste | The country of the holidays |
+| Your Google calendar, once you sign in | Google, through your own Google Cloud client | Your sign-in, which can only read calendars |
 | Lyrics, while they're on screen | [BetterLyrics](https://lyrics-api.boidu.dev) (also for QQ Music), [lrc.red](https://lrc.red), then [LRCLIB](https://lrclib.net) | Artist, title, album and length |
 | The cover | The address your player gives, or the iTunes Search API when it gives none | Artist and title, to iTunes only |
 | Is the internet up? | ping.archlinux.org, once a minute while Wi-Fi is on | Nothing else |

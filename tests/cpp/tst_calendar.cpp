@@ -1,5 +1,12 @@
 #include "calendarsource.h"
 
+#include <QCryptographicHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTcpServer>
 #include <QThread>
@@ -7,6 +14,7 @@
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUrlQuery>
 
 namespace
 {
@@ -22,6 +30,73 @@ const QByteArray kSingle =
     "BEGIN:VEVENT\r\nUID:single@test\r\nDTSTART:20261023T080000Z\r\nDTEND:20261023T084500Z\r\nSUMMARY:Design review\r\nEND:VEVENT\r\n";
 const QByteArray kAllDay =
     "BEGIN:VEVENT\r\nUID:allday@test\r\nDTSTART;VALUE=DATE:20261024\r\nDTEND;VALUE=DATE:20261025\r\nSUMMARY:Holiday\r\nEND:VEVENT\r\n";
+
+// A made-up Google: answers by path, and keeps what it was asked.
+class FakeGoogle : public QTcpServer
+{
+public:
+    QHash<QString, QPair<int, QByteArray>> answers;
+    QStringList asked;
+    QHash<QString, QByteArray> bodies;
+    QByteArray authorization;
+
+    FakeGoogle()
+    {
+        listen(QHostAddress::LocalHost);
+        connect(this, &QTcpServer::newConnection, this, [this] {
+            auto *socket = nextPendingConnection();
+            connect(socket, &QTcpSocket::readyRead, this, [this, socket, got = QByteArray()]() mutable {
+                got += socket->readAll();
+                const int head = got.indexOf("\r\n\r\n");
+                if (head < 0)
+                    return;
+                static const QRegularExpression size(QStringLiteral("content-length: (\\d+)"), QRegularExpression::CaseInsensitiveOption);
+                if (got.size() < head + 4 + size.match(QString::fromLatin1(got.left(head))).captured(1).toInt())
+                    return;
+                static const QRegularExpression bearer(QStringLiteral("authorization: (.+)\r"), QRegularExpression::CaseInsensitiveOption);
+                const QString target = QString::fromLatin1(got.split(' ').value(1));
+                const QString path = QUrl(target).path();
+                asked << target;
+                bodies[path] = got.mid(head + 4);
+                if (const auto m = bearer.match(QString::fromLatin1(got.left(head + 2))); m.hasMatch())
+                    authorization = m.captured(1).toLatin1();
+                const bool second = target.contains(QStringLiteral("pageToken"));
+                const auto [status, body] = answers.value(second ? path + QStringLiteral("#2") : path, {404, "{}"});
+                socket->write("HTTP/1.1 " + QByteArray::number(status) + " X\r\nConnection: close\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body);
+                socket->disconnectFromHost();
+            });
+        });
+        answers[QStringLiteral("/token")] = {200, R"({"access_token":"access","expires_in":3600,"refresh_token":"lasting"})"};
+        answers[QStringLiteral("/calendars/primary")] = {200, R"({"id":"me@example.com"})"};
+        answers[QStringLiteral("/calendars/primary/events")] = {200, R"({"items":[]})"};
+    }
+    QString base() const { return QStringLiteral("http://127.0.0.1:%1").arg(serverPort()); }
+};
+
+class TestAccount : public GoogleAccount
+{
+public:
+    QByteArray store;
+    int reads = 0;
+
+protected:
+    void readStore(const std::function<void(const QByteArray &, const QString &)> &done) override { ++reads; done(store, {}); }
+    void writeStore(const QByteArray &data, const std::function<void(const QString &)> &done) override { store = data; done({}); }
+    void clearStore() override { store.clear(); }
+};
+
+const QByteArray kStored = R"({"id":"app","secret":"s","refresh":"lasting","email":"me@example.com"})";
+
+// JSON with single quotes: moc loses its way in raw strings inside the test class.
+QByteArray json(const char *text)
+{
+    return QByteArray(text).replace('\'', '"');
+}
+
+QUrlQuery form(const QByteArray &body)
+{
+    return QUrlQuery(QString::fromLatin1(body));
+}
 }
 
 class TestCalendar : public QObject
@@ -258,6 +333,151 @@ private Q_SLOTS:
         QVERIFY(ranOn != QThread::currentThread());
         QVERIFY(calendar);
         QCOMPARE(calendar->thread(), QThread::currentThread());
+    }
+
+    void testGoogleEvents()
+    {
+        const auto events = QJsonDocument::fromJson(json("["
+            "{'id':'a','status':'confirmed','summary':'Daily','start':{'dateTime':'2026-10-23T09:00:00-03:00'},'end':{'dateTime':'2026-10-23T09:15:00-03:00'},'hangoutLink':'https://meet.google.com/abc'},"
+            "{'id':'b','summary':'Trip','start':{'date':'2026-10-24'},'end':{'date':'2026-10-26'}},"
+            "{'id':'c','summary':'Home','eventType':'workingLocation','start':{'date':'2026-10-23'},'end':{'date':'2026-10-24'}},"
+            "{'id':'d','summary':'Gone','status':'cancelled','start':{'date':'2026-10-23'},'end':{'date':'2026-10-24'}},"
+            "{'id':'e','summary':'Broken'},"
+            "{'id':'f','summary':'Zoom','start':{'dateTime':'2026-10-27T12:00:00Z'},'end':{'dateTime':'2026-10-27T13:00:00Z'},"
+            "'conferenceData':{'entryPoints':[{'entryPointType':'phone','uri':'tel:1'},{'entryPointType':'video','uri':'https://x.zoom.us/j/1'}]}}"
+            "]")).array();
+        const auto occ = CalendarSource::expand(QList{CalendarSource::fromGoogle(events)}, kFrom, kTo);
+        QCOMPARE(occ.size(), 3);
+        QCOMPARE(occ[0].title, QStringLiteral("Daily"));
+        QCOMPARE(occ[0].start.toUTC(), QDateTime(QDate(2026, 10, 23), QTime(12, 0), QTimeZone::UTC));
+        QCOMPARE(occ[0].link, QStringLiteral("https://meet.google.com/abc"));
+        QVERIFY(occ[1].allDay);
+        // On the 24th and the 25th, not the 26th.
+        QCOMPARE(CalendarSource::forDays(occ, QDate(2026, 10, 25), QDate(2026, 10, 25)).size(), 1);
+        QCOMPARE(CalendarSource::forDays(occ, QDate(2026, 10, 26), QDate(2026, 10, 26)).size(), 0);
+        QCOMPARE(occ[2].link, QStringLiteral("https://x.zoom.us/j/1"));
+    }
+
+    void testGoogleSignIn()
+    {
+        FakeGoogle google;
+        TestAccount account;
+        account.setServer(google.base());
+        QTemporaryDir dir;
+        auto client = [&](const QByteArray &data) {
+            QFile file(dir.filePath(QStringLiteral("client.json")));
+            [&] { QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate)); }();
+            file.write(data);
+            return QUrl::fromLocalFile(file.fileName());
+        };
+        QSignalSpy browser(&account, &GoogleAccount::browserRequested);
+        account.signIn(client(json("{'web':{'client_id':'app','client_secret':'s'}}")));
+        QVERIFY(!account.error().isEmpty());
+        QCOMPARE(browser.size(), 0);
+
+        account.signIn(client(json("{'installed':{'client_id':'app','client_secret':'s'}}")));
+        QCOMPARE(browser.size(), 1);
+        QVERIFY(account.isBusy());
+        const QUrlQuery asked(browser[0][0].toUrl());
+        QCOMPARE(asked.queryItemValue(QStringLiteral("scope"), QUrl::FullyDecoded), QStringLiteral("https://www.googleapis.com/auth/calendar.readonly"));
+        const QString redirect = asked.queryItemValue(QStringLiteral("redirect_uri"), QUrl::FullyDecoded);
+
+        QNetworkAccessManager net;
+        auto visit = [&](const QString &query) {
+            auto *reply = net.get(QNetworkRequest(QUrl(redirect + QStringLiteral("/?") + query)));
+            QSignalSpy done(reply, &QNetworkReply::finished);
+            done.wait(3000);
+            return reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        };
+        // Another page trying to slip in a code of its own.
+        QCOMPARE(visit(QStringLiteral("code=evil&state=guess")), 404);
+        QVERIFY(account.isBusy());
+        QVERIFY(google.asked.isEmpty());
+
+        QCOMPARE(visit(QStringLiteral("code=4%2Fabc&state=") + asked.queryItemValue(QStringLiteral("state"))), 200);
+        QTRY_VERIFY(account.isSignedIn());
+        QCOMPARE(account.email(), QStringLiteral("me@example.com"));
+        QCOMPARE(google.authorization, QByteArray("Bearer access"));
+        const QUrlQuery sent = form(google.bodies[QStringLiteral("/token")]);
+        QCOMPARE(sent.queryItemValue(QStringLiteral("code"), QUrl::FullyDecoded), QStringLiteral("4/abc"));
+        const QByteArray verifier = sent.queryItemValue(QStringLiteral("code_verifier")).toLatin1();
+        QCOMPARE(QCryptographicHash::hash(verifier, QCryptographicHash::Sha256).toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals),
+                 asked.queryItemValue(QStringLiteral("code_challenge")).toLatin1());
+        QCOMPARE(QJsonDocument::fromJson(account.store).object(), QJsonDocument::fromJson(kStored).object());
+
+        account.signOut();
+        QVERIFY(!account.isSignedIn() && !account.hasClient());
+        QVERIFY(account.store.isEmpty());
+        QTRY_COMPARE(google.bodies[QStringLiteral("/revoke")], QByteArray("token=lasting"));
+    }
+
+    void testGoogleSignInRefused()
+    {
+        FakeGoogle google;
+        google.answers[QStringLiteral("/calendars/primary")] = {403, json("{'error':{'message':'The API is disabled'}}")};
+        TestAccount account;
+        account.setServer(google.base());
+        account.store = json("{'id':'app','secret':'s','refresh':'','email':''}");
+        QCOMPARE(account.reads, 0);
+        account.setEnabled(true);
+        QVERIFY(account.needsSignIn());
+        QSignalSpy browser(&account, &GoogleAccount::browserRequested);
+        QNetworkAccessManager net;
+        auto answer = [&](const QString &query) {
+            account.signIn();
+            const QUrlQuery asked(browser.last()[0].toUrl());
+            net.get(QNetworkRequest(QUrl(asked.queryItemValue(QStringLiteral("redirect_uri"), QUrl::FullyDecoded) + QStringLiteral("/?") + query
+                                         + QStringLiteral("&state=") + asked.queryItemValue(QStringLiteral("state")))));
+            QTRY_VERIFY(!account.isBusy());
+        };
+        answer(QStringLiteral("error=access_denied"));
+        QCOMPARE(account.error(), QStringLiteral("Google didn't give access."));
+        answer(QStringLiteral("code=abc"));
+        QCOMPARE(account.error(), QStringLiteral("The API is disabled"));
+        QVERIFY(!account.isSignedIn());
+        account.signIn();
+        account.cancel();
+        QVERIFY(!account.isBusy());
+        QVERIFY(account.error().isEmpty());
+    }
+
+    void testAccountCalendar()
+    {
+        FakeGoogle google;
+        const QByteArray event = json("'start':{'dateTime':'2026-10-23T12:00:00Z'},'end':{'dateTime':'2026-10-23T13:00:00Z'}}");
+        google.answers[QStringLiteral("/calendars/primary/events")] = {200, json("{'nextPageToken':'more','items':[{'id':'1','summary':'One',") + event + "]}"};
+        google.answers[QStringLiteral("/calendars/primary/events#2")] = {200, json("{'items':[{'id':'2','summary':'Two',") + event + "]}"};
+        TestAccount account;
+        account.setServer(google.base());
+        account.store = kStored;
+        CalendarSource source;
+        source.setAccount(&account);
+        QCOMPARE(source.isConfigured(), false);
+        account.setEnabled(true);
+        QCOMPARE(source.isConfigured(), true);
+        auto count = [&] { return source.occurrences(QDate(2026, 10, 1), QDate(2026, 10, 31)).size(); };
+        QTRY_COMPARE(count(), 2);
+        QCOMPARE(source.isOk(), true);
+
+        // Google having a bad moment: a failed round, and the events stay.
+        google.answers[QStringLiteral("/calendars/primary/events")] = {500, "{}"};
+        source.refresh();
+        QTRY_COMPARE(source.isOk(), false);
+        QCOMPARE(count(), 2);
+        QVERIFY(account.isSignedIn());
+
+        // An expired token, and then a sign-in Google no longer accepts.
+        google.answers[QStringLiteral("/calendars/primary/events")] = {401, "{}"};
+        google.answers[QStringLiteral("/token")] = {400, json("{'error':'invalid_grant'}")};
+        QSignalSpy spy(&source, &CalendarSource::changed);
+        source.refresh();
+        QVERIFY(spy.wait(3000));
+        source.refresh();
+        QTRY_VERIFY(source.needsSignIn());
+        QCOMPARE(source.isConfigured(), false);
+        QCOMPARE(count(), 0);
+        QVERIFY(account.hasClient());
+        QVERIFY(!account.store.contains("lasting"));
     }
 
     void testChangingLinksDuringADownload()

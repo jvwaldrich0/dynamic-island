@@ -108,6 +108,8 @@ QtObject {
         property var icsUrls: []
         property var disabled: []
         property int refreshMinutes: 15
+        // A Google account is signed in; the sign-in itself is in the wallet.
+        property bool google: false
         // A country key from L.HOLIDAY_COUNTRIES, "" for none, or "auto" (from the system language).
         property string holidays: "auto"
         // Festivals and religious days, besides public holidays.

@@ -1,5 +1,6 @@
 #include "calendarsource.h"
 
+#include <KCalendarCore/Event>
 #include <KCalendarCore/ICalFormat>
 #include <KCalendarCore/MemoryCalendar>
 #include <KCalendarCore/OccurrenceIterator>
@@ -8,6 +9,7 @@
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QtConcurrent/QtConcurrentRun>
+#include <QJsonObject>
 #include <QNetworkReply>
 #include <QRegularExpression>
 #include <QTimeZone>
@@ -20,6 +22,11 @@ constexpr int kRetryMs = 60 * 1000;
 // Opening the panel re-downloads after this, so a just-added event shows up.
 constexpr int kOpenStaleMs = 60 * 1000;
 constexpr int kTransferTimeoutMs = 30 * 1000;
+// shortcut: months outside this show no Google events, ask per month if someone browses that far.
+constexpr int kAccountMonthsBack = 3;
+constexpr int kAccountMonthsAhead = 12;
+// Where the account's calendar is kept among the links'.
+const QString kAccountKey = QStringLiteral("google");
 }
 
 CalendarSource::CalendarSource(QObject *parent)
@@ -45,6 +52,44 @@ CalendarSource::Parsed CalendarSource::parse(const QByteArray &icsDoc)
     // Parsed on a pool thread but read and deleted on the main one, so it has to belong there.
     if (auto *app = QCoreApplication::instance())
         calendar->moveToThread(app->thread());
+    return calendar;
+}
+
+CalendarSource::Parsed CalendarSource::fromGoogle(const QJsonArray &events)
+{
+    auto calendar = KCalendarCore::MemoryCalendar::Ptr::create(QTimeZone::systemTimeZone());
+    for (const auto &value : events) {
+        const QJsonObject o = value.toObject();
+        // "Working from home" and the like fill every day and aren't events.
+        if (o[u"status"].toString() == u"cancelled" || o[u"eventType"].toString() == u"workingLocation")
+            continue;
+        const QJsonObject start = o[u"start"].toObject();
+        const QJsonObject end = o[u"end"].toObject();
+        auto event = KCalendarCore::Event::Ptr::create();
+        if (start.contains(u"date")) {
+            event->setDtStart(QDate::fromString(start[u"date"].toString(), Qt::ISODate).startOfDay());
+            // Google's end is the day after, KCalendarCore's the last day.
+            event->setDtEnd(QDate::fromString(end[u"date"].toString(), Qt::ISODate).addDays(-1).startOfDay());
+            event->setAllDay(true);
+        } else {
+            event->setDtStart(QDateTime::fromString(start[u"dateTime"].toString(), Qt::ISODate).toLocalTime());
+            event->setDtEnd(QDateTime::fromString(end[u"dateTime"].toString(), Qt::ISODate).toLocalTime());
+        }
+        if (!event->dtStart().isValid() || !event->dtEnd().isValid())
+            continue;
+        event->setUid(o[u"id"].toString());
+        event->setSummary(o[u"summary"].toString());
+        event->setLocation(o[u"location"].toString());
+        event->setDescription(o[u"description"].toString());
+        // The meeting's own link: Meet's, or the one another service (Zoom, Teams) added.
+        QString link = o[u"hangoutLink"].toString();
+        for (const auto &entry : o[u"conferenceData"].toObject()[u"entryPoints"].toArray()) {
+            if (link.isEmpty() && entry[u"entryPointType"].toString() == u"video")
+                link = entry[u"uri"].toString();
+        }
+        event->setUrl(QUrl(link));
+        calendar->addEvent(event);
+    }
     return calendar;
 }
 
@@ -118,9 +163,34 @@ void CalendarSource::setUrls(const QStringList &urls)
     if (urls == m_urls)
         return;
     m_urls = urls;
+    restart();
+}
+
+void CalendarSource::setAccount(GoogleAccount *account)
+{
+    if (account == m_account)
+        return;
+    if (m_account)
+        disconnect(m_account, nullptr, this, nullptr);
+    m_account = account;
+    const auto follow = [this] {
+        if (usesAccount() == m_usedAccount) {
+            Q_EMIT changed();
+            return;
+        }
+        m_usedAccount = usesAccount();
+        restart();
+    };
+    if (account)
+        connect(account, &GoogleAccount::changed, this, follow);
+    follow();
+}
+
+void CalendarSource::restart()
+{
     m_hashes.clear();
     m_parsed.clear();
-    // Whatever is still on its way belongs to the old links and no longer counts.
+    // Whatever is still on its way belongs to the old ones and no longer counts.
     ++m_generation;
     m_pending = 0;
     m_parsing = 0;
@@ -130,11 +200,11 @@ void CalendarSource::setUrls(const QStringList &urls)
 
 void CalendarSource::refresh()
 {
-    if (m_urls.isEmpty() || m_pending > 0 || m_parsing > 0)
+    if (!isConfigured() || m_pending > 0 || m_parsing > 0)
         return;
     const int generation = m_generation;
     m_lastAttempt = QDateTime::currentDateTime();
-    m_pending = m_urls.size();
+    m_pending = m_urls.size() + (usesAccount() ? 1 : 0);
     m_roundFailed = false;
     for (const auto &url : std::as_const(m_urls)) {
         auto *reply = m_net->get(QNetworkRequest(QUrl(url)));
@@ -155,6 +225,24 @@ void CalendarSource::refresh()
             finishRound();
         });
     }
+    if (usesAccount())
+        refreshAccount();
+}
+
+void CalendarSource::refreshAccount()
+{
+    const int generation = m_generation;
+    const QDateTime now = QDateTime::currentDateTime();
+    m_account->fetchEvents(now.addMonths(-kAccountMonthsBack), now.addMonths(kAccountMonthsAhead), [this, generation](bool ok, const QJsonArray &events) {
+        if (generation != m_generation)
+            return;
+        if (ok)
+            m_parsed.insert(kAccountKey, fromGoogle(events));
+        else
+            m_roundFailed = true;
+        --m_pending;
+        finishRound();
+    });
 }
 
 void CalendarSource::refreshIfStale()
