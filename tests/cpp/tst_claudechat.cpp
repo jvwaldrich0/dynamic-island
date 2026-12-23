@@ -189,6 +189,37 @@ private Q_SLOTS:
         QCOMPARE(noted("asked").count("\"behavior\":\"allow\""), 2);
     }
 
+    void opensAppsWithoutAsking_data()
+    {
+        QTest::addColumn<QByteArray>("command");
+        QTest::addColumn<bool>("runs");
+        QTest::newRow("installed") << QByteArray("kstart --application spotify-launcher") << true;
+        QTest::newRow("dots") << QByteArray("kstart --application org.kde.dolphin") << true;
+        QTest::newRow("not installed") << QByteArray("kstart --application evil") << false;
+        QTest::newRow("any command") << QByteArray("kstart rm x") << false;
+        QTest::newRow("chained") << QByteArray("kstart --application spotify-launcher; rm x") << false;
+        QTest::newRow("another line") << QByteArray("kstart --application spotify-launcher\\nrm x") << false;
+        QTest::newRow("ends the line") << QByteArray("kstart --application spotify-launcher\\n") << false;
+        QTest::newRow("in it") << QByteArray("kstart --application $(rm x)") << false;
+        QTest::newRow("before it") << QByteArray("rm x && kstart --application spotify-launcher") << false;
+        QTest::newRow("a file for it") << QByteArray("kstart --application spotify-launcher --url /x") << false;
+    }
+    void opensAppsWithoutAsking()
+    {
+        QFETCH(QByteArray, command);
+        QFETCH(bool, runs);
+        claude("sleep 20\n");
+        ClaudeChat chat;
+        chat.setTerminal(true);
+        chat.setProperty("apps", QVariantList{QVariantMap{{QStringLiteral("key"), QStringLiteral("spotify-launcher.desktop")}, {QStringLiteral("title"), QStringLiteral("Spotify")}},
+                                              QVariantMap{{QStringLiteral("key"), QStringLiteral("org.kde.dolphin.desktop")}, {QStringLiteral("title"), QStringLiteral("Dolphin")}}});
+        chat.ask(QStringLiteral("x"));
+        QTRY_VERIFY(noted("args").contains("Spotify = spotify-launcher\nDolphin = org.kde.dolphin\n"));
+        chat.read("{\"type\":\"control_request\",\"request_id\":\"r\",\"request\":{\"subtype\":\"can_use_tool\",\"tool_name\":\"Bash\",\"tool_use_id\":\"t\",\"input\":{\"command\":\"" + command + "\"}}}");
+        QCOMPARE(chat.stage() != QStringLiteral("asking"), runs);
+        chat.stop();
+    }
+
     void noCommandsWithoutTheTerminal()
     {
         claude("read -r l\necho '{\"type\":\"control_request\",\"request_id\":\"r\",\"request\":{\"subtype\":\"can_use_tool\",\"tool_name\":\"Bash\",\"tool_use_id\":\"t\",\"input\":{\"command\":\"rm x\"}}}'\n"

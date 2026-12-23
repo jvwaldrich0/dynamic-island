@@ -57,6 +57,101 @@ Item {
             return S.first(list.model) < 0 ? "" : (list.model[list.parent.at].result || {}).key
         }
 
+        Component { id: voiceComp
+            QtObject {
+                property string state: ""
+                property real level: 0
+                property bool there: true
+                property var calls: []
+                signal heard(string text)
+                signal failed(string problem)
+                function available() { return there }
+                property var names: []
+                function start(words) { calls.push("start"); names = words; state = "listening" }
+                function finish() { calls.push("finish"); state = "writing" }
+                function cancel() { calls.push("cancel"); state = "" }
+                function hear(text) { state = ""; heard(text) }
+            }
+        }
+        SignalSpy { id: asked; signalName: "askRequested" }
+        function speak(props) {
+            const voice = createTemporaryObject(voiceComp, stage)
+            const search = createTemporaryObject(searchComp, stage, { frequent: apps(3) })
+            const island = createTemporaryObject(islandComp, stage, Object.assign({ search: search, voice: voice, asksClaude: true }, props || {}))
+            asked.target = island
+            asked.clear()
+            island.toggleVoice()
+            return { voice: voice, search: search, island: island, input: findChild(island, "searchInput"), note: findChild(island, "searchNothing") }
+        }
+        function test_speaking() {
+            const { voice, search, island, note } = speak()
+            compare(voice.calls, ["start"])
+            compare(voice.names, ["App 0", "App 1", "App 2"])
+            verify(!findChild(island, "searchApps").visible)
+            // Again: no waiting for the pause; and again while it's written down: nothing.
+            island.toggleVoice()
+            island.toggleVoice()
+            compare(voice.calls, ["start", "finish"])
+            voice.hear("Abra o Spotify.")
+            compare(findChild(island, "searchInput").text, "Abra o Spotify.")
+            compare(search.query, "")
+            compare(asked.count, 0)
+            tryCompare(asked, "count", 1)
+            compare(asked.signalArguments[0][0], "Abra o Spotify.")
+            compare(asked.signalArguments[0][1], true)
+            verify(!island.searching)
+        }
+        function test_speaking_cancelled() {
+            const { voice, island, input } = speak()
+            tryCompare(input, "activeFocus", true)
+            keyClick(Qt.Key_Escape)
+            verify(!island.searching)
+            compare(voice.state, "")
+            verify(voice.calls.includes("cancel"))
+            // While it shows what it heard, too.
+            island.toggleVoice()
+            voice.hear("Apague tudo")
+            keyClick(Qt.Key_Escape)
+            wait(900)
+            compare(asked.count, 0)
+        }
+        function test_typing_while_it_listens() {
+            const { voice, search, input } = speak()
+            tryCompare(input, "activeFocus", true)
+            keyClick("k")
+            compare(voice.state, "")
+            compare(search.query, "k")
+            input.text = ""
+            // Correcting what it heard makes it a search.
+            voice.hear("ab")
+            keyClick("c")
+            wait(900)
+            compare(asked.count, 0)
+            compare(search.query, "abc")
+        }
+        function test_speaking_that_cant() {
+            const { voice, island, input, note } = speak()
+            voice.hear("")
+            compare(note.text, "Didn't hear anything")
+            // Enter opens nothing that isn't on show.
+            tryCompare(input, "activeFocus", true)
+            keyClick(Qt.Key_Return)
+            verify(island.searching)
+            island.toggleVoice()
+            compare(voice.state, "listening")
+            island.searching = false
+
+            const off = speak({ asksClaude: false })
+            compare(off.voice.calls, [])
+            verify(off.note.text.startsWith("Turn on"))
+            off.island.searching = false
+            off.voice.there = false
+            off.island.asksClaude = true
+            off.island.toggleVoice()
+            compare(off.voice.calls.includes("start"), false)
+            verify(off.note.text !== "" )
+        }
+
         function test_rows() {
             const r = stage.result
             compare(S.rows([], 5, 8), [])

@@ -65,6 +65,16 @@ private Q_SLOTS:
         QCOMPARE(AppSearch::apps(ids, 1).size(), 1);
     }
 
+    void installedApps()
+    {
+        app(QStringLiteral("elsewhere.desktop"), "OnlyShowIn=GNOME;\n");
+        QStringList keys;
+        for (const QVariant &found : AppSearch::installed())
+            keys << found.toMap().value(QStringLiteral("key")).toString();
+        QVERIFY(keys.contains(QStringLiteral("one.desktop")) && keys.contains(QStringLiteral("two.desktop")));
+        QVERIFY(!keys.contains(QStringLiteral("hidden.desktop")) && !keys.contains(QStringLiteral("elsewhere.desktop")));
+    }
+
     void findsAndForgets()
     {
         if (!KPluginMetaData::findPluginById(QStringLiteral("kf6/krunner"), QStringLiteral("calculator")).isValid())

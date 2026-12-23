@@ -176,6 +176,7 @@ FocusScope {
                             answer: model.answer
                             commands: model.commands
                             claudeIcon: card.claudeIcon
+                            trustable: !card.talk.spoken
                             onAllowed: (id, yes, all) => card.talk.allow(id, yes, all)
                             progress: model.state
                             problem: model.problem

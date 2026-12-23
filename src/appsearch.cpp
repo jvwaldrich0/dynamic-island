@@ -89,6 +89,16 @@ QVariantList AppSearch::apps(const QStringList &ids, int most)
     return list;
 }
 
+QVariantList AppSearch::installed()
+{
+    QStringList ids;
+    const KService::List services = KService::allServices();
+    for (const KService::Ptr &service : services)
+        if (service->isApplication() && service->showInCurrentDesktop())
+            ids << service->storageId();
+    return apps(ids, ids.size());
+}
+
 QString AppSearch::themeIcon(const QStringList &names)
 {
     for (const QString &name : names)

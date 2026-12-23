@@ -259,6 +259,23 @@ Item {
             talk.close()
             verify(!chat.trusted)
         }
+        function test_spoken_commands_ask_one_by_one() {
+            const { chat, talk } = make()
+            const card = show(cardComp, { talk: talk })
+            talk.ask("Clean up")
+            chat.trusted = true
+            chat.end()
+            // Trust given to what was typed isn't for what was said.
+            talk.ask("Apague tudo", true)
+            verify(!chat.trusted)
+            chat.wants("rm a.txt")
+            verify(findChild(card, "chatRun").visible)
+            verify(!findChild(card, "chatRunAll").visible)
+            talk.allow("t0", true, true)
+            verify(!chat.trusted)
+            talk.close()
+            verify(!talk.spoken)
+        }
         function test_typing_over_an_answer() {
             const { chat, talk } = make()
             const card = show(cardComp, { talk: talk })

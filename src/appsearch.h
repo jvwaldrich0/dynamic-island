@@ -50,6 +50,9 @@ public:
     // The first of these names the icon theme has, or "".
     Q_INVOKABLE static QString themeIcon(const QStringList &names);
 
+    // Every app that belongs in a menu, as in frequent.
+    Q_INVOKABLE static QVariantList installed();
+
     // The apps with these ids ("org.kde.dolphin.desktop") that still exist and belong in a menu.
     static QVariantList apps(const QStringList &ids, int most);
 

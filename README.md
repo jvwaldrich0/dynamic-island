@@ -107,6 +107,7 @@ Then open **Dynamic Island** from the app menu. To start it at login, turn on Se
 | Point at an addon | Opens its popup after a moment; move away to close it. In Settings → Addons you can have it open only on a click |
 | Click an addon | Opens its popup at once; click again or move away to close it |
 | Press <kbd>Alt</kbd>+<kbd>Space</kbd>, once you give it that key | Opens the [search](#search) |
+| Press <kbd>Meta</kbd>+<kbd>Space</kbd> | Listens to a question or a request for Claude; see [Speak to it](#speak-to-it) |
 | Press <kbd>Meta</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> | Opens clipboard history with the search box ready |
 
 When you open the panel with <kbd>Meta</kbd>+<kbd>N</kbd>, the keyboard works too: <kbd>1</kbd> to <kbd>9</kbd> or <kbd>Tab</kbd> switch tabs, <kbd>Space</kbd> plays or pauses, and <kbd>←</kbd> and <kbd>→</kbd> seek 5 seconds.
@@ -306,6 +307,16 @@ The search can offer to ask Claude, right after the apps and settings it finds, 
 
 It's off until you turn it on in Settings → Behaviour → Search. It needs [Claude Code](https://code.claude.com) installed and signed in, and each question counts towards your plan's limits.
 
+### Speak to it
+
+Press Meta+Space and talk: "abra o Spotify", "quais aplicativos temos?". The island listens until you pause for a second and a half, or until you press Meta+Space or Enter. What it heard shows for a moment and goes to Claude; another Meta+Space goes on with the same conversation. Esc turns the microphone off and sends nothing, and typing turns it into a search.
+
+- An installed app opens at once, and commands that only look things up run by themselves.
+- Anything else, such as deleting, moving, installing or changing a setting, shows the exact command and waits for your click. Saying yes isn't enough, and there is no "Run all" in a conversation with something spoken in it.
+- It takes any voice near the microphone for yours.
+
+It understands Portuguese, for now. It needs "Ask Claude from the search" turned on, the terminal for anything but questions, `pw-record`, and [faster-whisper](https://github.com/SYSTRAN/faster-whisper) in a Python environment at `~/.local/share/whisper/venv` with the `large-v3-turbo` model already downloaded. The speech becomes text on your computer.
+
 ### Its keys and what it looks through
 
 Alt+Space belongs to KRunner until you hand it over: Settings → Behaviour → Search has a button for it, and one for the Meta key on its own. KRunner keeps its other keys, such as Alt+F2.
@@ -336,7 +347,7 @@ Draw your layouts in Settings → Window layouts, on the page or over the whole 
 <img src="docs/settings-layouts.webp" alt="Window layouts settings: seven layouts as cards, the editor with three numbered tiles, and sliders for the reach, the size and the gap" width="520">
 </p>
 
-Ctrl+Alt+arrows move the active window from tile to tile and Ctrl+Alt+D goes to the next layout. More actions, such as a key per tile, one per layout or tiling every window at once, wait for keys in System Settings → Shortcuts → KWin, under "Island layouts".
+Ctrl+Alt+arrows move the active window from tile to tile and Ctrl+Alt+D goes to the next layout. Meta+Shift+Space puts every window in a tile. More actions, such as a key per tile or one per layout, wait for keys in System Settings → Shortcuts → KWin, under "Island layouts".
 
 The idea comes from [Tiling Shell](https://github.com/domferr/tilingshell) for GNOME and [KZones](https://github.com/gerritdevriese/kzones). The code here is its own.
 
@@ -441,7 +452,7 @@ There is no account. What you write and what you copy stays on your computer. Th
 | The cover | The address your player gives, or the iTunes Search API when it gives none | Artist and title, to iTunes only |
 | Is the internet up? | ping.archlinux.org, once a minute while Wi-Fi is on | Nothing else |
 | Claude usage (off by default) | Anthropic, by running your own Claude Code's `/usage` every 5 minutes | Whatever Claude Code sends; the island never opens your sign-in |
-| Ask Claude in the search (off by default) | Anthropic, by running your own Claude Code, only when you press Enter on it | Your question and the conversation in that window. Claude Code runs without your settings and with no tools but its web search. With the terminal on, also the commands it runs and what they print. The island never opens your sign-in |
+| Ask Claude in the search (off by default) | Anthropic, by running your own Claude Code, only when you press Enter on it or speak to it | Your question, as text and never the sound, and the conversation in that window. Claude Code runs without your settings and with no tools but its web search. With the terminal on, also the names of your installed apps, the commands it runs and what they print. The island never opens your sign-in |
 | Crypto prices (off by default) | [Kraken](https://www.kraken.com), every 5 minutes | The symbols you follow |
 | Metal prices (off by default) | [gold-api.com](https://gold-api.com), every 10 minutes | The metals you follow |
 | B3 stocks (off by default) | [brapi.dev](https://brapi.dev), every 30 minutes or more, and once at each start for the logos | The symbols you follow and your own key |

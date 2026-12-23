@@ -12,6 +12,8 @@ Column {
     // What ClaudeChat is doing, while this is the one it's on.
     property string stage: ""
     property string claudeIcon: ""
+    // Offers to run all the commands of the conversation.
+    property bool trustable: true
     readonly property bool busy: progress === "busy"
     // A model of its own, so a new part comes in without making the others again.
     readonly property ListModel parts: ListModel {}
@@ -147,6 +149,7 @@ Column {
                     }
                     Choice {
                         objectName: "chatRunAll"
+                        visible: turn.trustable
                         text: "Run all in this conversation"
                         onClicked: turn.allowed(step.key, true, true)
                     }

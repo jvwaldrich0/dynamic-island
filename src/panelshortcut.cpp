@@ -14,6 +14,7 @@ PanelShortcut::PanelShortcut(QObject *parent)
     , m_action(new QAction(this))
     , m_clipboard(new QAction(this))
     , m_search(new QAction(this))
+    , m_voice(new QAction(this))
 {
     m_action->setObjectName(QStringLiteral("toggle-panel"));
     m_action->setText(QStringLiteral("Open or close the panel"));
@@ -35,6 +36,14 @@ PanelShortcut::PanelShortcut(QObject *parent)
     KGlobalAccel::self()->setDefaultShortcut(m_search, kSearchKeys);
     KGlobalAccel::self()->setShortcut(m_search, kSearchKeys, KGlobalAccel::Autoloading);
     connect(m_search, &QAction::triggered, this, &PanelShortcut::searchActivated);
+
+    m_voice->setObjectName(QStringLiteral("voice"));
+    m_voice->setText(QStringLiteral("Speak to Claude"));
+    const QList<QKeySequence> voiceKeys{QKeySequence(Qt::META | Qt::Key_Space)};
+    KGlobalAccel::self()->setDefaultShortcut(m_voice, voiceKeys);
+    KGlobalAccel::self()->setShortcut(m_voice, voiceKeys, KGlobalAccel::Autoloading);
+    connect(m_voice, &QAction::triggered, this, &PanelShortcut::voiceActivated);
+
     connect(KGlobalAccel::self(), &KGlobalAccel::globalShortcutChanged, this, [this](QAction *action) {
         if (action == m_search)
             Q_EMIT searchKeysChanged();

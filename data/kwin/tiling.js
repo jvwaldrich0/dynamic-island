@@ -182,7 +182,7 @@ shortcut("up", "move window to the tile above", "Ctrl+Alt+Up");
 shortcut("down", "move window to the tile below", "Ctrl+Alt+Down");
 shortcut("next", "move window to the next tile", "");
 shortcut("previous", "move window to the previous tile", "");
-shortcut("arrange", "put every window in a tile", "");
+shortcut("arrange", "put every window in a tile", "Meta+Shift+Space");
 shortcut("layout:next", "next layout", "Ctrl+Alt+D");
 shortcut("layout:previous", "previous layout", "Ctrl+Alt+Shift+D");
 for (let i = 1; i <= 9; ++i) {

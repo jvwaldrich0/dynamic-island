@@ -13,6 +13,9 @@ QtObject {
     property bool pinned: false
     // An answer came in while it was in the island.
     property bool unseen: false
+    // Something was said instead of typed, and may have been misheard: every command that changes
+    // something is asked about on its own.
+    property bool spoken: false
     readonly property bool busy: source !== null && source.busy
     // For the island: "" for no mark, else "asks" (to run a command), "busy", "new" or "idle".
     readonly property string mark: shown !== "small" ? "" : busy ? source.stage === "asking" ? "asks" : "busy" : unseen ? "new" : "idle"
@@ -32,11 +35,15 @@ QtObject {
             turns.set(turns.count - 1, values)
     }
 
-    function ask(question) {
+    function ask(question, aloud = false) {
         const text = question.trim()
         if (!text || !source)
             return
         stop()
+        if (aloud) {
+            spoken = true
+            source.trusted = false
+        }
         const earlier = C.earlier(list())
         turns.append({ question: text, answer: "", commands: "[]", state: "busy", problem: "" })
         shown = "open"
@@ -58,10 +65,11 @@ QtObject {
     }
     // Runs a command that asks, or doesn't; all is every later one of this conversation too.
     function allow(id, yes, all) {
-        if (all)
+        const trust = all && !spoken
+        if (trust)
             source.trusted = true
         source.allow(id, yes)
-        if (all)
+        if (trust)
             source.commands.filter(c => c.state === "asks").forEach(c => source.allow(c.id, true))
     }
     function minimise() { if (shown === "open") shown = "small" }
@@ -73,6 +81,7 @@ QtObject {
         }
         shown = ""
         pinned = false
+        spoken = false
         turns.clear()
     }
     onShownChanged: unseen = false
