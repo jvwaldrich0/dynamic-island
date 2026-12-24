@@ -1527,13 +1527,13 @@ TestCase {
     }
     function test_failures() {
         const logs = createTemporaryObject(logsMock, tc)
-        const one = props => Object.assign({ user: false, unit: "backup.service", reason: "It ended with code 1.", at: Date.now() - 300000, times: 1, old: false, seen: false, running: false }, props)
+        const one = props => Object.assign({ user: false, unit: "backup.service", name: "backup", reason: "It ended with code 1.", at: Date.now() - 300000, times: 1, old: false, seen: false, running: false }, props)
         const bar = make(["failures"], { island: playing({}), logs: logs })
         // Nothing, or only what was there before: no block.
         compare(bar.shapes.length, 0)
         logs.failures = [one({ old: true, at: 0 })]
         compare(bar.shapes.length, 0)
-        logs.failures = [one({ times: 6 }), one({ user: true, unit: "<b>photo</b>.service", running: true }), one({ unit: "old.service", old: true, at: 0 })]
+        logs.failures = [one({ times: 6 }), one({ user: true, unit: "photo.service", name: "<b>photo</b>", running: true }), one({ unit: "old.service", old: true, at: 0 })]
         logs.fresh = 2
         tryVerify(() => bar.shapes.length === 1)
         const block = settled(pod(bar, "right0"))

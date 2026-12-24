@@ -82,7 +82,7 @@ Column {
                         x: 26
                         y: 5
                         width: when.x - x - 8
-                        text: row.modelData.unit.replace(/\.service$/, "") + (row.modelData.times > 1 ? " · " + row.modelData.times + "×" : "")
+                        text: row.modelData.name + (row.modelData.times > 1 ? " · " + row.modelData.times + "×" : "")
                         textFormat: Text.PlainText
                         color: palette.windowText
                         font.pixelSize: 13

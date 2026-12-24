@@ -10,7 +10,7 @@ class LogsLink : public QObject
     Q_OBJECT
     QML_ELEMENT
 
-    // [{user, unit, description, reason, at (as Date.now()), times, old (from before it started), seen, running (again)}], the newest first.
+    // [{user, unit, name, description, reason, at (as Date.now()), times, old (from before it started), seen, running (again)}], the newest first.
     Q_PROPERTY(QVariantList failures READ failures NOTIFY changed)
     // Of those, how many are news: neither old nor seen.
     Q_PROPERTY(int fresh READ fresh NOTIFY changed)
