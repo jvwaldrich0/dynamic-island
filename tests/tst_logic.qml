@@ -54,6 +54,8 @@ TestCase {
         compare(r.minutes, 5)
         compare(r.link, "https://meet.google.com/x")
         compare(L.eventReminder(list, now, [r.id]), null)
+        // Vitro Calendar reminds of this one itself.
+        compare(L.eventReminder(list.map(e => Object.assign({ reminds: true }, e)), now, []), null)
         compare(L.eventReminder([ev("Started", "2026-12-11T08:59:00")], now, []), null)
     }
 
