@@ -26,8 +26,8 @@ qt_standard_project_setup(REQUIRES 6.8)
 qt_add_executable(dynamic-island src/main.cpp src/x11window.h src/x11window.cpp)
 qt_add_qml_module(dynamic-island
     URI Island
-    SOURCES src/networkcontrol.h src/networkcontrol.cpp src/proxysettings.h src/proxysettings.cpp src/inputregion.h src/inputregion.cpp src/notifier.h src/notifier.cpp src/systemstatus.h src/systemstatus.cpp src/systemstats.h src/systemstats.cpp src/appconfig.h src/appconfig.cpp src/calendarsource.h src/calendarsource.cpp src/googleaccount.h src/googleaccount.cpp src/clipboardhistory.h src/clipboardhistory.cpp src/notesstore.h src/notesstore.cpp src/todostore.h src/todostore.cpp src/covercolor.h src/covercolor.cpp src/blursettings.h src/blursettings.cpp src/windowactivator.h src/windowactivator.cpp src/notificationwatcher.h src/notificationwatcher.cpp src/notificationlog.h src/notificationlog.cpp src/bluetoothwatcher.h src/bluetoothwatcher.cpp src/plasmasettings.h src/plasmasettings.cpp src/camerawatcher.h src/camerawatcher.cpp src/capslockwatcher.h src/capslockwatcher.cpp src/updateswatcher.h src/updateswatcher.cpp src/jobwatcher.h src/jobwatcher.cpp src/kwinscript.h src/kwinscript.cpp src/fullscreenwatcher.h src/fullscreenwatcher.cpp src/windowtiler.h src/windowtiler.cpp src/panelshortcut.h src/panelshortcut.cpp src/appsearch.h src/appsearch.cpp src/claudechat.h src/claudechat.cpp src/voiceinput.h src/voiceinput.cpp src/mpriseeks.h src/mpriseeks.cpp src/soundplayer.h src/soundplayer.cpp src/trayhost.h src/trayhost.cpp src/traymenu.h src/traymenu.cpp src/claudeusage.h src/claudeusage.cpp src/codexusage.h src/codexusage.cpp src/virtualdesktops.h src/virtualdesktops.cpp src/kdeconnect.h src/kdeconnect.cpp src/nvidiastats.h src/nvidiastats.cpp src/usersession.h src/usersession.cpp src/appmenu.h src/appmenu.cpp src/screenbrightness.h src/screenbrightness.cpp src/nightlight.h src/nightlight.cpp
-    QML_FILES qml/Main.qml qml/logic.js qml/PlayerSource.qml qml/MprisPlayers.qml qml/Bars.qml qml/Island.qml qml/ControlButton.qml qml/CoverArt.qml qml/MusicPlayer.qml qml/HomePanel.qml qml/TimerModel.qml qml/TimerCard.qml qml/QuickButtons.qml qml/weather.js qml/WeatherSource.qml qml/WeatherCard.qml qml/MonthCalendar.qml qml/UpNext.qml qml/MusicCard.qml qml/Prefs.qml qml/Tape.qml qml/TimerTab.qml qml/Pill.qml qml/PixelCat.qml qml/IdleArt.qml qml/VolumeSlider.qml qml/Mixer.qml qml/SoundSource.qml qml/SettingsWindow.qml qml/ClipboardTab.qml qml/NotesTab.qml qml/AlertView.qml qml/ShelfTab.qml qml/QuickLinksTab.qml qml/ColorTab.qml qml/JobsModel.qml qml/NotificationHistory.qml qml/NotificationsTab.qml qml/TodoList.qml qml/LyricsSource.qml qml/LyricsView.qml qml/UpdatesTab.qml qml/Slide.qml qml/TourCard.qml qml/PillMenu.qml qml/PeekSeekBar.qml qml/LivePosition.qml qml/CoverFlyer.qml qml/HoursCard.qml qml/catholic.js qml/HoursSource.qml qml/RosaryModel.qml qml/RosaryTab.qml qml/SystemTab.qml qml/addons.js qml/NotchShape.qml qml/AddonBar.qml qml/TopBar.qml qml/AddonPod.qml qml/AddonChip.qml qml/AddonsSettings.qml qml/AddonArranger.qml qml/AddonPopup.qml qml/GpuCard.qml qml/ProfileCard.qml qml/SessionCard.qml qml/IslandPanel.qml qml/TrayIcons.qml qml/UsageDetail.qml qml/DesktopMarks.qml qml/PhoneCard.qml qml/market.js qml/PriceSource.qml qml/NewsSource.qml qml/PriceTicker.qml qml/PriceIcon.qml qml/BluetoothCard.qml qml/BluetoothTab.qml qml/NetworkTab.qml qml/IconPicker.qml qml/DeviceRow.qml qml/SlideSwitch.qml qml/PricesCard.qml qml/UsageRing.qml qml/ActiveApp.qml qml/MenuTitles.qml qml/MenuCard.qml qml/tiles.js qml/Tiling.qml qml/LayoutThumb.qml qml/TileChoices.qml qml/TileOverlay.qml qml/LayoutEditor.qml qml/LayoutEditorWindow.qml qml/TilingSettings.qml qml/search.js qml/SearchBox.qml qml/chat.js qml/Conversation.qml qml/Sparkle.qml qml/ChatTurn.qml qml/ChatCard.qml qml/ChatWindow.qml qml/LightCard.qml
+    SOURCES src/networkcontrol.h src/networkcontrol.cpp src/proxysettings.h src/proxysettings.cpp src/inputregion.h src/inputregion.cpp src/notifier.h src/notifier.cpp src/systemstatus.h src/systemstatus.cpp src/systemstats.h src/systemstats.cpp src/appconfig.h src/appconfig.cpp src/calendarsource.h src/calendarsource.cpp src/googleaccount.h src/googleaccount.cpp src/clipboardhistory.h src/clipboardhistory.cpp src/notesstore.h src/notesstore.cpp src/todostore.h src/todostore.cpp src/clocklink.h src/clocklink.cpp src/calendarlink.h src/calendarlink.cpp src/contactslink.h src/contactslink.cpp src/logslink.h src/logslink.cpp src/diskslink.h src/diskslink.cpp src/storelink.h src/storelink.cpp src/vaultlink.h src/vaultlink.cpp src/covercolor.h src/covercolor.cpp src/blursettings.h src/blursettings.cpp src/windowactivator.h src/windowactivator.cpp src/imageopener.h src/imageopener.cpp src/converter.h src/converter.cpp src/notificationwatcher.h src/notificationwatcher.cpp src/notificationlog.h src/notificationlog.cpp src/bluetoothwatcher.h src/bluetoothwatcher.cpp src/plasmasettings.h src/plasmasettings.cpp src/camerawatcher.h src/camerawatcher.cpp src/capslockwatcher.h src/capslockwatcher.cpp src/updateswatcher.h src/updateswatcher.cpp src/jobwatcher.h src/jobwatcher.cpp src/kwinscript.h src/kwinscript.cpp src/fullscreenwatcher.h src/fullscreenwatcher.cpp src/windowtiler.h src/windowtiler.cpp src/panelshortcut.h src/panelshortcut.cpp src/appsearch.h src/appsearch.cpp src/claudechat.h src/claudechat.cpp src/voiceinput.h src/voiceinput.cpp src/mpriseeks.h src/mpriseeks.cpp src/soundplayer.h src/soundplayer.cpp src/trayhost.h src/trayhost.cpp src/traymenu.h src/traymenu.cpp src/claudeusage.h src/claudeusage.cpp src/codexusage.h src/codexusage.cpp src/virtualdesktops.h src/virtualdesktops.cpp src/kdeconnect.h src/kdeconnect.cpp src/nvidiastats.h src/nvidiastats.cpp src/usersession.h src/usersession.cpp src/appmenu.h src/appmenu.cpp src/screenbrightness.h src/screenbrightness.cpp src/nightlight.h src/nightlight.cpp
+    QML_FILES qml/Main.qml qml/logic.js qml/PlayerSource.qml qml/MprisPlayers.qml qml/Bars.qml qml/Island.qml qml/ControlButton.qml qml/CoverArt.qml qml/MusicPlayer.qml qml/HomePanel.qml qml/TimerModel.qml qml/TimerCard.qml qml/QuickButtons.qml qml/weather.js qml/WeatherSource.qml qml/WeatherCard.qml qml/MonthCalendar.qml qml/UpNext.qml qml/MusicCard.qml qml/Prefs.qml qml/Tape.qml qml/TimerTab.qml qml/Pill.qml qml/PixelCat.qml qml/IdleArt.qml qml/VolumeSlider.qml qml/Mixer.qml qml/SoundSource.qml qml/SettingsWindow.qml qml/ClipboardTab.qml qml/NotesTab.qml qml/AlertView.qml qml/ShelfTab.qml qml/QuickLinksTab.qml qml/ColorTab.qml qml/JobsModel.qml qml/JobTile.qml qml/JobRow.qml qml/JobsCard.qml qml/FailuresCard.qml qml/DisksCard.qml qml/StoreCard.qml qml/NotificationHistory.qml qml/NotificationsTab.qml qml/TodoList.qml qml/VaultTab.qml qml/LyricsSource.qml qml/LyricsView.qml qml/UpdatesTab.qml qml/Slide.qml qml/TourCard.qml qml/PillMenu.qml qml/PeekSeekBar.qml qml/LivePosition.qml qml/CoverFlyer.qml qml/HoursCard.qml qml/catholic.js qml/HoursSource.qml qml/RosaryModel.qml qml/RosaryTab.qml qml/SystemTab.qml qml/addons.js qml/NotchShape.qml qml/AddonBar.qml qml/TopBar.qml qml/AddonPod.qml qml/AddonChip.qml qml/AddonsSettings.qml qml/AddonArranger.qml qml/AddonPopup.qml qml/GpuCard.qml qml/ProfileCard.qml qml/SessionCard.qml qml/IslandPanel.qml qml/TrayIcons.qml qml/UsageDetail.qml qml/DesktopMarks.qml qml/PhoneCard.qml qml/market.js qml/PriceSource.qml qml/NewsSource.qml qml/PriceTicker.qml qml/PriceIcon.qml qml/BluetoothCard.qml qml/BluetoothTab.qml qml/NetworkTab.qml qml/IconPicker.qml qml/DeviceRow.qml qml/SlideSwitch.qml qml/PricesCard.qml qml/UsageRing.qml qml/ActiveApp.qml qml/MenuTitles.qml qml/MenuCard.qml qml/tiles.js qml/Tiling.qml qml/LayoutThumb.qml qml/TileChoices.qml qml/TileOverlay.qml qml/LayoutEditor.qml qml/LayoutEditorWindow.qml qml/TilingSettings.qml qml/search.js qml/SearchBox.qml qml/chat.js qml/Conversation.qml qml/Sparkle.qml qml/ChatTurn.qml qml/ChatCard.qml qml/ChatWindow.qml qml/LightCard.qml
 )
 target_include_directories(dynamic-island PRIVATE src)
 qt_add_resources(dynamic-island "kwin" PREFIX "/" FILES data/voice.py data/kwin/fullscreen.js data/kwin/tiling.js data/cross.svg data/rosary.svg)
@@ -68,10 +68,22 @@ target_include_directories(tst_systemstats PRIVATE src)
 target_link_libraries(tst_systemstats PRIVATE Qt6::Test Qt6::Gui Qt6::DBus Qt6::Qml KF6::IdleTime KF6::ConfigCore)
 add_test(NAME cpp_systemstats COMMAND tst_systemstats)
 
-qt_add_executable(tst_calendar tests/cpp/tst_calendar.cpp src/calendarsource.cpp src/calendarsource.h src/googleaccount.cpp src/googleaccount.h)
+qt_add_executable(tst_calendar tests/cpp/tst_calendar.cpp src/calendarsource.cpp src/calendarsource.h src/calendarlink.cpp src/calendarlink.h src/contactslink.cpp src/contactslink.h src/googleaccount.cpp src/googleaccount.h)
 target_include_directories(tst_calendar PRIVATE src)
-target_link_libraries(tst_calendar PRIVATE Qt6::Test Qt6::Network Qt6::Qml Qt6::Concurrent KF6::CalendarCore qt6keychain)
+target_link_libraries(tst_calendar PRIVATE Qt6::Test Qt6::Network Qt6::DBus Qt6::Qml Qt6::Concurrent KF6::CalendarCore qt6keychain)
 add_test(NAME cpp_calendar COMMAND tst_calendar)
+# On a bus of its own, with a made-up Vitro Calendar: never the real one.
+qt_add_executable(tst_calendarlink tests/cpp/tst_calendarlink.cpp src/calendarsource.cpp src/calendarsource.h src/calendarlink.cpp src/calendarlink.h src/contactslink.cpp src/contactslink.h src/googleaccount.cpp src/googleaccount.h)
+target_include_directories(tst_calendarlink PRIVATE src)
+target_link_libraries(tst_calendarlink PRIVATE Qt6::Test Qt6::Network Qt6::DBus Qt6::Qml Qt6::Concurrent KF6::CalendarCore qt6keychain)
+add_test(NAME cpp_calendarlink COMMAND dbus-run-session --config-file=${CMAKE_SOURCE_DIR}/tests/cpp/bus.conf -- $<TARGET_FILE:tst_calendarlink>)
+
+# The same with a made-up Vitro Contacts.
+qt_add_executable(tst_contactslink tests/cpp/tst_contactslink.cpp src/calendarsource.cpp src/calendarsource.h src/calendarlink.cpp src/calendarlink.h src/contactslink.cpp src/contactslink.h src/googleaccount.cpp src/googleaccount.h src/appsearch.cpp src/appsearch.h)
+target_include_directories(tst_contactslink PRIVATE src)
+target_link_libraries(tst_contactslink PRIVATE Qt6::Test Qt6::Network Qt6::Gui Qt6::DBus Qt6::Qml Qt6::Concurrent KF6::CalendarCore KF6::Runner KF6::Service KF6::KIOGui Plasma::Activities Plasma::ActivitiesStats qt6keychain)
+add_test(NAME cpp_contactslink COMMAND dbus-run-session --config-file=${CMAKE_SOURCE_DIR}/tests/cpp/bus.conf -- $<TARGET_FILE:tst_contactslink>)
+set_tests_properties(cpp_contactslink PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 qt_add_executable(tst_appconfig tests/cpp/tst_appconfig.cpp src/appconfig.cpp src/appconfig.h)
 target_include_directories(tst_appconfig PRIVATE src)
@@ -92,6 +104,31 @@ qt_add_executable(tst_todo tests/cpp/tst_todo.cpp src/todostore.cpp src/todostor
 target_include_directories(tst_todo PRIVATE src)
 target_link_libraries(tst_todo PRIVATE Qt6::Test Qt6::DBus Qt6::Qml)
 add_test(NAME cpp_todo COMMAND tst_todo)
+# On a bus of its own, with a made-up Vitro Clock: never the real one.
+qt_add_executable(tst_clock tests/cpp/tst_clock.cpp src/clocklink.cpp src/clocklink.h)
+target_include_directories(tst_clock PRIVATE src)
+target_link_libraries(tst_clock PRIVATE Qt6::Test Qt6::DBus Qt6::Qml)
+add_test(NAME cpp_clock COMMAND dbus-run-session --config-file=${CMAKE_SOURCE_DIR}/tests/cpp/bus.conf -- $<TARGET_FILE:tst_clock>)
+# The same with a made-up Vitro Logs.
+qt_add_executable(tst_logslink tests/cpp/tst_logslink.cpp src/logslink.cpp src/logslink.h)
+target_include_directories(tst_logslink PRIVATE src)
+target_link_libraries(tst_logslink PRIVATE Qt6::Test Qt6::DBus Qt6::Qml)
+add_test(NAME cpp_logslink COMMAND dbus-run-session --config-file=${CMAKE_SOURCE_DIR}/tests/cpp/bus.conf -- $<TARGET_FILE:tst_logslink>)
+# The same with a made-up Vitro Cleaner.
+qt_add_executable(tst_diskslink tests/cpp/tst_diskslink.cpp src/diskslink.cpp src/diskslink.h)
+target_include_directories(tst_diskslink PRIVATE src)
+target_link_libraries(tst_diskslink PRIVATE Qt6::Test Qt6::DBus Qt6::Qml)
+add_test(NAME cpp_diskslink COMMAND dbus-run-session --config-file=${CMAKE_SOURCE_DIR}/tests/cpp/bus.conf -- $<TARGET_FILE:tst_diskslink>)
+
+qt_add_executable(tst_storelink tests/cpp/tst_storelink.cpp src/storelink.cpp src/storelink.h)
+target_include_directories(tst_storelink PRIVATE src)
+target_link_libraries(tst_storelink PRIVATE Qt6::Test Qt6::DBus Qt6::Qml)
+add_test(NAME cpp_storelink COMMAND dbus-run-session --config-file=${CMAKE_SOURCE_DIR}/tests/cpp/bus.conf -- $<TARGET_FILE:tst_storelink>)
+# On a bus of its own, with a made-up Vitro KeePass: never the real one.
+qt_add_executable(tst_vault tests/cpp/tst_vault.cpp src/vaultlink.cpp src/vaultlink.h)
+target_include_directories(tst_vault PRIVATE src)
+target_link_libraries(tst_vault PRIVATE Qt6::Test Qt6::DBus Qt6::Qml)
+add_test(NAME cpp_vault COMMAND dbus-run-session --config-file=${CMAKE_SOURCE_DIR}/tests/cpp/bus.conf -- $<TARGET_FILE:tst_vault>)
 
 qt_add_executable(tst_covercolor tests/cpp/tst_covercolor.cpp src/covercolor.cpp src/covercolor.h)
 target_include_directories(tst_covercolor PRIVATE src)
@@ -119,7 +156,7 @@ target_include_directories(tst_history PRIVATE src)
 target_link_libraries(tst_history PRIVATE Qt6::Test Qt6::Qml)
 add_test(NAME cpp_history COMMAND tst_history)
 
-qt_add_executable(tst_watchers tests/cpp/tst_watchers.cpp src/notificationwatcher.cpp src/notificationwatcher.h src/jobwatcher.cpp src/jobwatcher.h src/bluetoothwatcher.cpp src/bluetoothwatcher.h
+qt_add_executable(tst_watchers tests/cpp/tst_watchers.cpp src/converter.cpp src/converter.h src/imageopener.cpp src/imageopener.h src/notificationwatcher.cpp src/notificationwatcher.h src/jobwatcher.cpp src/jobwatcher.h src/bluetoothwatcher.cpp src/bluetoothwatcher.h
     src/plasmasettings.cpp src/plasmasettings.h src/camerawatcher.cpp src/camerawatcher.h src/capslockwatcher.cpp src/capslockwatcher.h src/updateswatcher.cpp src/updateswatcher.h src/kwinscript.cpp src/kwinscript.h src/fullscreenwatcher.cpp src/fullscreenwatcher.h src/inputregion.cpp src/inputregion.h src/x11window.cpp src/x11window.h)
 target_include_directories(tst_watchers PRIVATE src)
 target_link_libraries(tst_watchers PRIVATE Qt6::Test Qt6::Gui Qt6::DBus Qt6::Qml KF6::ConfigCore KF6::WindowSystem PkgConfig::DBUS1 PkgConfig::XCB LayerShellQt::Interface)
@@ -133,9 +170,9 @@ target_link_libraries(tst_addons PRIVATE Qt6::Test Qt6::Widgets Qt6::DBus Qt6::Q
 add_test(NAME cpp_addons COMMAND tst_addons)
 set_tests_properties(cpp_addons PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
-qt_add_executable(tst_appsearch tests/cpp/tst_appsearch.cpp src/appsearch.cpp src/appsearch.h)
+qt_add_executable(tst_appsearch tests/cpp/tst_appsearch.cpp src/appsearch.cpp src/appsearch.h src/contactslink.cpp src/contactslink.h)
 target_include_directories(tst_appsearch PRIVATE src)
-target_link_libraries(tst_appsearch PRIVATE Qt6::Test Qt6::Gui Qt6::Qml KF6::Runner KF6::Service KF6::KIOGui Plasma::Activities Plasma::ActivitiesStats)
+target_link_libraries(tst_appsearch PRIVATE Qt6::Test Qt6::Gui Qt6::DBus Qt6::Qml KF6::Runner KF6::Service KF6::KIOGui Plasma::Activities Plasma::ActivitiesStats)
 add_test(NAME cpp_appsearch COMMAND dbus-run-session --config-file=${CMAKE_SOURCE_DIR}/tests/cpp/bus.conf -- $<TARGET_FILE:tst_appsearch>)
 set_tests_properties(cpp_appsearch PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 

@@ -6,6 +6,9 @@ Item {
     id: tab
 
     property var files: []
+    // Which of the files can become something else, as paths; the app that converts isn't always there.
+    property var convertible: urls => []
+    signal convertRequested(var files)
     // The list lives with the island, so changes go out instead of being stored here.
     signal edited(var files)
 
@@ -35,6 +38,24 @@ Item {
             font.letterSpacing: 0.6
         }
         Text {
+            objectName: "shelfConvert"
+            visible: tab.convertible(tab.files).length > 0
+            anchors.right: clear.left
+            anchors.rightMargin: 16
+            text: "Convert…"
+            color: convertArea.containsMouse ? Qt.lighter(palette.accent, 1.15) : palette.accent
+            font.pixelSize: 12
+            font.weight: Font.Medium
+            MouseArea {
+                id: convertArea
+                anchors.fill: parent
+                anchors.margins: -6
+                hoverEnabled: true
+                onClicked: tab.convertRequested(tab.files)
+            }
+        }
+        Text {
+            id: clear
             objectName: "shelfClear"
             visible: tab.files.length > 0
             anchors.right: parent.right

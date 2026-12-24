@@ -19,7 +19,7 @@ QtObject {
 
     function update(key, props) {
         const next = Object.assign({}, jobs)
-        next[key] = L.jobMerge(jobs[key] || {}, props, now())
+        next[key] = Object.assign(L.jobMerge(jobs[key] || {}, props, now()), { key: key })
         jobs = next
     }
 
@@ -31,7 +31,7 @@ QtObject {
         // Code 1 is KDE's "killed": the user cancelled it, so no alert.
         if (now() - job.startMs < 2000 || code === 1)
             return
-        const out = { name: L.jobName(job), title: job.title || "", folder: folderOf(job) }
+        const out = { name: L.jobName(job), title: job.title || "", folder: folderOf(job), file: fileOf(job) }
         if (code === 0)
             finished(out)
         else
@@ -60,6 +60,15 @@ QtObject {
         if (job.title !== "Extracting Files")
             path = path.substring(0, path.lastIndexOf("/"))
         return "file://" + path.split("/").map(encodeURIComponent).join("/")
+    }
+
+    // The one file it made. A job of many files names only the last, and an extraction only the folder.
+    // A conversion says what it made, one file or the folder of all.
+    function fileOf(job) {
+        if (job.title === "Converting")
+            return String(job.destUrl || "")
+        const path = String(job.descriptionValue2 || "")
+        return path.startsWith("/") && !(job.totalFiles > 1) && job.title !== "Extracting Files" ? path : ""
     }
 
     property Timer ticker: Timer {
