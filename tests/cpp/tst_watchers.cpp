@@ -2,6 +2,7 @@
 #include "camerawatcher.h"
 #include "capslockwatcher.h"
 #include "fullscreenwatcher.h"
+#include "imageopener.h"
 #include "inputregion.h"
 #include "x11window.h"
 #include <QDBusConnection>
@@ -56,6 +57,16 @@ DBusMessage *ownerChanged(const char *name, const char *newOwner)
 }
 }
 
+class VitroJob : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "io.github.jvwaldrich0.Vitro.Job")
+public:
+    int asked = 0;
+public Q_SLOTS:
+    Q_SCRIPTABLE void Cancel() { ++asked; }
+};
+
 class TestWatchers : public QObject
 {
     Q_OBJECT
@@ -73,6 +84,32 @@ private Q_SLOTS:
         const QVariantMap path = NotificationWatcher::describe(QStringLiteral("x"), QStringLiteral("/tmp/a.png"), QStringLiteral("t"), QString(), {});
         QCOMPARE(path.value(QStringLiteral("icon")).toString(), QStringLiteral("file:///tmp/a.png"));
         QVERIFY(NotificationWatcher::describe(QStringLiteral("x"), QString(), QStringLiteral(" "), QString(), {}).isEmpty());
+    }
+
+    void testNotificationImage()
+    {
+        QTemporaryDir dir;
+        const auto make = [&](const QString &name) {
+            QFile file(dir.filePath(name));
+            [&] { QVERIFY(file.open(QIODevice::WriteOnly)); }();
+            return file.fileName();
+        };
+        const auto image = [](const QStringList &urls) {
+            return NotificationWatcher::describe(QStringLiteral("x"), QString(), QStringLiteral("t"), QString(), {{QStringLiteral("x-kde-urls"), urls}}).value(QStringLiteral("image")).toString();
+        };
+        const QString shot = QUrl::fromLocalFile(make(QStringLiteral("a shot #1 100%.png"))).toString(QUrl::FullyEncoded);
+        QCOMPARE(image({shot}), shot);
+        QCOMPARE(ImageOpener::image(dir.filePath(QStringLiteral("a shot #1 100%.png"))), shot);
+        QCOMPARE(image({shot, shot}), QString()); // which one?
+        QCOMPARE(image({}), QString());
+        QCOMPARE(image({QUrl::fromLocalFile(make(QStringLiteral("run.desktop"))).toString()}), QString());
+        QCOMPARE(image({QUrl::fromLocalFile(make(QStringLiteral("page.html"))).toString()}), QString());
+        QCOMPARE(image({QStringLiteral("file:///nowhere/a.png")}), QString());
+        QCOMPARE(image({QStringLiteral("https://example.org/a.png")}), QString());
+        QCOMPARE(image({QStringLiteral("file://server/share/a.png")}), QString());
+        QVERIFY(QDir(dir.path()).mkdir(QStringLiteral("folder.png")));
+        QCOMPARE(image({QUrl::fromLocalFile(dir.filePath(QStringLiteral("folder.png"))).toString()}), QString());
+        QVERIFY(!ImageOpener::open(dir.filePath(QStringLiteral("page.html"))));
     }
 
     // A Notify call as Telegram would send it, with the given actions list.
@@ -429,6 +466,24 @@ private Q_SLOTS:
         DBusMessage *m = jobUpdate();
         QCOMPARE(JobWatcher::key(m), QStringLiteral(":1.131 /org/kde/notificationmanager/jobs/JobView_3"));
         dbus_message_unref(m);
+    }
+
+    void testJobCancel()
+    {
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        if (!bus.isConnected())
+            QSKIP("no session bus");
+        VitroJob job;
+        QVERIFY(bus.registerObject(QStringLiteral("/a/Job1"), &job, QDBusConnection::ExportScriptableSlots));
+        JobWatcher::cancel(bus.baseService() + QStringLiteral(" /jobs/1"), QStringLiteral("/a/Job1"));
+        QTRY_COMPARE(job.asked, 1);
+        // Not a name anybody could take, no owner, and no path.
+        JobWatcher::cancel(QStringLiteral("org.example.App /jobs/1"), QStringLiteral("/a/Job1"));
+        JobWatcher::cancel(QString(), QStringLiteral("/a/Job1"));
+        JobWatcher::cancel(bus.baseService() + QStringLiteral(" /jobs/1"), QStringLiteral("not a path"));
+        QTest::qWait(100);
+        QCOMPARE(job.asked, 1);
+        bus.unregisterObject(QStringLiteral("/a/Job1"));
     }
 
     void testOwnerGone()
