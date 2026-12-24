@@ -23,6 +23,7 @@ HomePanel {
     clipboard: panel.island.clipboard
     notes: panel.island.notes
     todos: panel.island.todos
+    vault: panel.island.vault
     updatePackages: panel.island.updatePackages
     btDevices: panel.island.btDevices
     bluetooth: panel.island.bluetooth

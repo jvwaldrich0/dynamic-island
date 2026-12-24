@@ -23,6 +23,7 @@ const CATALOG = [
     { id: "mixer", name: "Sound mixer", icon: "audio-volume-high-symbolic", side: "right", options: { info: true } },
     { id: "notifications", name: "Notifications", icon: "notifications", side: "right", options: { info: true } },
     { id: "todo", name: "To-Do", icon: "view-list-symbolic", side: "right", options: { info: true } },
+    { id: "vault", name: "Passwords: Vitro KeePass", icon: "password-copy-symbolic", side: "right", options: {} },
     { id: "clipboard", name: "Clipboard history", icon: "edit-paste-symbolic", side: "right", options: {} },
     { id: "notes", name: "Notes", icon: "document-edit-symbolic", side: "right", options: {} },
     { id: "shelf", name: "Shelf", icon: "folder-download-symbolic", side: "right", options: { info: true } },
@@ -51,7 +52,7 @@ const POPUPS = {
     system: { kind: "system", w: 824, h: 334 }, battery: { kind: "system", w: 824, h: 334 },
     gpu: { kind: "gpu", w: 300, h: 0 }, profile: { kind: "profile", w: 280, h: 0 }, session: { kind: "session", w: 230, h: 0 },
     music: { kind: "music", w: 824, h: 334, fixed: true }, timer: { kind: "timer", w: 620, h: 334, fixed: true }, mixer: { kind: "mixer", w: 824, h: 334 },
-    notifications: { kind: "notifications", w: 520, h: 334 }, todo: { kind: "todo", w: 420, h: 334 },
+    notifications: { kind: "notifications", w: 520, h: 334 }, todo: { kind: "todo", w: 420, h: 334 }, vault: { kind: "vault", w: 420, h: 334 },
     clipboard: { kind: "clipboard", w: 620, h: 334 }, notes: { kind: "notes", w: 720, h: 334 }, shelf: { kind: "shelf", w: 520, h: 260 },
     links: { kind: "links", w: 520, h: 260 }, color: { kind: "color", w: 620, h: 300, fixed: true }, rosary: { kind: "rosary", w: 760, h: 334 },
     updates: { kind: "updates", w: 520, h: 334 }, menu: { kind: "menu", w: 0, h: 0, pad: 6, corner: 14 },
@@ -137,6 +138,8 @@ function tabThere(id, island) {
         return !!island.history && island.history.settings.save === true
     if (id === "updates")
         return island.updates > 0
+    if (id === "vault")
+        return !!island.vault && island.vault.available
     return true
 }
 // The number beside a tab's icon, or "".
