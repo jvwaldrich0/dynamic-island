@@ -90,6 +90,10 @@ FocusScope {
     property var clipboard: null
     property var notes: null
     property var todos: null
+    // VaultLink, for the panel's Passwords tab.
+    property var vault: null
+    // NvidiaStats, for the panel's System tab.
+    property var graphics: null
     property var lyrics: null
     // Holiday calendar (CalendarSource) for the panel's calendar and Up next.
     property var holidays: null
@@ -715,6 +719,11 @@ FocusScope {
             if (island.mode === "alert" && island.alert.kind === "disk") {
                 island.diskUsageRequested()
                 island.alert = null
+                return
+            }
+            if (island.mode === "alert" && ["cpu", "memory", "heat"].includes(island.alert.kind)) {
+                island.alert = null
+                island.openTabFromKeyboard("system")
                 return
             }
             if (island.mode === "alert" && island.alert.kind === "job") {

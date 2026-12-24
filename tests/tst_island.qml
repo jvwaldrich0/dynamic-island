@@ -2185,6 +2185,15 @@ Item {
             verify(findChild(island, "quakeAlert").width < island.width - 20, "quake fits: " + findChild(island, "quakeAlert").width)
             island.showAlert({ kind: "memory", value: 93 }, 3000)
             verify(findChild(island, "memoryAlert").width < island.width - 20, "memory fits: " + findChild(island, "memoryAlert").width)
+            island.showAlert({ kind: "cpu", value: 100 }, 3000)
+            compare(Array.from(findChild(island, "memoryAlert").children).filter(c => c.text !== undefined).map(c => c.text).join(" "), "Processor 100% busy for a minute")
+            verify(findChild(island, "memoryAlert").width < island.width - 20, "processor fits: " + findChild(island, "memoryAlert").width)
+            mouseClick(island)
+            compare(island.alert, null)
+            verify(island.open)
+            tryVerify(() => findChild(island, "systemTab") !== null && findChild(island, "systemTab").parent !== null)
+            verify(findChild(island, "systemTab").active)
+            island.open = false
             island.showAlert({ kind: "vpn", name: "sonar-dataOps_ali_sonar-data-Ops", on: false }, 3000)
             verify(findChild(island, "vpnAlert").width < island.width - 20, "vpn fits: " + findChild(island, "vpnAlert").width)
         }
