@@ -989,6 +989,8 @@ Window {
                 }
                 onLinkRequested: url => Qt.openUrlExternally(url)
                 onImageRequested: url => ImageOpener.open(url)
+                convertible: urls => Converter.convertible(urls)
+                onConvertRequested: files => Converter.open(files)
                 onDiskUsageRequested: disksLink.disks.length ? disksLink.open("") : SystemStatus.openDiskUsage()
                 clipboard: clipboardHistory
                 notes: notesStore

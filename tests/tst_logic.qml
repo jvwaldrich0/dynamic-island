@@ -458,6 +458,10 @@ TestCase {
         compare(L.jobName(compress), "Photos.zip")
         compare(L.jobDoneTitle(compress), "Compressed")
         compare(L.jobFailTitle(compress), "Compression failed")
+        const convert = L.jobMerge({}, { title: "Convertendo", vitroJob: "convert", descriptionValue1: "/home/ana/a.png" }, 5)
+        compare(L.jobName(convert), "a.png")
+        compare(L.jobDoneTitle(convert), "Converted")
+        compare(L.jobFailTitle(convert), "Conversion failed")
         compare(L.jobMerge({}, { title: "Copying", vitroJob: "toString" }, 5).title, "Copying")
     }
 

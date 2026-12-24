@@ -1,6 +1,7 @@
 #include "bluetoothwatcher.h"
 #include "camerawatcher.h"
 #include "capslockwatcher.h"
+#include "converter.h"
 #include "fullscreenwatcher.h"
 #include "imageopener.h"
 #include "inputregion.h"
@@ -110,6 +111,40 @@ private Q_SLOTS:
         QVERIFY(QDir(dir.path()).mkdir(QStringLiteral("folder.png")));
         QCOMPARE(image({QUrl::fromLocalFile(dir.filePath(QStringLiteral("folder.png"))).toString()}), QString());
         QVERIFY(!ImageOpener::open(dir.filePath(QStringLiteral("page.html"))));
+    }
+
+    void testConverter()
+    {
+        QTemporaryDir dir;
+        const QByteArray path = qgetenv("PATH"), data = qgetenv("XDG_DATA_DIRS");
+        const auto restore = qScopeGuard([&] { qputenv("PATH", path); data.isNull() ? qunsetenv("XDG_DATA_DIRS") : qputenv("XDG_DATA_DIRS", data); });
+        const auto make = [&](const QString &name, const QByteArray &text = "x") {
+            QFile file(dir.filePath(name));
+            [&] { QVERIFY(QDir().mkpath(QFileInfo(file).path()) && file.open(QIODevice::WriteOnly)); }();
+            file.write(text);
+            return file.fileName();
+        };
+        const QString image = make(QStringLiteral("a b #1.png")), text = make(QStringLiteral("a.md")), script = make(QStringLiteral("a.sh"));
+        const auto url = [](const QString &file) { return QUrl::fromLocalFile(file).toString(QUrl::FullyEncoded); };
+        const QStringList all{url(image), url(text), url(script), url(dir.path()), url(dir.filePath(QStringLiteral("gone.png"))), QStringLiteral("https://example.org/a.png"), QStringLiteral("file://server/a.png")};
+        qputenv("XDG_DATA_DIRS", QFile::encodeName(dir.filePath(QStringLiteral("share"))) + ':' + (data.isEmpty() ? QByteArray("/usr/local/share:/usr/share") : data));
+        qputenv("PATH", QFile::encodeName(dir.filePath(QStringLiteral("bin"))));
+        make(QStringLiteral("share/kio/servicemenus/vitro-convert.desktop"), "[Desktop Entry]\nMimeType=image/jpeg;image/png;\n");
+        const QString app = make(QStringLiteral("bin/vitro-convert"), "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"${0%/*}/../asked~\"; /bin/mv \"${0%/*}/../asked~\" \"${0%/*}/../asked\"\n");
+        if (!QFile::exists(QDir::homePath() + QStringLiteral("/.local/bin/vitro-convert"))) { // not a program yet
+            QCOMPARE(Converter::convertible(all), QStringList());
+            QVERIFY(!Converter::open(all));
+        }
+        QVERIFY(QFile::setPermissions(app, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        QCOMPARE(Converter::convertible(all), QStringList{image});
+        QVERIFY(!Converter::open({url(script)}));
+        make(QStringLiteral("share/kio/servicemenus/vitro-convert-documents.desktop"), "[Desktop Entry]\nMimeType=text/markdown\n");
+        QCOMPARE(Converter::convertible(all), (QStringList{image, text}));
+        QVERIFY(Converter::open(all));
+        QFile asked(dir.filePath(QStringLiteral("asked")));
+        QTRY_VERIFY(asked.exists());
+        QVERIFY(asked.open(QIODevice::ReadOnly));
+        QCOMPARE(QString::fromUtf8(asked.readAll()), image + QLatin1Char('\n') + text + QLatin1Char('\n'));
     }
 
     // A Notify call as Telegram would send it, with the given actions list.

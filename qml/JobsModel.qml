@@ -63,7 +63,10 @@ QtObject {
     }
 
     // The one file it made. A job of many files names only the last, and an extraction only the folder.
+    // A conversion says what it made, one file or the folder of all.
     function fileOf(job) {
+        if (job.title === "Converting")
+            return String(job.destUrl || "")
         const path = String(job.descriptionValue2 || "")
         return path.startsWith("/") && !(job.totalFiles > 1) && job.title !== "Extracting Files" ? path : ""
     }

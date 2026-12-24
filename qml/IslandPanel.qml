@@ -13,6 +13,11 @@ HomePanel {
     }
     shelf: panel.island.shelf
     onShelfChanged: panel.island.shelf = shelf
+    convertible: panel.island.convertible
+    onConvertRequested: files => {
+        panel.closeRequested()
+        panel.island.convertRequested(files)
+    }
     links: panel.island.links
     colors: panel.island.colors
     onColorPickRequested: {

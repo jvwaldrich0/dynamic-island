@@ -144,7 +144,7 @@ The panel opens on Home. The other tabs are one click, or one number key, away.
 - **Bluetooth:** on the left your paired devices, with how much battery each has left; click one to connect or disconnect it, or point at it and use the bin to forget it. On the right, Search looks for new devices for half a minute; click one to pair and connect it, with any code or PIN asked for right there. The two switches turn Bluetooth on or off and make the computer visible to other devices. Opens from the Bluetooth button, and only when the computer has Bluetooth.
 - **Network:** Wi-Fi, Ethernet, VPN and proxy, each with how it's doing. Opens from the Network button while NetworkManager runs. See [Network](#network).
 - **Screens:** the brightness of each screen, and Night Light with how warm it gets.
-- **The `⋯` menu:** clipboard history, notes, a shelf for dragged files, quick links to sites and folders, and a colour picker.
+- **The `⋯` menu:** clipboard history, notes, a shelf for dragged files (with [Vitro Convert](https://github.com/jvwaldrich0/vitro-convert), *Convert…* there turns them into another format), quick links to sites and folders, and a colour picker.
 
 Deleting a note, clipboard item or task shows Undo for a few seconds.
 
@@ -158,7 +158,7 @@ With [Vitro Notepad](https://github.com/jvwaldrich0/vitro-notepad) installed, a 
 - **Music:** cover art, the title and the artist, and a small level meter that moves with the sound. A title too long for the notch scrolls. When a song has timed lyrics, the line being sung replaces the title and the notch grows to fit it. It only scrolls when the line is wider than the screen.
 - **Headphones:** when headphones or Bluetooth audio disconnect, music pauses instead of carrying on out of the speakers. Turn it off in Settings → Behaviour.
 - **Timer:** the countdown. When music plays too, the pill takes turns between them.
-- **Downloads and copies:** while a download, copy or extraction runs, the pill shows the file name (or "3 jobs"), the total percent and a thin line filling along the bottom. Point at it to see each job and its time left, with a button to stop the ones of [Vitro Archive](https://github.com/jvwaldrich0/vitro-archive). On the music and timer turns, a small blue chip shows jobs are still running.
+- **Downloads and copies:** while a download, copy, extraction or conversion runs, the pill shows the file name (or "3 jobs"), the total percent and a thin line filling along the bottom. Point at it to see each job and its time left, with a button to stop the ones of [Vitro Archive](https://github.com/jvwaldrich0/vitro-archive) and [Vitro Convert](https://github.com/jvwaldrich0/vitro-convert). On the music and timer turns, a small blue chip shows jobs are still running.
 - **When nothing is going on:** either a glance or an animation. A glance shows the next thing worth knowing: an event starting soon, low battery on the laptop or a Bluetooth device, your next To-Do task (with a circle to tick it off), the time, the weather, or how many system updates are waiting. The updates count is off by default; click it to see the packages and update them in a terminal. The animations are aurora, wave, fireflies, a pixel cat, or your own GIF or WebP.
 - **Battery:** point at the battery ring to see the charge, whether it's charging, and the time until full or empty.
 - **Missed notifications:** an amber bell counts the ones you haven't looked at yet. Click it to open them.
@@ -172,7 +172,7 @@ Short alerts pop up in the pill for:
 
 - Volume, brightness, and Caps Lock or Num Lock. These replace Plasma's on-screen box.
 - Notifications. These replace Plasma's popups. Click one to open its app (or the picture, when it's about a screenshot that was saved, as those of Vitro Shot), or use the app's own buttons (Mark as read, Accept, ...) right on the alert. Typed replies still go through Plasma's popup, because only Plasma can deliver them to the app. They make a short [sound](#sounds). The island widens until the whole message fits, up to a width you choose and never over your addons; a longer one gets more lines. In the notch look it also comes off the top edge as a floating island, and melts back into it after. Both can be turned off under Settings → Alerts.
-- Downloads and copies finishing or failing. Click a finished one to open its folder, or the image itself when it's one: in [Vitro Images](https://github.com/jvwaldrich0/vitro-images) if installed, else in your usual image viewer.
+- Downloads and copies finishing or failing. Click a finished one to open its folder, the file that Vitro Convert made, or the image itself when it's one: in [Vitro Images](https://github.com/jvwaldrich0/vitro-images) if installed, else in your usual image viewer.
 - An app starting to use the microphone or camera, a Bluetooth device connecting, and the charger being plugged in or out.
 - The internet going down while Wi-Fi is on, and coming back. Once a minute the island loads Arch's small NetworkManager test page (ping.archlinux.org) to tell.
 - A calendar event 5 minutes before it starts. (An event with a reminder in Vitro Calendar alerts at the time you chose there instead.) Click it to join when the event has a Meet, Zoom or Teams link.
@@ -237,7 +237,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **Screen brightness** | How bright each screen is | A slider for each screen. Scrolling on the block changes them all |
 | **Night Light** | How warm Plasma's Night Light makes the screen, or that it's off | A switch and a slider for how warm it gets. Scrolling changes it too. By day, the screen shows the new warmth for a moment |
 | **Market prices** | Crypto, gold, silver and other metals, and stocks from B3 and the US exchanges, in the currency you choose, with the day's change. Several take turns. | All of them, each with its icon and a small chart of its day, and the latest news about them. A click opens one in the browser |
-| **Downloads, copies and archives** | How far they are together, while something runs | Each one with its progress and time left, and a button to stop those of Vitro Archive |
+| **Downloads, copies and archives** | How far they are together, while something runs | Each one with its progress and time left, and a button to stop those of Vitro Archive and Vitro Convert |
 | **Failed services** | How many failed, until you look at them. Needs [Vitro Logs](https://github.com/jvwaldrich0/vitro-logs) | Each one with the reason; a click opens its log. *Clear* empties the list |
 | **Free space** | What is left on the fullest disk, orange or red when it is little. Needs [Vitro Cleaner](https://github.com/jvwaldrich0/vitro-cleaner) | Every disk; a click shows what takes the room there. *Clean up…* opens its cleaning, which deletes nothing before you choose |
 | **Search** | A magnifying glass | The island's [search](#search), without its key |
