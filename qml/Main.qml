@@ -306,6 +306,7 @@ Window {
         Component.onCompleted: InputRegion.setOverlay(this)
     }
     ContactsLink { id: contactsLink }
+    LogsLink { id: logsLink }
     AppSearch {
         id: appSearch
         contacts: contactsLink
@@ -884,6 +885,7 @@ Window {
             hours: hoursSource
             desktops: virtualDesktops
             phones: kdeConnect
+            logs: logsLink
             prices: priceSource
             news: newsSource
             bluetooth: btWatcher

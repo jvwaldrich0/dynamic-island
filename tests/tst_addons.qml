@@ -1515,6 +1515,40 @@ TestCase {
         mouseRelease(bar, 20, 440)
         tryVerify(() => !bar.popupOpen)
     }
+    Component {
+        id: logsMock
+        QtObject {
+            property var failures: []
+            property int fresh: 0
+            property var log: []
+            function open(user, unit) { log.push((user ? "user " : "system ") + unit) }
+            function forget() { log.push("forget") }
+        }
+    }
+    function test_failures() {
+        const logs = createTemporaryObject(logsMock, tc)
+        const one = props => Object.assign({ user: false, unit: "backup.service", reason: "It ended with code 1.", at: Date.now() - 300000, times: 1, old: false, seen: false, running: false }, props)
+        const bar = make(["failures"], { island: playing({}), logs: logs })
+        // Nothing, or only what was there before: no block.
+        compare(bar.shapes.length, 0)
+        logs.failures = [one({ old: true, at: 0 })]
+        compare(bar.shapes.length, 0)
+        logs.failures = [one({ times: 6 }), one({ user: true, unit: "<b>photo</b>.service", running: true }), one({ unit: "old.service", old: true, at: 0 })]
+        logs.fresh = 2
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        compare(findChild(block, "addonFailures").text, "2")
+        press(block)
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        press(findChild(popup, "failure"))
+        compare(logs.log, ["system backup.service"])
+        tryCompare(popup, "visible", false)
+        press(settled(pod(bar, "right0")))
+        tryCompare(popup, "grown", 1)
+        press(findChild(popup, "failuresClear"))
+        compare(logs.log[1], "forget")
+    }
     function test_jobs() {
         const island = playing({})
         const job = props => Object.assign({ startMs: 0, title: "Extracting Files", descriptionValue1: "/home/ana/a.zip", percent: 40, key: ":1.5 /job" }, props)
