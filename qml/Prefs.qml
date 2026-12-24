@@ -15,7 +15,8 @@ QtObject {
         catholic: { hours: false, hourTimes: ["06:00", "07:00", "09:00", "12:00", "15:00", "18:00", "21:00"], hoursOff: ["terce", "none"], rosary: false, language: "auto" },
         quickButtons: { hidden: [] },
         panel: { pinned: "", time: true, date: true, hour12: false },
-        show: { levels: true, notifications: true, privacy: true, devices: true, meetings: true, power: true, jobs: true, internet: true, disk: true, events: true, quakes: true, vpn: true, memory: true, heat: true },
+        show: { levels: true, notifications: true, privacy: true, devices: true, meetings: true, power: true, jobs: true, internet: true, disk: true, events: true, quakes: true, vpn: true, memory: true, heat: true, cpu: false },
+        limits: { cpu: 95, memory: 90, heat: 95 },
         idle: { mode: "glances", events: true, battery: true, time: true, weather: true, updates: false, todo: true, animateOnHoverOnly: true },
         history: { save: true, days: 7, system: true, apps: true, others: true, off: [] },
         fullScreen: { levels: true, jobs: true, privacy: true, devices: true, power: true, allNotifications: false, urgent: [], prayer: true },
@@ -179,6 +180,17 @@ QtObject {
         property bool vpn: prefs.defaults.show.vpn
         property bool memory: prefs.defaults.show.memory
         property bool heat: prefs.defaults.show.heat
+        // Off until asked for: a long build or a game keeps it busy with nothing wrong.
+        property bool cpu: prefs.defaults.show.cpu
+    }
+
+    // Where the processor (percent), the memory (percent) and the heat (°C) start to warn.
+    property Settings limits: Settings {
+        location: prefs.location
+        category: "limits"
+        property int cpu: prefs.defaults.limits.cpu
+        property int memory: prefs.defaults.limits.memory
+        property int heat: prefs.defaults.limits.heat
     }
 
     // The sound a notification makes: one of data/chimes, "own" for file (a file: URL), or "" for none.

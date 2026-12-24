@@ -90,6 +90,10 @@ FocusScope {
     property var clipboard: null
     property var notes: null
     property var todos: null
+    // VaultLink, for the panel's Passwords tab.
+    property var vault: null
+    // NvidiaStats, for the panel's System tab.
+    property var graphics: null
     property var lyrics: null
     // Holiday calendar (CalendarSource) for the panel's calendar and Up next.
     property var holidays: null
@@ -310,6 +314,7 @@ FocusScope {
     // Scrolling up or down over the closed pill: steps of 5% speaker volume, positive is louder.
     signal volumeStep(int steps)
     signal linkRequested(string url)
+    signal imageRequested(string url)
     signal diskUsageRequested()
 
     // Tiling, while windows can be dragged here: the island turns into the layouts to drop them on.
@@ -702,6 +707,8 @@ FocusScope {
                 // The app's own default action opens the right chat or page; otherwise just the app.
                 if (island.alert.hasDefault && island.alert.serverId > 0)
                     island.notificationAction(island.alert.serverId, "default", island.alert.desktopEntry || "", island.alert.origin || "")
+                else if (island.alert.image)
+                    island.imageRequested(island.alert.image)
                 else
                     island.notificationClicked(island.alert.desktopEntry || "", island.alert.origin || "")
                 island.alert = null
@@ -717,8 +724,15 @@ FocusScope {
                 island.alert = null
                 return
             }
+            if (island.mode === "alert" && ["cpu", "memory", "heat"].includes(island.alert.kind)) {
+                island.alert = null
+                island.openTabFromKeyboard("system")
+                return
+            }
             if (island.mode === "alert" && island.alert.kind === "job") {
-                if (island.alert.ok && island.alert.folder)
+                if (island.alert.ok && island.alert.image)
+                    island.imageRequested(island.alert.image)
+                else if (island.alert.ok && island.alert.folder)
                     island.linkRequested(island.alert.folder)
                 island.alert = null
                 return

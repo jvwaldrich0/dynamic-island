@@ -8,6 +8,11 @@ Item {
     id: tab
 
     property var stats
+    // NvidiaStats, which also reads while this tab is open; stats only knows AMD cards.
+    property var graphics: null
+    readonly property var card: graphics && !graphics.asleep && graphics.card.use >= 0 ? graphics.card : null
+    readonly property int gpuPercent: stats.gpuPercent >= 0 ? stats.gpuPercent : card ? card.use : -1
+    readonly property int gpuTemp: stats.gpuPercent >= 0 ? stats.gpuTemp : card ? card.heat : -1
     property int interval: 2000
     // Key of the app row asking "Stop?", or "".
     property string confirming: ""
@@ -22,8 +27,14 @@ Item {
     Component.onCompleted: {
         stats.sample()
         stats.refreshNetworkName()
+        if (graphics)
+            graphics.viewers++
     }
-    Component.onDestruction: stats.reset()
+    Component.onDestruction: {
+        stats.reset()
+        if (graphics)
+            graphics.viewers--
+    }
 
     Timer {
         interval: tab.interval
@@ -280,11 +291,11 @@ Item {
         }
         StatRow {
             objectName: "gpuRow"
-            visible: tab.stats.gpuPercent >= 0
+            visible: tab.gpuPercent >= 0
             icon: "video-card-symbolic"
             label: "Graphics"
-            fraction: tab.stats.gpuPercent / 100
-            valueText: tab.bold(tab.stats.gpuPercent + "%") + " busy" + (tab.stats.gpuTemp >= 0 ? " · " + tab.stats.gpuTemp + "°C" : "")
+            fraction: tab.gpuPercent / 100
+            valueText: tab.bold(tab.gpuPercent + "%") + " busy" + (tab.gpuTemp >= 0 ? " · " + tab.gpuTemp + "°C" : "")
         }
         StatRow {
             readonly property real used: tab.stats.diskTotal > 0 ? 1 - tab.stats.diskFree / tab.stats.diskTotal : 0
@@ -333,9 +344,9 @@ Item {
             }
             Text {
                 objectName: "openMonitor"
-                visible: tab.stats.hasMonitor
+                visible: tab.stats.monitorName !== ""
                 anchors.right: parent.right
-                text: "Open System Monitor"
+                text: "Open " + tab.stats.monitorName
                 color: palette.link
                 font.pixelSize: 12
                 MouseArea {
