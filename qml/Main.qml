@@ -152,6 +152,15 @@ Window {
 
     TodoStore { id: todoStore }
 
+    VaultLink {
+        id: vaultLink
+        // With its tab on show, the tab says so.
+        onCleared: {
+            if (allowed && !island.open && !addonBar.popupOpen && !SystemStatus.dndActive(fullScreen.active))
+                root.queueAlert({ kind: "job", ok: true, title: "Clipboard cleared", body: "What Vitro KeePass copied is gone from it" }, 3000)
+        }
+    }
+
     NotificationLog { id: notificationLog }
 
     NotificationHistory {
@@ -233,7 +242,7 @@ Window {
         id: jobsModel
         onFinished: job => {
             if (!SystemStatus.dndActive(fullScreen.active))
-                root.queueAlert({ kind: "job", ok: true, title: L.jobDoneTitle(job), body: job.name, folder: job.folder }, 4000)
+                root.queueAlert({ kind: "job", ok: true, title: L.jobDoneTitle(job), body: job.name, folder: job.folder, image: ImageOpener.image(job.file) }, 4000)
         }
         onFailed: (job, error) => root.queueAlert({ kind: "job", ok: false, title: L.jobFailTitle(job), body: job.name + (error ? " · " + error : ""), folder: job.folder }, 4000)
     }
@@ -494,32 +503,37 @@ Window {
             if (p.playbackStatus === L.Status.Playing)
                 p.Pause()
 
-    // Memory at 90% (again after under 80%), and the processor at 95°C for a whole minute (again
-    // after under 85°C). Read every 15 seconds; both are small files the kernel keeps.
-    property bool memoryWarned: false
-    property bool heatWarned: false
+    // Memory at its limit, and the processor at its heat or use for a whole minute; each again after
+    // 10 under it. Read every 15 seconds, from small files the kernel keeps.
+    property var warned: ({ cpu: false, memory: false, heat: false })
+    property var lastUses: []
     property var lastTemps: []
+    function checkLimit(kind, value, shown) {
+        const limit = prefs.limits[kind]
+        const r = L.levelCheck(value, warned[kind], limit, limit - 10)
+        warned[kind] = r.warned
+        if (r.alert)
+            queueAlert({ kind: kind, value: shown }, 6000)
+    }
     Timer {
         interval: 15000
         repeat: true
-        running: prefs.show.memory || prefs.show.heat
+        running: prefs.show.memory || prefs.show.heat || prefs.show.cpu
         onTriggered: {
             if (prefs.show.memory) {
                 const used = SystemStatus.memoryUsedPercent()
-                const m = L.levelCheck(used, root.memoryWarned, 90, 80)
-                root.memoryWarned = m.warned
-                if (m.alert)
-                    root.queueAlert({ kind: "memory", value: used }, 6000)
+                root.checkLimit("memory", used, used)
             }
-            const t = prefs.show.heat ? SystemStatus.cpuTemperature() : -1
-            if (t < 0)
-                return
-            root.lastTemps = root.lastTemps.concat([t]).slice(-4)
-            // The coolest of the last 4 readings: a minute of heat, not a short spike.
-            const h = L.levelCheck(root.lastTemps.length < 4 ? 0 : Math.min(...root.lastTemps), root.heatWarned, 95, 85)
-            root.heatWarned = h.warned
-            if (h.alert)
-                root.queueAlert({ kind: "heat", value: t }, 6000)
+            if (prefs.show.heat) {
+                const s = L.sustained(root.lastTemps, SystemStatus.cpuTemperature())
+                root.lastTemps = s.readings
+                root.checkLimit("heat", s.lowest, s.readings[s.readings.length - 1])
+            }
+            if (prefs.show.cpu) {
+                const s = L.sustained(root.lastUses, SystemStats.cpuSinceLast("alert"))
+                root.lastUses = s.readings
+                root.checkLimit("cpu", s.lowest, s.readings[s.readings.length - 1])
+            }
         }
     }
 
@@ -750,7 +764,9 @@ Window {
     }
     NvidiaStats {
         id: nvidiaStats
-        enabled: A.isOn(root.addonList, "gpu") && !addonBar.asleep
+        // How many System tabs are open.
+        property int viewers: 0
+        enabled: viewers > 0 || A.isOn(root.addonList, "gpu") && !addonBar.asleep
     }
     UserSession { id: userSession }
     ScreenBrightness {
@@ -846,6 +862,10 @@ Window {
             }
             onWantsKeyboardChanged: root.updateKeyboard()
             onLinkRequested: url => Qt.openUrlExternally(url)
+            onSearchRequested: {
+                closePopup()
+                shortcuts.searchActivated()
+            }
             // Every block reports each step of an animation; once per round is enough.
             onShapesChanged: Qt.callLater(root.updateInputRegion)
         }
@@ -914,10 +934,13 @@ Window {
                         Qt.callLater(() => activateLater.activateSoon(entry, origin))
                 }
                 onLinkRequested: url => Qt.openUrlExternally(url)
+                onImageRequested: url => ImageOpener.open(url)
                 onDiskUsageRequested: SystemStatus.openDiskUsage()
                 clipboard: clipboardHistory
                 notes: notesStore
                 todos: todoStore
+                vault: vaultLink
+                graphics: nvidiaStats
                 lyrics: lyricsSource
                 holidays: holidaySource
                 observances: prefs.calendar.observances

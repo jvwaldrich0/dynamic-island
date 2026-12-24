@@ -185,11 +185,12 @@ bool SystemStats::quitApp(const QString &key)
     return sent;
 }
 
-int SystemStats::cpuSinceLast()
+int SystemStats::cpuSinceLast(const QString &reader)
 {
     const CpuTimes now = parseProcStat(read(QStringLiteral("/proc/stat")));
-    const int percent = m_lastCpu.total > 0 ? cpuPercent(m_lastCpu, now) : -1;
-    m_lastCpu = now;
+    CpuTimes &last = m_lastCpu[reader];
+    const int percent = last.total > 0 ? cpuPercent(last, now) : -1;
+    last = now;
     return percent;
 }
 
@@ -469,14 +470,28 @@ void SystemStats::refreshNetworkName()
     proc->start(QStringLiteral("nmcli"), {QStringLiteral("-t"), QStringLiteral("-f"), QStringLiteral("ACTIVE,SSID"), QStringLiteral("dev"), QStringLiteral("wifi"), QStringLiteral("list"), QStringLiteral("--rescan"), QStringLiteral("no")});
 }
 
-bool SystemStats::hasMonitor()
+namespace
 {
-    return !QStandardPaths::findExecutable("plasma-systemmonitor").isEmpty();
+// Vitro Monitor installs in ~/.local/bin, which isn't always in the PATH of the session.
+QString vitroMonitor()
+{
+    const QString name = QStringLiteral("vitro-monitor");
+    const QString found = QStandardPaths::findExecutable(name);
+    return found.isEmpty() ? QStandardPaths::findExecutable(name, {QDir::homePath() + QStringLiteral("/.local/bin")}) : found;
+}
+}
+
+QString SystemStats::monitorName()
+{
+    return !vitroMonitor().isEmpty()                                                          ? QStringLiteral("Vitro Monitor")
+        : !QStandardPaths::findExecutable(QStringLiteral("plasma-systemmonitor")).isEmpty() ? QStringLiteral("System Monitor")
+                                                                                              : QString();
 }
 
 void SystemStats::openMonitor()
 {
-    QProcess::startDetached("plasma-systemmonitor", {});
+    const QString vitro = vitroMonitor();
+    QProcess::startDetached(vitro.isEmpty() ? QStringLiteral("plasma-systemmonitor") : vitro, {});
 }
 
 void SystemStats::reset()
