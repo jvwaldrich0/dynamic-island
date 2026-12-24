@@ -54,6 +54,8 @@ TestCase {
         compare(r.minutes, 5)
         compare(r.link, "https://meet.google.com/x")
         compare(L.eventReminder(list, now, [r.id]), null)
+        // Vitro Calendar reminds of this one itself.
+        compare(L.eventReminder(list.map(e => Object.assign({ reminds: true }, e)), now, []), null)
         compare(L.eventReminder([ev("Started", "2026-12-11T08:59:00")], now, []), null)
     }
 
@@ -77,6 +79,17 @@ TestCase {
         compare(L.levelCheck(95, false, 95, 85), { warned: true, alert: true })
         compare(L.levelCheck(90, true, 95, 85), { warned: true, alert: false })
         compare(L.levelCheck(80, true, 95, 85), { warned: false, alert: false })
+    }
+
+    function test_sustained() {
+        let r = { readings: [], lowest: 0 }
+        for (const v of [99, 98, 97])
+            r = L.sustained(r.readings, v)
+        compare(r.lowest, -1)
+        r = L.sustained(r.readings, 96)
+        compare(r.lowest, 96)
+        r = L.sustained(r.readings, 40)
+        compare(r, { readings: [98, 97, 96, 40], lowest: 40 })
     }
 
     function test_diskCheck() {
@@ -433,6 +446,19 @@ TestCase {
         compare(none.count, 0)
         compare(none.percent, 0)
         compare(none.shown, [])
+    }
+
+    // Vitro's apps say what they do in the system's language, and in one word that is always the same.
+    function test_jobs_of_vitro() {
+        const extract = L.jobMerge({}, { title: "Extraindo", vitroJob: "extract", descriptionValue1: "/home/ana/a.zip", descriptionValue2: "/home/ana/a" }, 5)
+        compare(extract.title, "Extracting Files")
+        compare(L.jobName(extract), "a.zip")
+        compare(L.jobDoneTitle(L.jobMerge(extract, { percent: 100 }, 9)), "Extracted")
+        const compress = L.jobMerge({}, { title: "Compactando", vitroJob: "compress", descriptionValue1: "/home/ana/Photos", descriptionValue2: "/home/ana/Photos.zip" }, 5)
+        compare(L.jobName(compress), "Photos.zip")
+        compare(L.jobDoneTitle(compress), "Compressed")
+        compare(L.jobFailTitle(compress), "Compression failed")
+        compare(L.jobMerge({}, { title: "Copying", vitroJob: "toString" }, 5).title, "Copying")
     }
 
     function test_job_titles() {
@@ -1009,5 +1035,17 @@ TestCase {
         compare(L.batteryLine(100, true, 0, -1), "100% · plugged in")
         compare(L.batteryLine(60, false, -1, -1), "60%")
         compare(L.gb(11.2e9), "11.2"); compare(L.gb(473e9), "473"); compare(L.gb(54.0e9), "54"); compare(L.gb(15.62e9), "15.6")
+    }
+
+    function test_ringAlert() {
+        const due = new Date(2026, 11, 24, 7, 30).getTime()
+        const wake = { id: "a", kind: "alarm", label: "Wake up", due: due }, eggs = { id: "b", kind: "timer", label: "", due: due }
+        const one = L.ringAlert([wake], 5, true)
+        compare([one.kind, one.ring, one.title, one.body, one.buttons[0].label, one.buttons[1].label], ["notification", true, "Wake up", "7:30 AM", "Snooze 5 min", "Stop"])
+        verify(L.fullScreenAllowed(one, {}))
+        const timer = L.ringAlert([eggs], 5, false)
+        compare([timer.title, timer.body, timer.buttons[0].label], ["Timer", "The time is up", "1 more minute"])
+        const both = L.ringAlert([Object.assign({}, wake, { label: "" }), eggs], 5, false)
+        compare([both.title, both.body, both.buttons[0].label, both.buttons[1].label], ["Alarm 07:30", "And also: Timer", "Snooze 5 min", "Stop all"])
     }
 }

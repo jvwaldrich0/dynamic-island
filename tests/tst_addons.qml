@@ -126,7 +126,7 @@ TestCase {
     }
     function test_every_popup_has_a_card() {
         for (const c of A.CATALOG)
-            verify(A.popup(c.id) !== null || ["claude", "tray", "desktops"].includes(c.id), c.id)
+            verify(A.popup(c.id) !== null || ["claude", "tray", "desktops", "search"].includes(c.id), c.id)
     }
     function test_notification_sound() {
         compare(L.chimeFile("glass", ""), "chimes/glass.ogg")
@@ -591,6 +591,22 @@ TestCase {
         bar.togglePopup(chip)
         const popup = findChild(bar, "addonPopup")
         compare(popup.cardTop, (d.pill ? 6 : 0) + d.height + 8)
+    }
+    function test_search_asks_for_the_island() {
+        const bar = make(["search"], { openOnHover: true, island: playing({}) })
+        const right = settled(pod(bar, "right0"))
+        const chip = findChild(bar, "addon-search")
+        verify(right.visible && chip.visible)
+        let asked = 0
+        bar.searchRequested.connect(() => asked++)
+        // Pointing at it isn't enough: the search takes the keyboard.
+        mouseMove(chip, chip.width / 2 - 2, 16)
+        mouseMove(chip, chip.width / 2, 16)
+        wait(bar.hoverMs + 100)
+        compare(asked, 0)
+        mouseClick(chip)
+        compare(asked, 1)
+        verify(!bar.popupOpen)
     }
     function test_popups_open_under_the_pointer() {
         const bar = make(["date", "battery"], { openOnHover: true, joined: true, height: 700 })
@@ -1498,6 +1514,26 @@ TestCase {
         compare(findChild(findChild(bar, "screen-b"), "screenSlider"), slider)
         mouseRelease(bar, 20, 440)
         tryVerify(() => !bar.popupOpen)
+    }
+    function test_jobs() {
+        const island = playing({})
+        const job = props => Object.assign({ startMs: 0, title: "Extracting Files", descriptionValue1: "/home/ana/a.zip", percent: 40, key: ":1.5 /job" }, props)
+        const bar = make(["jobs"], { island: island })
+        compare(bar.shapes.length, 0)
+        island.jobs = { shown: [job({ vitroCancel: "/a/Job1" }), job({ title: "Copying", descriptionValue2: "/home/ana/b.iso" })], count: 2, percent: 55 }
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        compare(findChild(block, "addonJobs").text, "2 · 55%")
+        press(block)
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        const asked = []
+        island.jobCancelRequested.connect(j => asked.push(j.vitroCancel))
+        press(findChild(popup, "jobCancel"))
+        compare(asked, ["/a/Job1"])
+        // All of them ended while it's open.
+        island.jobs = { shown: [], count: 0, percent: 0 }
+        verify(findChild(popup, "jobsNone").visible)
     }
     function test_night_light() {
         fakeNight.available = false
