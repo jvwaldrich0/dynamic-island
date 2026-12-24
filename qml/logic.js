@@ -955,7 +955,7 @@ function alertSize(kind, barHeight, radius, a) {
         return { w: 400, h: 64, r: 22 }
     if (kind === "device")
         return { w: 330, h: 72, r: 24 }
-    if (["privacy", "internet", "disk", "event", "quake", "vpn", "memory", "heat"].includes(kind))
+    if (["privacy", "internet", "disk", "event", "quake", "vpn", "cpu", "memory", "heat"].includes(kind))
         return { w: 330, h: barHeight, r: radius }
     return { w: 300, h: barHeight, r: radius }
 }
@@ -1039,6 +1039,13 @@ function levelCheck(value, warned, high, low) {
     if (value >= high)
         return { warned: true, alert: !warned }
     return { warned: warned && value >= low, alert: false }
+}
+
+// The last readings with a new one, and the lowest of them once there is a minute of them: what lasts, not a
+// short spike. Readings come every 15 seconds; -1 is one that failed.
+function sustained(last, value) {
+    const readings = last.concat([value]).slice(-4)
+    return { readings: readings, lowest: readings.length < 4 ? -1 : Math.min(...readings) }
 }
 
 // Drive: at 90% used, again after it went under 85%.
@@ -1141,9 +1148,14 @@ function privacyText(mic, camera) {
     return parts.join(" · ")
 }
 
+var VITRO_JOBS = { "extract": "Extracting Files", "compress": "Compressing" }
+
 // Jobs are the progress reports apps send to Plasma's job tracker; each update carries only what changed.
 function jobMerge(job, props, nowMs) {
     const next = Object.assign({ startMs: nowMs }, job, props)
+    // Vitro's apps title theirs in the system's language, and tell apart what they do here.
+    if (Object.keys(VITRO_JOBS).includes(next.vitroJob))
+        next.title = VITRO_JOBS[next.vitroJob]
     if (next.percent !== undefined)
         next.percent = Math.max(0, Math.min(100, Number(next.percent) || 0))
     return next
@@ -1195,8 +1207,8 @@ function jobsSummary(jobs, nowMs) {
     return { shown: shown, count: shown.length, percent: Math.round(percent) }
 }
 
-var JOB_DONE = { "Downloading": "Downloaded", "Copying": "Copied", "Moving": "Moved", "Extracting Files": "Extracted" }
-var JOB_FAIL = { "Downloading": "Download failed", "Copying": "Copy failed", "Moving": "Move failed", "Extracting Files": "Extraction failed" }
+var JOB_DONE = { "Downloading": "Downloaded", "Copying": "Copied", "Moving": "Moved", "Extracting Files": "Extracted", "Compressing": "Compressed" }
+var JOB_FAIL = { "Downloading": "Download failed", "Copying": "Copy failed", "Moving": "Move failed", "Extracting Files": "Extraction failed", "Compressing": "Compression failed" }
 
 function jobDoneTitle(job) {
     return JOB_DONE[job.title] || job.title || ""
@@ -1345,6 +1357,7 @@ const PANEL_TABS = [
     { key: "notifications", label: "Notifications", icon: "notifications" },
     { key: "rosary", label: "Rosary", icon: "qrc:/data/rosary.svg" },
     { key: "todo", label: "To-Do", icon: "view-list-symbolic" },
+    { key: "vault", label: "Passwords", icon: "password-copy-symbolic" },
     { key: "system", label: "System", icon: "utilities-system-monitor-symbolic" },
     { key: "network", label: "Network", icon: "qrc:/data/network/wifi-4.svg", button: "wifi" },
     { key: "bluetooth", label: "Bluetooth", icon: "network-bluetooth", button: "bluetooth" },
