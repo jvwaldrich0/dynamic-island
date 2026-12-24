@@ -313,6 +313,8 @@ FocusScope {
     signal notificationAction(int serverId, string key, string desktopEntry, string origin)
     // Scrolling up or down over the closed pill: steps of 5% speaker volume, positive is louder.
     signal volumeStep(int steps)
+    // "snooze" or "stop", on the alert of what rings in Vitro Clock.
+    signal ringAnswered(string key)
     signal linkRequested(string url)
     signal jobCancelRequested(var job)
     signal imageRequested(string url)
@@ -1357,7 +1359,10 @@ FocusScope {
             anchors.leftMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             Text {
-                text: island.timerActive && island.timer.paused ? "Timer paused" : "Timer"
+                text: (island.timer && island.timer.label || "Timer") + (island.timerActive && island.timer.paused ? " paused" : "")
+                width: 170
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
                 color: palette.placeholderText
                 font.pixelSize: 12
             }
@@ -1511,7 +1516,9 @@ FocusScope {
         alert: island.alert
         shown: island.mode === "alert"
         onButtonClicked: key => {
-            if (island.alert && island.alert.serverId > 0)
+            if (island.alert && island.alert.ring)
+                island.ringAnswered(key)
+            else if (island.alert && island.alert.serverId > 0)
                 island.notificationAction(island.alert.serverId, key, island.alert.desktopEntry || "", island.alert.origin || "")
             island.alert = null
         }

@@ -356,6 +356,23 @@ function countdownText(ms) {
     return formatTime(Math.ceil(ms / 1000) * 1000000)
 }
 
+// What rings in Vitro Clock (ClockLink.rings), as a notification that stays until it is answered.
+function ringAlert(rings, snoozeMinutes, hour12) {
+    const first = rings[0]
+    const title = ringTitle(first, hour12)
+    const others = rings.slice(1).map(r => ringTitle(r, hour12))
+    return {
+        kind: "notification", ring: true, urgency: 2, app: "Vitro Clock", desktopEntry: "io.github.jvwaldrich0.VitroClock", icon: "io.github.jvwaldrich0.VitroClock",
+        title: title,
+        body: others.length ? "And also: " + others.join(", ") : first.kind === "timer" ? "The time is up" : first.label ? clockTime(new Date(first.due), hour12) : "It's time",
+        buttons: [{ key: "snooze", label: snoozeLabel(rings, snoozeMinutes) }, { key: "stop", label: rings.length > 1 ? "Stop all" : "Stop" }]
+    }
+}
+function ringTitle(ring, hour12) {
+    return ring.label || (ring.kind === "timer" ? "Timer" : "Alarm " + clockTime(new Date(ring.due), hour12))
+}
+function snoozeLabel(rings, minutes) { return rings.length === 1 && rings[0].kind === "timer" ? "1 more minute" : "Snooze " + minutes + " min" }
+
 // Touchpads send many small wheel deltas; step once per 120 units (one mouse notch).
 // Speaker volume after scrolling over the pill: 5% per step, between silent and 100%
 // (or the current volume, if Plasma's raised maximum already put it above 100%).

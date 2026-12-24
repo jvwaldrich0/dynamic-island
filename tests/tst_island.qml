@@ -2245,6 +2245,22 @@ Item {
             compare(island.open, false)
         }
 
+        function test_ring_is_answered_to_the_clock() {
+            const { island } = make(null)
+            const answers = [], ran = []
+            island.ringAnswered.connect(key => answers.push(key))
+            island.notificationAction.connect((id, key) => ran.push(key))
+            island.showAlert(L.ringAlert([{ id: "a", kind: "alarm", label: "Wake up", due: 0 }], 10, false), 5000)
+            tryCompare(island, "height", 100)
+            mouseClick(findChild(island, "notificationButton0"))
+            compare(island.alert, null)
+            island.showAlert(L.ringAlert([{ id: "a", kind: "alarm", label: "Wake up", due: 0 }], 10, false), 5000)
+            wait(Qt.styleHints.mouseDoubleClickInterval + 50)
+            mouseClick(findChild(island, "notificationButton1"))
+            compare(answers, ["snooze", "stop"])
+            compare(ran, [])
+        }
+
         function test_notification_buttons_run_actions() {
             const { island } = make(null)
             const ran = []

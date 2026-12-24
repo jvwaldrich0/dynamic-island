@@ -152,6 +152,8 @@ function tabInfo(id, island) {
     if (!island)
         return ""
     const count = n => n > 0 ? String(n) : ""
+    if (id === "timer" && island.timer && island.timer.rings && island.timer.rings.length)
+        return "Ringing"
     if (id === "timer")
         return island.timerActive ? L.formatTime((island.timer.paused ? island.timer.pausedRemainingMs : island.timer.remainingMs) * 1000) : ""
     if (id === "mixer") {
