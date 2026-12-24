@@ -140,7 +140,7 @@ The panel opens on Home. The other tabs are one click, or one number key, away.
 - **To-Do:** add tasks, tick them off and clear the done ones.
 - **Passwords:** with [Vitro KeePass](https://github.com/jvwaldrich0/vitro-keepass) installed, find an entry of the open vault and copy its password, username or one-time code. Enter copies the password and closes the panel. It says how long until the clipboard is cleared, and when it was. The app does the copying: the island gets the names of the entries, never a password. Vitro KeePass has to let it in first, in its preferences.
 - **Rosary:** the day's mysteries, one prayer at a time (if turned on). See [Catholic prayer](#catholic-prayer).
-- **System:** how busy the processor is and how hot (a one minute graph), memory, graphics, drive space, battery, network speed, and the three apps using the most. Stop closes an app the normal way, after asking. It reads nothing while the tab is closed.
+- **System:** how busy the processor is and how hot (a one minute graph), memory, graphics (AMD and NVIDIA), drive space, battery, network speed, and the three apps using the most. With [Vitro Monitor](https://github.com/jvwaldrich0/vitro-monitor) installed, one click opens it for the rest; without it, Plasma's System Monitor. Stop closes an app the normal way, after asking. It reads nothing while the tab is closed.
 - **Bluetooth:** on the left your paired devices, with how much battery each has left; click one to connect or disconnect it, or point at it and use the bin to forget it. On the right, Search looks for new devices for half a minute; click one to pair and connect it, with any code or PIN asked for right there. The two switches turn Bluetooth on or off and make the computer visible to other devices. Opens from the Bluetooth button, and only when the computer has Bluetooth.
 - **Network:** Wi-Fi, Ethernet, VPN and proxy, each with how it's doing. Opens from the Network button while NetworkManager runs. See [Network](#network).
 - **Screens:** the brightness of each screen, and Night Light with how warm it gets.
@@ -176,7 +176,7 @@ Short alerts pop up in the pill for:
 - A calendar event 5 minutes before it starts. Click it to join when the event has a Meet, Zoom or Teams link.
 - An earthquake felt near you, in Indonesia only. Every 2 minutes the island downloads BMKG's public list of felt earthquakes and works out the distance on your computer, so BMKG never learns where you are. Click it for BMKG's page.
 - A VPN connecting or dropping, Tailscale and WireGuard included.
-- Memory reaching 90% used, and the processor staying at 95°C or more for a minute. Each warns once, then again only after it has come back down.
+- Memory reaching 90% used, and the processor staying at 95°C or more for a minute. It can also warn when the processor stays busy for a minute, which is off at first, since a long build or a game does that too. Choose the limits in Settings → Alerts. Each warns once, then again only after it has come back down by 10. A click opens the System tab.
 - A drive getting past 90% full, once until it drops back under 85%. Click it to open Filelight (or the file manager) on your home folder.
 
 Every notification is saved, even ones that never popped up (because of do not disturb, a locked screen, or the panel being open).
@@ -220,7 +220,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **AI usage** | How much of the session, the week or both is used, or left, for each account of Claude and Codex, in the order you choose. Pointing at it lists every limit and when it resets. | Reads it again |
 | **Date, time and weather** | The three together. The date can be short, long or in numbers, and the time and the weather can be left out. The island stops showing what's here. | Opens a popup with the clock, the month, the forecast and your next events |
 | **Weather** | The temperature on its own, with the city if you like, when it isn't with the date | Opens the same popup |
-| **Processor and memory** | Any of: use of each, the processor's speed and temperature, how full the drive is, network speed, and time since it was turned on | The System tab |
+| **Processor, memory, heat and network** | Any of: use of each, the processor's speed and temperature, how full the drive is, network speed, and time since it was turned on | The System tab |
 | **NVIDIA graphics** | Any of: use, temperature, memory, power and speed. Needs `nvidia-smi`, and never wakes a sleeping card. | The card in full |
 | **Battery** | The level, on computers that have one | The System tab |
 | **Music and lyrics** | The song or the line being sung, with the cover, the buttons and level bars. The island leaves the music to it; switched off, the music goes back to the middle. | The player. Middle click pauses, scrolling changes the volume |

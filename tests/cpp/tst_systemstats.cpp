@@ -1,6 +1,8 @@
 #include "systemstats.h"
 
-#include <QStandardPaths>
+#include <QDir>
+#include <QFileInfo>
+#include <QTemporaryDir>
 #include <QTest>
 
 class TestSystemStats : public QObject
@@ -82,10 +84,30 @@ private Q_SLOTS:
         QVERIFY(apps.first().toMap().value("cpu").toInt() >= 0);
     }
 
-    void testHasMonitor()
+    void testMonitorAndReaders()
     {
         SystemStats s;
-        QCOMPARE(s.property("hasMonitor").toBool(), !QStandardPaths::findExecutable("plasma-systemmonitor").isEmpty());
+        // Vitro Monitor goes first, also from ~/.local/bin; then Plasma's own; then nothing.
+        QTemporaryDir home;
+        const QByteArray path = qgetenv("PATH"), before = qgetenv("HOME");
+        const auto program = [&](const QString &file) {
+            QDir().mkpath(QFileInfo(home.filePath(file)).path());
+            QFile f(home.filePath(file));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            QVERIFY(f.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        };
+        qputenv("HOME", home.path().toLocal8Bit());
+        qputenv("PATH", home.filePath(QStringLiteral("bin")).toLocal8Bit());
+        QCOMPARE(SystemStats::monitorName(), QString());
+        program(QStringLiteral("bin/plasma-systemmonitor"));
+        QCOMPARE(SystemStats::monitorName(), QStringLiteral("System Monitor"));
+        program(QStringLiteral(".local/bin/vitro-monitor"));
+        QCOMPARE(SystemStats::monitorName(), QStringLiteral("Vitro Monitor"));
+        qputenv("PATH", path);
+        qputenv("HOME", before);
+        // Two readers don't shorten each other's time.
+        QCOMPARE(s.cpuSinceLast(), -1);
+        QCOMPARE(s.cpuSinceLast(QStringLiteral("alert")), -1);
     }
 
     void testUptime() { QCOMPARE(SystemStats::parseUptime("273600.52 1000.0\n"), 273600.52); }

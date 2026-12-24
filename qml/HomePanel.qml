@@ -101,6 +101,8 @@ Item {
     property var todos: null
     // VaultLink; its tab is shown only with Vitro KeePass installed.
     property var vault: null
+    // NvidiaStats for the System tab.
+    property var graphics: null
     readonly property bool hasVault: vault !== null && vault.available
     onHasVaultChanged: if (!hasVault && tab === "vault") tab = "home"
     property var updatePackages: []
@@ -647,7 +649,7 @@ Item {
             objectName: "systemTab"
             anchors.fill: parent
             active: panel.tab === "system"
-            sourceComponent: SystemTab { stats: SystemStats }
+            sourceComponent: SystemTab { stats: SystemStats; graphics: panel.graphics }
         }
         // Which icons are pinned and which go in the ⋯ menu.
         Loader {

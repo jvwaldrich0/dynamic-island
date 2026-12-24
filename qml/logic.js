@@ -955,7 +955,7 @@ function alertSize(kind, barHeight, radius, a) {
         return { w: 400, h: 64, r: 22 }
     if (kind === "device")
         return { w: 330, h: 72, r: 24 }
-    if (["privacy", "internet", "disk", "event", "quake", "vpn", "memory", "heat"].includes(kind))
+    if (["privacy", "internet", "disk", "event", "quake", "vpn", "cpu", "memory", "heat"].includes(kind))
         return { w: 330, h: barHeight, r: radius }
     return { w: 300, h: barHeight, r: radius }
 }
@@ -1039,6 +1039,13 @@ function levelCheck(value, warned, high, low) {
     if (value >= high)
         return { warned: true, alert: !warned }
     return { warned: warned && value >= low, alert: false }
+}
+
+// The last readings with a new one, and the lowest of them once there is a minute of them: what lasts, not a
+// short spike. Readings come every 15 seconds; -1 is one that failed.
+function sustained(last, value) {
+    const readings = last.concat([value]).slice(-4)
+    return { readings: readings, lowest: readings.length < 4 ? -1 : Math.min(...readings) }
 }
 
 // Drive: at 90% used, again after it went under 85%.
