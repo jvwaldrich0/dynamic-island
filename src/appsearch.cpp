@@ -12,14 +12,30 @@
 #include <PlasmaActivities/Stats/Query>
 #include <PlasmaActivities/Stats/ResultSet>
 #include <PlasmaActivities/Stats/Terms>
+#include <QDir>
+#include <QFileInfo>
 #include <QIcon>
+#include <QSettings>
+#include <QStandardPaths>
+#include <algorithm>
 
 namespace
 {
 constexpr int kFrequent = 12;
 // More than fits is only more to draw.
 constexpr int kMostResults = 60;
+constexpr int kMostDocuments = 5;
+constexpr int kMostPeople = 5;
 const QLatin1String kScheme("applications:");
+// Vitro Markdown's results, whose key is this and the document's path.
+const QLatin1String kDocument("vitro-markdown:");
+// The same of Vitro Contacts, with the number that the person has there.
+const QLatin1String kPerson("vitro-contacts:");
+
+KService::Ptr markdown()
+{
+    return KService::serviceByDesktopName(QStringLiteral("io.github.jvwaldrich0.VitroMarkdown"));
+}
 }
 
 AppSearch::AppSearch(QObject *parent)
@@ -71,6 +87,41 @@ void AppSearch::prepare()
         m_frequent = frequent;
         Q_EMIT frequentChanged();
     }
+
+    m_documents.clear();
+    if (markdown())
+        m_documents = QSettings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/vitro-markdown/vitro-markdown.conf"), QSettings::IniFormat)
+                          .value(QStringLiteral("recent"))
+                          .toStringList();
+}
+
+QVariantList AppSearch::documents(const QStringList &paths, const QString &query, int most)
+{
+    QVariantList list;
+    const QStringList words = query.simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    if (query.trimmed().size() < 2)
+        return list;
+    for (const QString &path : paths) {
+        // Only its text: asking the disk whether it's there could wait on a network folder that's gone.
+        const QFileInfo file(path);
+        const QString folder = file.path();
+        const QString text = file.fileName() + QLatin1Char('\n') + folder.section(QLatin1Char('/'), -1);
+        if (!file.isAbsolute() || !std::all_of(words.begin(), words.end(), [&text](const QString &word) { return text.contains(word, Qt::CaseInsensitive); }))
+            continue;
+        const QString home = QDir::homePath();
+        list << QVariantMap{
+            {QStringLiteral("key"), QString(kDocument + path)},
+            {QStringLiteral("runner"), QStringLiteral("vitro-markdown")},
+            {QStringLiteral("title"), file.fileName()},
+            {QStringLiteral("subtitle"), folder == home || folder.startsWith(home + QLatin1Char('/')) ? QLatin1Char('~') + folder.mid(home.size()) : folder},
+            {QStringLiteral("category"), QStringLiteral("Vitro Markdown")},
+            {QStringLiteral("icon"), QStringLiteral("io.github.jvwaldrich0.VitroMarkdown")},
+            {QStringLiteral("actions"), QVariantList()},
+        };
+        if (list.size() == most)
+            break;
+    }
+    return list;
 }
 
 QVariantList AppSearch::apps(const QStringList &ids, int most)
@@ -107,6 +158,21 @@ QString AppSearch::themeIcon(const QStringList &names)
     return {};
 }
 
+void AppSearch::setContacts(ContactsLink *contacts)
+{
+    if (m_contacts)
+        disconnect(m_contacts, nullptr, this, nullptr);
+    m_contacts = contacts;
+    if (contacts)
+        connect(contacts, &ContactsLink::found, this, [this](const QString &query, const QVariantList &people) {
+            if (query != m_query)
+                return; // of letters ago
+            m_people = people;
+            m_peopleOf = query;
+            read();
+        });
+}
+
 void AppSearch::setQuery(const QString &query)
 {
     if (query == m_query)
@@ -114,6 +180,8 @@ void AppSearch::setQuery(const QString &query)
     m_query = query;
     if (m_model)
         m_model->setQueryString(query);
+    if (m_model && m_contacts && query.trimmed().size() > 1)
+        m_contacts->find(query, kMostPeople);
     Q_EMIT queryChanged();
     if (query.trimmed().isEmpty())
         read();
@@ -146,9 +214,19 @@ void AppSearch::read()
                 {QStringLiteral("actions"), actions},
             };
         }
-        // Between two letters the model is empty for a moment; the list would blink.
-        if (list.isEmpty() && m_model->querying())
+        const QVariantList people = m_peopleOf == m_query ? m_people : QVariantList();
+        // Between two letters the model is empty for a moment; the list would blink. People don't wait for
+        // the runners when nothing else is on show.
+        const bool others = std::any_of(m_results.cbegin(), m_results.cend(), [](const QVariant &result) { return !result.toMap().value(QStringLiteral("key")).toString().startsWith(kPerson); });
+        if (list.isEmpty() && m_model->querying() && (people.isEmpty() || others))
             return;
+        // After the apps and settings that come first.
+        const auto rest = std::find_if(list.cbegin(), list.cend(), [](const QVariant &result) {
+            const QString runner = result.toMap().value(QStringLiteral("runner")).toString();
+            return runner != QLatin1String("krunner_services") && runner != QLatin1String("krunner_systemsettings");
+        });
+        const auto at = rest - list.cbegin();
+        list = list.first(at) + people + documents(m_documents, m_query, kMostDocuments) + list.sliced(at);
     }
     if (list.isEmpty() && m_results.isEmpty())
         return;
@@ -160,6 +238,27 @@ void AppSearch::run(const QString &key, int action)
 {
     if (!m_model)
         return;
+    if (key.startsWith(kDocument)) {
+        if (const KService::Ptr service = markdown()) {
+            auto *job = new KIO::ApplicationLauncherJob(service);
+            job->setUrls({QUrl::fromLocalFile(key.mid(kDocument.size()))});
+            job->start();
+        }
+        return;
+    }
+    if (key.startsWith(kPerson)) {
+        for (const QVariant &one : std::as_const(m_people)) {
+            const QVariantMap person = one.toMap();
+            if (person.value(QStringLiteral("key")).toString() != key)
+                continue;
+            if (action >= 0)
+                Q_EMIT copyRequested(person.value(QStringLiteral("actions")).toList().value(action).toMap().value(QStringLiteral("copy")).toString());
+            else if (m_contacts)
+                m_contacts->show(key.mid(kPerson.size()).toLongLong());
+            return;
+        }
+        return;
+    }
     for (int row = 0; row < m_model->rowCount(); ++row) {
         const QModelIndex index = m_model->index(row, 0);
         if (m_model->getQueryMatch(index).id() != key)
