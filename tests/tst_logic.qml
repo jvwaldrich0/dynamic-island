@@ -446,6 +446,19 @@ TestCase {
         compare(none.shown, [])
     }
 
+    // Vitro's apps say what they do in the system's language, and in one word that is always the same.
+    function test_jobs_of_vitro() {
+        const extract = L.jobMerge({}, { title: "Extraindo", vitroJob: "extract", descriptionValue1: "/home/ana/a.zip", descriptionValue2: "/home/ana/a" }, 5)
+        compare(extract.title, "Extracting Files")
+        compare(L.jobName(extract), "a.zip")
+        compare(L.jobDoneTitle(L.jobMerge(extract, { percent: 100 }, 9)), "Extracted")
+        const compress = L.jobMerge({}, { title: "Compactando", vitroJob: "compress", descriptionValue1: "/home/ana/Photos", descriptionValue2: "/home/ana/Photos.zip" }, 5)
+        compare(L.jobName(compress), "Photos.zip")
+        compare(L.jobDoneTitle(compress), "Compressed")
+        compare(L.jobFailTitle(compress), "Compression failed")
+        compare(L.jobMerge({}, { title: "Copying", vitroJob: "toString" }, 5).title, "Copying")
+    }
+
     function test_job_titles() {
         compare(L.jobDoneTitle({ title: "Downloading" }), "Downloaded")
         compare(L.jobDoneTitle({ title: "Copying" }), "Copied")

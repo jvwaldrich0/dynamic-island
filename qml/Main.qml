@@ -232,6 +232,7 @@ Window {
     }
 
     JobWatcher {
+        id: jobWatcher
         enabled: prefs.show.jobs
         onUpdated: (key, props) => jobsModel.update(key, props)
         onEnded: (key, code, error) => jobsModel.end(key, code, error)
@@ -924,6 +925,7 @@ Window {
                 sound: soundSource
                 micApps: prefs.show.privacy ? soundSource.recorders : []
                 jobs: jobsModel.summary
+                onJobCancelRequested: job => jobWatcher.cancel(job.key, job.vitroCancel)
                 cameraApps: cameraWatcher.apps
                 onNotificationClicked: (entry, origin) => WindowActivator.activate(entry, WindowActivator.originHint(origin), true)
                 onNotificationAction: (serverId, key, entry, origin) => {

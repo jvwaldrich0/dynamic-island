@@ -1148,9 +1148,14 @@ function privacyText(mic, camera) {
     return parts.join(" · ")
 }
 
+var VITRO_JOBS = { "extract": "Extracting Files", "compress": "Compressing" }
+
 // Jobs are the progress reports apps send to Plasma's job tracker; each update carries only what changed.
 function jobMerge(job, props, nowMs) {
     const next = Object.assign({ startMs: nowMs }, job, props)
+    // Vitro's apps title theirs in the system's language, and tell apart what they do here.
+    if (Object.keys(VITRO_JOBS).includes(next.vitroJob))
+        next.title = VITRO_JOBS[next.vitroJob]
     if (next.percent !== undefined)
         next.percent = Math.max(0, Math.min(100, Number(next.percent) || 0))
     return next
@@ -1202,8 +1207,8 @@ function jobsSummary(jobs, nowMs) {
     return { shown: shown, count: shown.length, percent: Math.round(percent) }
 }
 
-var JOB_DONE = { "Downloading": "Downloaded", "Copying": "Copied", "Moving": "Moved", "Extracting Files": "Extracted" }
-var JOB_FAIL = { "Downloading": "Download failed", "Copying": "Copy failed", "Moving": "Move failed", "Extracting Files": "Extraction failed" }
+var JOB_DONE = { "Downloading": "Downloaded", "Copying": "Copied", "Moving": "Moved", "Extracting Files": "Extracted", "Compressing": "Compressed" }
+var JOB_FAIL = { "Downloading": "Download failed", "Copying": "Copy failed", "Moving": "Move failed", "Extracting Files": "Extraction failed", "Compressing": "Compression failed" }
 
 function jobDoneTitle(job) {
     return JOB_DONE[job.title] || job.title || ""

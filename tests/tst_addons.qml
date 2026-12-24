@@ -1515,6 +1515,26 @@ TestCase {
         mouseRelease(bar, 20, 440)
         tryVerify(() => !bar.popupOpen)
     }
+    function test_jobs() {
+        const island = playing({})
+        const job = props => Object.assign({ startMs: 0, title: "Extracting Files", descriptionValue1: "/home/ana/a.zip", percent: 40, key: ":1.5 /job" }, props)
+        const bar = make(["jobs"], { island: island })
+        compare(bar.shapes.length, 0)
+        island.jobs = { shown: [job({ vitroCancel: "/a/Job1" }), job({ title: "Copying", descriptionValue2: "/home/ana/b.iso" })], count: 2, percent: 55 }
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        compare(findChild(block, "addonJobs").text, "2 · 55%")
+        press(block)
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        const asked = []
+        island.jobCancelRequested.connect(j => asked.push(j.vitroCancel))
+        press(findChild(popup, "jobCancel"))
+        compare(asked, ["/a/Job1"])
+        // All of them ended while it's open.
+        island.jobs = { shown: [], count: 0, percent: 0 }
+        verify(findChild(popup, "jobsNone").visible)
+    }
     function test_night_light() {
         fakeNight.available = false
         fakeNight.on = false

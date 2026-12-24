@@ -126,6 +126,27 @@ Item {
             verify(findChild(island, "jobsList").visible)
         }
 
+        function test_a_job_is_cancelled_from_the_peek() {
+            const { island } = make(null)
+            island.jobs = jobsOf(1)
+            tryCompare(island, "mode", "compact")
+            mouseMove(island, 10, 10)
+            tryCompare(island, "height", 22 + 42)
+            // Only what says it can be stopped has the button.
+            verify(!findChild(island, "jobCancel").visible)
+            island.jobs = jobsOf(1, { key: ":1.5 /job", vitroCancel: "/a/Job1" })
+            const button = findChild(island, "jobCancel")
+            tryCompare(button, "visible", true)
+            const asked = []
+            island.jobCancelRequested.connect(job => asked.push(job.key + job.vitroCancel))
+            mousePress(button)
+            // Its numbers change while it's held.
+            island.jobs = jobsOf(1, { key: ":1.5 /job", vitroCancel: "/a/Job1", percent: 70 })
+            mouseRelease(button)
+            compare(asked, [":1.5 /job/a/Job1"])
+            verify(!island.open)
+        }
+
         function test_job_chip_on_music_turn() {
             const { island } = make({})
             island.cycleInterval = 100000
