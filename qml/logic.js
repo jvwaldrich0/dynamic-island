@@ -356,6 +356,23 @@ function countdownText(ms) {
     return formatTime(Math.ceil(ms / 1000) * 1000000)
 }
 
+// What rings in Vitro Clock (ClockLink.rings), as a notification that stays until it is answered.
+function ringAlert(rings, snoozeMinutes, hour12) {
+    const first = rings[0]
+    const title = ringTitle(first, hour12)
+    const others = rings.slice(1).map(r => ringTitle(r, hour12))
+    return {
+        kind: "notification", ring: true, urgency: 2, app: "Vitro Clock", desktopEntry: "io.github.jvwaldrich0.VitroClock", icon: "io.github.jvwaldrich0.VitroClock",
+        title: title,
+        body: others.length ? "And also: " + others.join(", ") : first.kind === "timer" ? "The time is up" : first.label ? clockTime(new Date(first.due), hour12) : "It's time",
+        buttons: [{ key: "snooze", label: snoozeLabel(rings, snoozeMinutes) }, { key: "stop", label: rings.length > 1 ? "Stop all" : "Stop" }]
+    }
+}
+function ringTitle(ring, hour12) {
+    return ring.label || (ring.kind === "timer" ? "Timer" : "Alarm " + clockTime(new Date(ring.due), hour12))
+}
+function snoozeLabel(rings, minutes) { return rings.length === 1 && rings[0].kind === "timer" ? "1 more minute" : "Snooze " + minutes + " min" }
+
 // Touchpads send many small wheel deltas; step once per 120 units (one mouse notch).
 // Speaker volume after scrolling over the pill: 5% per step, between silent and 100%
 // (or the current volume, if Plasma's raised maximum already put it above 100%).
@@ -955,7 +972,7 @@ function alertSize(kind, barHeight, radius, a) {
         return { w: 400, h: 64, r: 22 }
     if (kind === "device")
         return { w: 330, h: 72, r: 24 }
-    if (["privacy", "internet", "disk", "event", "quake", "vpn", "memory", "heat"].includes(kind))
+    if (["privacy", "internet", "disk", "event", "quake", "vpn", "cpu", "memory", "heat"].includes(kind))
         return { w: 330, h: barHeight, r: radius }
     return { w: 300, h: barHeight, r: radius }
 }
@@ -1041,6 +1058,13 @@ function levelCheck(value, warned, high, low) {
     return { warned: warned && value >= low, alert: false }
 }
 
+// The last readings with a new one, and the lowest of them once there is a minute of them: what lasts, not a
+// short spike. Readings come every 15 seconds; -1 is one that failed.
+function sustained(last, value) {
+    const readings = last.concat([value]).slice(-4)
+    return { readings: readings, lowest: readings.length < 4 ? -1 : Math.min(...readings) }
+}
+
 // Drive: at 90% used, again after it went under 85%.
 function diskCheck(used, warned) {
     return levelCheck(used, warned, 90, 85)
@@ -1056,7 +1080,8 @@ function privateOutput(name, port, formFactor) {
 // events: CalendarSource.upNext() maps; fired: ids already shown. Returns { id, title, link, minutes } or null.
 function eventReminder(events, now, fired) {
     for (const e of events || []) {
-        if (e.allDay)
+        // Vitro Calendar reminds of its own, when the person asked for it.
+        if (e.allDay || e.reminds)
             continue
         const start = new Date(e.start).getTime()
         const id = (e.title || "") + "@" + start
@@ -1141,9 +1166,14 @@ function privacyText(mic, camera) {
     return parts.join(" · ")
 }
 
+var VITRO_JOBS = { "extract": "Extracting Files", "compress": "Compressing", "convert": "Converting" }
+
 // Jobs are the progress reports apps send to Plasma's job tracker; each update carries only what changed.
 function jobMerge(job, props, nowMs) {
     const next = Object.assign({ startMs: nowMs }, job, props)
+    // Vitro's apps title theirs in the system's language, and tell apart what they do here.
+    if (Object.keys(VITRO_JOBS).includes(next.vitroJob))
+        next.title = VITRO_JOBS[next.vitroJob]
     if (next.percent !== undefined)
         next.percent = Math.max(0, Math.min(100, Number(next.percent) || 0))
     return next
@@ -1195,8 +1225,8 @@ function jobsSummary(jobs, nowMs) {
     return { shown: shown, count: shown.length, percent: Math.round(percent) }
 }
 
-var JOB_DONE = { "Downloading": "Downloaded", "Copying": "Copied", "Moving": "Moved", "Extracting Files": "Extracted" }
-var JOB_FAIL = { "Downloading": "Download failed", "Copying": "Copy failed", "Moving": "Move failed", "Extracting Files": "Extraction failed" }
+var JOB_DONE = { "Downloading": "Downloaded", "Copying": "Copied", "Moving": "Moved", "Extracting Files": "Extracted", "Compressing": "Compressed", "Converting": "Converted" }
+var JOB_FAIL = { "Downloading": "Download failed", "Copying": "Copy failed", "Moving": "Move failed", "Extracting Files": "Extraction failed", "Compressing": "Compression failed", "Converting": "Conversion failed" }
 
 function jobDoneTitle(job) {
     return JOB_DONE[job.title] || job.title || ""
@@ -1254,6 +1284,8 @@ function gb(bytes) {
     const g = bytes / 1e9
     return g < 99.95 && Math.abs(g - Math.round(g)) >= 0.05 ? g.toFixed(1) : String(Math.round(g))
 }
+// "61.4 GB", "2 TB"
+function diskSize(bytes) { return bytes >= 999.5e9 ? gb(bytes / 1e3) + " TB" : bytes >= 1e9 ? gb(bytes) + " GB" : formatSize(bytes) }
 
 // Notification history. Plasma's own parts count as System; anything without a desktop entry
 // (notify-send, scripts) is Others and is told apart by its app name.
@@ -1345,6 +1377,7 @@ const PANEL_TABS = [
     { key: "notifications", label: "Notifications", icon: "notifications" },
     { key: "rosary", label: "Rosary", icon: "qrc:/data/rosary.svg" },
     { key: "todo", label: "To-Do", icon: "view-list-symbolic" },
+    { key: "vault", label: "Passwords", icon: "password-copy-symbolic" },
     { key: "system", label: "System", icon: "utilities-system-monitor-symbolic" },
     { key: "network", label: "Network", icon: "qrc:/data/network/wifi-4.svg", button: "wifi" },
     { key: "bluetooth", label: "Bluetooth", icon: "network-bluetooth", button: "bluetooth" },

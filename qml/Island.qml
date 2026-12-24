@@ -90,6 +90,10 @@ FocusScope {
     property var clipboard: null
     property var notes: null
     property var todos: null
+    // VaultLink, for the panel's Passwords tab.
+    property var vault: null
+    // NvidiaStats, for the panel's System tab.
+    property var graphics: null
     property var lyrics: null
     // Holiday calendar (CalendarSource) for the panel's calendar and Up next.
     property var holidays: null
@@ -309,7 +313,11 @@ FocusScope {
     signal notificationAction(int serverId, string key, string desktopEntry, string origin)
     // Scrolling up or down over the closed pill: steps of 5% speaker volume, positive is louder.
     signal volumeStep(int steps)
+    // "snooze" or "stop", on the alert of what rings in Vitro Clock.
+    signal ringAnswered(string key)
     signal linkRequested(string url)
+    signal jobCancelRequested(var job)
+    signal imageRequested(string url)
     signal diskUsageRequested()
 
     // Tiling, while windows can be dragged here: the island turns into the layouts to drop them on.
@@ -454,6 +462,8 @@ FocusScope {
     property var cameraApps: []
     // File URLs dropped on the island, held until dragged out or removed.
     property var shelf: []
+    property var convertible: urls => []
+    signal convertRequested(var files)
     property var links: []
     property var colors: []
     signal colorPickRequested()
@@ -702,6 +712,8 @@ FocusScope {
                 // The app's own default action opens the right chat or page; otherwise just the app.
                 if (island.alert.hasDefault && island.alert.serverId > 0)
                     island.notificationAction(island.alert.serverId, "default", island.alert.desktopEntry || "", island.alert.origin || "")
+                else if (island.alert.image)
+                    island.imageRequested(island.alert.image)
                 else
                     island.notificationClicked(island.alert.desktopEntry || "", island.alert.origin || "")
                 island.alert = null
@@ -717,8 +729,15 @@ FocusScope {
                 island.alert = null
                 return
             }
+            if (island.mode === "alert" && ["cpu", "memory", "heat"].includes(island.alert.kind)) {
+                island.alert = null
+                island.openTabFromKeyboard("system")
+                return
+            }
             if (island.mode === "alert" && island.alert.kind === "job") {
-                if (island.alert.ok && island.alert.folder)
+                if (island.alert.ok && island.alert.image)
+                    island.imageRequested(island.alert.image)
+                else if (island.alert.ok && island.alert.folder)
                     island.linkRequested(island.alert.folder)
                 island.alert = null
                 return
@@ -1069,22 +1088,6 @@ FocusScope {
     readonly property color timerTint: timer && timer.pomodoro ? (timer.phase === "work" ? "#ff6b5a" : "#30d158") : palette.brightText
     readonly property string timerText: timerActive ? L.countdownText(timer.paused ? timer.pausedRemainingMs : timer.remainingMs) : ""
 
-    // Jobs never use a circle, so they can't be mistaken for the idle battery ring.
-    component JobTile: Rectangle {
-        width: 18
-        height: 18
-        radius: 6
-        color: island.jobTile
-        Kirigami.Icon {
-            anchors.centerIn: parent
-            width: 12
-            height: 12
-            source: "download-symbolic"
-            color: island.jobInk
-            isMask: true
-        }
-    }
-
     // Shown on the music and timer turns while jobs run.
     component JobChip: Rectangle {
         objectName: "jobChip"
@@ -1358,7 +1361,10 @@ FocusScope {
             anchors.leftMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             Text {
-                text: island.timerActive && island.timer.paused ? "Timer paused" : "Timer"
+                text: (island.timer && island.timer.label || "Timer") + (island.timerActive && island.timer.paused ? " paused" : "")
+                width: 170
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
                 color: palette.placeholderText
                 font.pixelSize: 12
             }
@@ -1454,60 +1460,14 @@ FocusScope {
             anchors.leftMargin: 16
             anchors.rightMargin: 16
             Repeater {
-                model: island.mode === "peek" ? island.jobs.shown.slice(0, island.jobs.count > 4 ? 3 : 4) : []
-                delegate: Item {
-                    id: row
-                    required property var modelData
+                // By count: a row stays under the pointer while its numbers change.
+                model: island.mode === "peek" ? (island.jobs.count > 4 ? 3 : island.jobs.count) : 0
+                delegate: JobRow {
+                    required property int index
                     width: parent.width
-                    height: 42
-                    JobTile { id: rowTile; y: 2 }
-                    Column {
-                        anchors.left: rowTile.right
-                        anchors.leftMargin: 10
-                        anchors.right: rowPercent.left
-                        anchors.rightMargin: 10
-                        spacing: 3
-                        Text {
-                            width: parent.width
-                            text: L.jobName(row.modelData)
-                            color: palette.windowText
-                            font.pixelSize: 12
-                            font.weight: Font.DemiBold
-                            elide: Text.ElideRight
-                        }
-                        Text {
-                            readonly property string timeLeft: L.jobTimeLeft(row.modelData)
-                            width: parent.width
-                            text: island.jobs.count === 1 && row.modelData.totalBytes > 0
-                                  ? L.formatSize(row.modelData.processedBytes || 0) + " of " + L.formatSize(row.modelData.totalBytes)
-                                    + (row.modelData.speed > 0 ? " · " + L.formatSize(row.modelData.speed) + "/s" : "") + (timeLeft ? " · " + timeLeft + " left" : "")
-                                  : L.jobVerb(row.modelData) + (timeLeft ? " · " + timeLeft + " left" : "")
-                            color: palette.placeholderText
-                            font.pixelSize: 11
-                            elide: Text.ElideRight
-                        }
-                        Rectangle {
-                            width: parent.width
-                            height: 3
-                            radius: 1.5
-                            color: palette.button
-                            Rectangle {
-                                width: parent.width * (row.modelData.percent || 0) / 100
-                                height: parent.height
-                                radius: 1.5
-                                color: palette.accent
-                            }
-                        }
-                    }
-                    Text {
-                        id: rowPercent
-                        anchors.right: parent.right
-                        y: 4
-                        text: (row.modelData.percent || 0) + "%"
-                        color: palette.placeholderText
-                        font.pixelSize: 12
-                        font.features: { "tnum": 1 }
-                    }
+                    job: island.jobs.shown[index] || ({})
+                    alone: island.jobs.count === 1
+                    onCancelled: island.jobCancelRequested(job)
                 }
             }
             Text {
@@ -1558,7 +1518,9 @@ FocusScope {
         alert: island.alert
         shown: island.mode === "alert"
         onButtonClicked: key => {
-            if (island.alert && island.alert.serverId > 0)
+            if (island.alert && island.alert.ring)
+                island.ringAnswered(key)
+            else if (island.alert && island.alert.serverId > 0)
                 island.notificationAction(island.alert.serverId, key, island.alert.desktopEntry || "", island.alert.origin || "")
             island.alert = null
         }

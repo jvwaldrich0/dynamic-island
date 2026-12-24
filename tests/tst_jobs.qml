@@ -53,6 +53,16 @@ TestCase {
         compare(m.summary.count, 0)
     }
 
+    function test_the_file_it_made() {
+        const m = make()
+        compare(m.fileOf({ title: "Downloading", descriptionValue2: "/home/ana/a.png" }), "/home/ana/a.png")
+        compare(m.fileOf({ title: "Copying", descriptionValue2: "/home/ana/a.png", totalFiles: 1 }), "/home/ana/a.png")
+        compare(m.fileOf({ title: "Copying", descriptionValue2: "/home/ana/a.png", totalFiles: 12 }), "")
+        compare(m.fileOf({ title: "Extracting Files", descriptionValue2: "/home/ana/a.png" }), "")
+        compare(m.fileOf({ title: "Downloading", descriptionValue2: "https://example.org/a.png" }), "")
+        compare(m.fileOf({ title: "Downloading" }), "")
+    }
+
     function test_failed_job() {
         const m = make()
         m.update(":1.131 /jobs/2", { title: "Copying", descriptionValue2: "/run/media/ana/Backup/Photos 2026" })
@@ -95,6 +105,30 @@ TestCase {
         compare(m.summary.count, 1)
         compare(finishedSpy.count, 0)
         compare(failedSpy.count, 0)
+    }
+
+    // The alert opens what was made, not the original.
+    function test_conversion_says_what_it_made() {
+        const m = make()
+        m.update(":1.7 /jobs/1", { title: "Convertendo", vitroJob: "convert", descriptionValue1: "/home/ana/a.png" })
+        m.update(":1.7 /jobs/1", { destUrl: "file:///home/ana/a%20b.webp" })
+        t = 3000
+        m.end(":1.7 /jobs/1", 0, "")
+        const job = finishedSpy.signalArguments[0][0]
+        compare(job.title, "Converting")
+        compare(job.file, "file:///home/ana/a%20b.webp")
+        compare(job.folder, "file:///home/ana/a%20b.webp")
+    }
+
+    // What a cancel needs to find its app again.
+    function test_key_stays_with_the_job() {
+        const m = make()
+        m.update(":1.65 /jobs/1", { title: "Extracting Files", vitroCancel: "/a/Job1" })
+        m.update(":1.65 /jobs/1", { percent: 40 })
+        t = 3000
+        m.tick()
+        compare(m.summary.shown[0].key, ":1.65 /jobs/1")
+        compare(m.summary.shown[0].vitroCancel, "/a/Job1")
     }
 
     function test_clear() {

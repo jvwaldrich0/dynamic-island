@@ -1,5 +1,7 @@
 #include "jobwatcher.h"
 
+#include <QDBusConnection>
+#include <QDBusMessage>
 #include <QSocketNotifier>
 #include <dbus/dbus.h>
 
@@ -157,6 +159,14 @@ QString JobWatcher::key(DBusMessage *message)
     const char *sender = dbus_message_get_sender(message);
     const char *path = dbus_message_get_path(message);
     return QString::fromUtf8(sender ? sender : "") + QLatin1Char(' ') + QString::fromUtf8(path ? path : "");
+}
+
+void JobWatcher::cancel(const QString &key, const QString &path)
+{
+    // Only ever sent to the app that owns the job.
+    const QString owner = key.section(QLatin1Char(' '), 0, 0);
+    if (owner.startsWith(QLatin1Char(':')))
+        QDBusConnection::sessionBus().call(QDBusMessage::createMethodCall(owner, path, QStringLiteral("io.github.jvwaldrich0.Vitro.Job"), QStringLiteral("Cancel")), QDBus::NoBlock);
 }
 
 void JobWatcher::handle(DBusMessage *message)
