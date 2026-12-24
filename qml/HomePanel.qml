@@ -99,6 +99,12 @@ Item {
     property var notes: null
     // TodoStore for the To-Do tab.
     property var todos: null
+    // VaultLink; its tab is shown only with Vitro KeePass installed.
+    property var vault: null
+    // NvidiaStats for the System tab.
+    property var graphics: null
+    readonly property bool hasVault: vault !== null && vault.available
+    onHasVaultChanged: if (!hasVault && tab === "vault") tab = "home"
     property var updatePackages: []
     property var btDevices: []
     // BluetoothWatcher; its tab is shown only when the computer has Bluetooth.
@@ -150,6 +156,7 @@ Item {
     signal quickHiddenPicked(var keys)
     property bool menuOpen: false
     readonly property var tabItems: L.PANEL_TABS.filter(t => t.key === "network" ? hasNetwork : t.key === "bluetooth" ? hasBluetooth : t.key === "screens" ? hasScreens
+            : t.key === "vault" ? hasVault
             : t.key === "rosary" ? rosary !== null : t.key !== "notifications" || (history !== null && history.settings.save))
         .map(t => t.key === "rosary" ? Object.assign({}, t, { label: (C.LABELS[rosary.language] || C.LABELS.en).rosary }) : t)
     // Network and Bluetooth have a quick button for an icon, so they aren't among the tabs' own.
@@ -161,14 +168,14 @@ Item {
     readonly property var guests: tab === "icons" ? [{ key: "icons", label: "Icons", icon: "window-pin" }] : tabItems.filter(t => t.key === tab && !pinnedItems.includes(t) && !buttonItems.includes(t))
     // The tabs the keyboard steps through, in order (the ⋯ menu isn't one).
     readonly property var tabKeys: pinnedItems.concat(guests, buttonItems).map(t => t.key)
-    readonly property bool wantsKeyboard: tab === "clipboard" || tab === "notes" || tab === "todo" || tab === "rosary"
+    readonly property bool wantsKeyboard: tab === "clipboard" || tab === "notes" || tab === "todo" || tab === "vault" || tab === "rosary"
                                           || (bluetoothTab.item !== null && bluetoothTab.item.wantsCode)
                                           || (networkTab.item !== null && networkTab.item.wantsKeyboard)
     // Home and Screens are shorter than the other tabs; the island shrinks to them. 0 means use the full height.
     readonly property real fitHeight: tab === "home" ? tabContent.y + homeTab.implicitHeight
                                       : tab === "screens" && screensTab.item ? tabContent.y + screensTab.item.implicitHeight : 0
     readonly property bool typing: (clipboardTab.item && clipboardTab.item.typing) || (notesTab.item && notesTab.item.typing)
-                                   || (todoTab.item && todoTab.item.typing) || (bluetoothTab.item && bluetoothTab.item.typing)
+                                   || (todoTab.item && todoTab.item.typing) || (vaultTab.item && vaultTab.item.typing) || (bluetoothTab.item && bluetoothTab.item.typing)
                                    || (networkTab.item && networkTab.item.typing)
                                    || (iconsTab.item && iconsTab.item.typing)
                                    || (screensTab.item && screensTab.item.typing)
@@ -204,11 +211,16 @@ Item {
         onTriggered: panel.finishUndo()
     }
 
-    // Puts the keyboard where the current tab wants it: the clipboard's search box.
+    // Puts the keyboard where the current tab wants it: the search box of the clipboard and the passwords.
     function focusTab() {
         if (tab === "clipboard" && clipboardTab.item)
             clipboardTab.item.focusSearch()
+        else if (tab === "vault" && vaultTab.item)
+            vaultTab.item.focusSearch()
     }
+
+    // An addon's popup gives the keyboard to the panel itself.
+    onActiveFocusChanged: if (activeFocus && tab === "vault") focusTab()
 
     function pickTab(key) {
         tab = key
@@ -637,7 +649,7 @@ Item {
             objectName: "systemTab"
             anchors.fill: parent
             active: panel.tab === "system"
-            sourceComponent: SystemTab { stats: SystemStats }
+            sourceComponent: SystemTab { stats: SystemStats; graphics: panel.graphics }
         }
         // Which icons are pinned and which go in the ⋯ menu.
         Loader {
@@ -733,6 +745,17 @@ Item {
                 } : null
                 hour12: panel.hour12
                 now: panel.clock
+            }
+        }
+        Loader {
+            id: vaultTab
+            objectName: "vaultTab"
+            anchors.fill: parent
+            active: panel.tab === "vault" && panel.hasVault
+            onLoaded: panel.focusTab()
+            sourceComponent: VaultTab {
+                source: panel.vault
+                onCloseRequested: panel.closeRequested()
             }
         }
     }
