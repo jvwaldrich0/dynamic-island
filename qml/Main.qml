@@ -152,6 +152,15 @@ Window {
 
     TodoStore { id: todoStore }
 
+    VaultLink {
+        id: vaultLink
+        // With its tab on show, the tab says so.
+        onCleared: {
+            if (allowed && !island.open && !addonBar.popupOpen && !SystemStatus.dndActive(fullScreen.active))
+                root.queueAlert({ kind: "job", ok: true, title: "Clipboard cleared", body: "What Vitro KeePass copied is gone from it" }, 3000)
+        }
+    }
+
     NotificationLog { id: notificationLog }
 
     NotificationHistory {
@@ -918,6 +927,7 @@ Window {
                 clipboard: clipboardHistory
                 notes: notesStore
                 todos: todoStore
+                vault: vaultLink
                 lyrics: lyricsSource
                 holidays: holidaySource
                 observances: prefs.calendar.observances

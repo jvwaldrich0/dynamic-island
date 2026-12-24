@@ -90,6 +90,8 @@ FocusScope {
     property var clipboard: null
     property var notes: null
     property var todos: null
+    // VaultLink, for the panel's Passwords tab.
+    property var vault: null
     property var lyrics: null
     // Holiday calendar (CalendarSource) for the panel's calendar and Up next.
     property var holidays: null

@@ -23,7 +23,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 - **One place for alerts.** Volume, brightness, notifications, downloads, meetings about to start.
 - **Music at a glance.** Cover, level meter and synced lyrics, with a seek bar when you point at it.
-- **Your own bar around it.** Twenty-nine addons, from the system tray to your graphics card, most with a popup of their own.
+- **Your own bar around it.** Thirty-one addons, from the system tray to your graphics card, most with a popup of their own.
 - **Your day in one click.** Calendar, weather, next events, timer and to-dos.
 - **Works where you are.** The same build runs on Wayland and on X11.
 - **Yours to shape.** Notch or floating pill, any colour, any size, and every alert can be turned off.
@@ -138,6 +138,7 @@ The panel opens on Home. The other tabs are one click, or one number key, away.
 - **Sound mixer:** output and input devices, mic level, and volume for each app.
 - **Notifications:** the saved ones from the last 7 days, grouped by app, with new ones marked. Click one to open its app. In Settings you choose how long they're kept and which kinds and apps are saved.
 - **To-Do:** add tasks, tick them off and clear the done ones.
+- **Passwords:** with [Vitro KeePass](https://github.com/jvwaldrich0/vitro-keepass) installed, find an entry of the open vault and copy its password, username or one-time code. Enter copies the password and closes the panel. It says how long until the clipboard is cleared, and when it was. The app does the copying: the island gets the names of the entries, never a password. Vitro KeePass has to let it in first, in its preferences.
 - **Rosary:** the day's mysteries, one prayer at a time (if turned on). See [Catholic prayer](#catholic-prayer).
 - **System:** how busy the processor is and how hot (a one minute graph), memory, graphics, drive space, battery, network speed, and the three apps using the most. Stop closes an app the normal way, after asking. It reads nothing while the tab is closed.
 - **Bluetooth:** on the left your paired devices, with how much battery each has left; click one to connect or disconnect it, or point at it and use the bin to forget it. On the right, Search looks for new devices for half a minute; click one to pair and connect it, with any code or PIN asked for right there. The two switches turn Bluetooth on or off and make the computer visible to other devices. Opens from the Bluetooth button, and only when the computer has Bluetooth.
@@ -234,7 +235,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **Screen brightness** | How bright each screen is | A slider for each screen. Scrolling on the block changes them all |
 | **Night Light** | How warm Plasma's Night Light makes the screen, or that it's off | A switch and a slider for how warm it gets. Scrolling changes it too. By day, the screen shows the new warmth for a moment |
 | **Market prices** | Crypto, gold, silver and other metals, and stocks from B3 and the US exchanges, in the currency you choose, with the day's change. Several take turns. | All of them, each with its icon and a small chart of its day, and the latest news about them. A click opens one in the browser |
-| **The panel's tabs** | Timer, sound mixer, notifications, to-do, clipboard, notes, shelf, quick links, colours, rosary and updates, each as an icon with its number | That tab on its own |
+| **The panel's tabs** | Timer, sound mixer, notifications, to-do, passwords, clipboard, notes, shelf, quick links, colours, rosary and updates, each as an icon with its number | That tab on its own |
 
 - **Arranging them:** in Settings → Addons, drag each one to the left or the right of the island, in the order you want, or out of use. A click opens its options. From the keyboard, the arrows move the chosen one and <kbd>Delete</kbd> takes it out.
 - **Place:** next to the island or in the screen's corners.
@@ -436,7 +437,7 @@ The gear button in the panel opens Settings.
 
 The same build runs on both; it picks the right way when it starts. X11 has no layer shell, so there the island is a borderless window that KWin treats as an on-screen display, centred at the top of the primary screen. What differs:
 
-- A tab you type in (clipboard history, notes, To-Do) takes the keyboard as soon as it shows, and closing the panel gives it back to the window you were in.
+- A tab you type in (clipboard history, notes, To-Do, Passwords) takes the keyboard as soon as it shows, and closing the panel gives it back to the window you were in.
 - While KWin's compositing is off (Alt+Shift+F12), nothing can be see-through, so the island is clipped to its shape and its edges look rougher.
 
 ## Privacy
@@ -476,6 +477,7 @@ Lyrics, each lyrics source and cover lookups can be turned off in Settings → B
 | Clipboard history | `~/.local/share/dynamic-island/clipboard` |
 | Notes | `~/.local/share/dynamic-island/notes`, one text file per note |
 | To-Do list | `~/.local/share/dynamic-island/todo.json`, or in [Vitro Tasks](https://github.com/jvwaldrich0/vitro-tasks) when it is installed: the island then shows what is due today or overdue there |
+| Passwords | Nothing is kept here. They stay in [Vitro KeePass](https://github.com/jvwaldrich0/vitro-keepass) |
 | Saved notifications | `~/.local/share/dynamic-island/notifications.json` (only you can read it, since it holds message text) |
 
 </details>
