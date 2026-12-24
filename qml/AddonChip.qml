@@ -80,7 +80,7 @@ Item {
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
                              gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices, bluetooth: bluetooth, network: network,
-                             brightness: brightness, nightlight: nightlight, jobs: jobs, failures: failures, disks: disks })[chip.addon.id] || tab
+                             brightness: brightness, nightlight: nightlight, jobs: jobs, failures: failures, disks: disks, store: store })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -468,6 +468,25 @@ Item {
             Label {
                 objectName: "addonFailures"
                 text: broken.fresh
+            }
+        }
+    }
+    Component {
+        id: store
+        Row {
+            id: updates
+            spacing: 6
+            readonly property var now: chip.bar.store ? chip.bar.store.state : ({})
+            // Nothing to say most of the time, so it isn't there.
+            readonly property bool empty: !(now.count > 0 || now.active || now.restart)
+            Glyph {
+                source: updates.now.restart && !updates.now.active ? "system-reboot-symbolic" : "system-software-update-symbolic"
+                color: updates.now.restart && !updates.now.active ? "#ff9f0a" : palette.windowText
+            }
+            Label {
+                objectName: "addonStore"
+                visible: text !== ""
+                text: updates.now.active ? (updates.now.percent >= 0 ? updates.now.percent + "%" : "…") : updates.now.count > 0 ? updates.now.count : ""
             }
         }
     }
