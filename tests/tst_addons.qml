@@ -1549,6 +1549,42 @@ TestCase {
         press(findChild(popup, "failuresClear"))
         compare(logs.log[1], "forget")
     }
+    Component {
+        id: disksMock
+        QtObject {
+            property var disks: []
+            property var log: []
+            function open(path) { log.push(path) }
+            function look() { log.push("look") }
+        }
+    }
+    function test_disks() {
+        const disks = createTemporaryObject(disksMock, tc)
+        const one = (path, free, props) => Object.assign({ path: path, name: path.slice(1) || "Computer", size: 500e9, used: 500e9 - free, free: free, level: 0, removable: false, readOnly: false }, props)
+        const bar = make(["disks"], { island: playing({}), disks: disks })
+        compare(bar.shapes.length, 0) // without the app
+        disks.disks = [one("/image", 0, { readOnly: true, level: 0 }), one("/usb", 1e9, { removable: true })]
+        compare(bar.shapes.length, 0) // nothing that can fill up by itself
+        disks.disks = [one("/", 90e9), one("/<b>data", 60e9), one("/usb", 1e9, { removable: true })]
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        compare(findChild(block, "addonDisks").text, "60 GB")
+        disks.disks = [one("/", 9e9, { level: 1 }), one("/<b>data", 1.204e12, { size: 2e12 }), one("/usb", 1e9, { size: 32e9, removable: true, level: 2 })]
+        compare(findChild(block, "addonDisks").text, "1 GB")
+        press(settled(pod(bar, "right0")))
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        compare(disks.log, ["look"])
+        compare(findChild(findChild(popup, "disk"), "diskFree").text, "9 GB of 500 GB")
+        compare(L.diskSize(1.204e12) + " of " + L.diskSize(2e12) + ", " + L.diskSize(4.2e6), "1.2 TB of 2 TB, 4 MB")
+        press(findChild(popup, "disk"))
+        compare(disks.log[1], "/")
+        tryCompare(popup, "visible", false)
+        press(settled(pod(bar, "right0")))
+        tryCompare(popup, "grown", 1)
+        press(findChild(popup, "disksClean"))
+        compare(disks.log[3], "cleanup")
+    }
     function test_jobs() {
         const island = playing({})
         const job = props => Object.assign({ startMs: 0, title: "Extracting Files", descriptionValue1: "/home/ana/a.zip", percent: 40, key: ":1.5 /job" }, props)

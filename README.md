@@ -23,7 +23,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 - **One place for alerts.** Volume, brightness, notifications, downloads, meetings about to start.
 - **Music at a glance.** Cover, level meter and synced lyrics, with a seek bar when you point at it.
-- **Your own bar around it.** Thirty-four addons, from the system tray to your graphics card, most with a popup of their own.
+- **Your own bar around it.** Thirty-five addons, from the system tray to your graphics card, most with a popup of their own.
 - **Your day in one click.** Calendar, weather, next events, timer and to-dos.
 - **Works where you are.** The same build runs on Wayland and on X11.
 - **Yours to shape.** Notch or floating pill, any colour, any size, and every alert can be turned off.
@@ -39,7 +39,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 | | |
 |---|---|
-| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, network, Bluetooth, screen brightness, Night Light, market prices, running downloads and copies, failed services, date, and every tab of the panel. See [Addons](#addons). |
+| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, network, Bluetooth, screen brightness, Night Light, market prices, running downloads and copies, failed services, free space, date, and every tab of the panel. See [Addons](#addons). |
 | **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
 | **Search and ask** | One box for apps, files, settings and sums. Turn on [Ask Claude](#ask-claude) and it answers your questions in a floating window. See [Search](#search). |
 | **Top bar** | Maximize a window and the island and the addons join into one bar above it, then come apart when you restore it. See [Top bar](#top-bar). |
@@ -179,7 +179,7 @@ Short alerts pop up in the pill for:
 - An earthquake felt near you, in Indonesia only. Every 2 minutes the island downloads BMKG's public list of felt earthquakes and works out the distance on your computer, so BMKG never learns where you are. Click it for BMKG's page.
 - A VPN connecting or dropping, Tailscale and WireGuard included.
 - Memory reaching 90% used, and the processor staying at 95°C or more for a minute. It can also warn when the processor stays busy for a minute, which is off at first, since a long build or a game does that too. Choose the limits in Settings → Alerts. Each warns once, then again only after it has come back down by 10. A click opens the System tab.
-- A drive getting past 90% full, once until it drops back under 85%. Click it to open Filelight (or the file manager) on your home folder.
+- A drive getting past 90% full, once until it drops back under 85%. Click it to open [Vitro Cleaner](https://github.com/jvwaldrich0/vitro-cleaner), Filelight or the file manager. With the notices of Vitro Cleaner on, those come instead, for every disk.
 
 Every notification is saved, even ones that never popped up (because of do not disturb, a locked screen, or the panel being open).
 
@@ -239,6 +239,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **Market prices** | Crypto, gold, silver and other metals, and stocks from B3 and the US exchanges, in the currency you choose, with the day's change. Several take turns. | All of them, each with its icon and a small chart of its day, and the latest news about them. A click opens one in the browser |
 | **Downloads, copies and archives** | How far they are together, while something runs | Each one with its progress and time left, and a button to stop those of Vitro Archive |
 | **Failed services** | How many failed, until you look at them. Needs [Vitro Logs](https://github.com/jvwaldrich0/vitro-logs) | Each one with the reason; a click opens its log. *Clear* empties the list |
+| **Free space** | What is left on the fullest disk, orange or red when it is little. Needs [Vitro Cleaner](https://github.com/jvwaldrich0/vitro-cleaner) | Every disk; a click shows what takes the room there. *Clean up…* opens its cleaning, which deletes nothing before you choose |
 | **Search** | A magnifying glass | The island's [search](#search), without its key |
 | **The panel's tabs** | Timer, sound mixer, notifications, to-do, passwords, clipboard, notes, shelf, quick links, colours, rosary and updates, each as an icon with its number | That tab on its own |
 

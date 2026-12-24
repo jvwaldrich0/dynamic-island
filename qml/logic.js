@@ -1284,6 +1284,8 @@ function gb(bytes) {
     const g = bytes / 1e9
     return g < 99.95 && Math.abs(g - Math.round(g)) >= 0.05 ? g.toFixed(1) : String(Math.round(g))
 }
+// "61.4 GB", "2 TB"
+function diskSize(bytes) { return bytes >= 999.5e9 ? gb(bytes / 1e3) + " TB" : bytes >= 1e9 ? gb(bytes) + " GB" : formatSize(bytes) }
 
 // Notification history. Plasma's own parts count as System; anything without a desktop entry
 // (notify-send, scripts) is Others and is told apart by its app name.

@@ -127,7 +127,7 @@ Item {
             active: popup.visible
             focus: true
             sourceComponent: !popup.addonId ? null : ({ agenda: agendaCard, gpu: gpuCard, profile: profileCard, session: sessionCard, menu: menuCard, hours: hoursCard, phone: phoneCard, prices: pricesCard, bluetooth: bluetoothCard,
-                                                             jobs: jobsCard, failures: failuresCard, brightness: brightnessCard, nightlight: nightCard })[popup.plan.kind] || tabCard
+                                                             jobs: jobsCard, failures: failuresCard, disks: disksCard, brightness: brightnessCard, nightlight: nightCard })[popup.plan.kind] || tabCard
         }
     }
 
@@ -223,6 +223,19 @@ Item {
             onCleared: {
                 popup.bar.closePopup()
                 popup.bar.logs.forget()
+            }
+        }
+    }
+    Component {
+        id: disksCard
+        DisksCard {
+            disks: popup.bar.disks ? popup.bar.disks.disks : []
+            maxHeight: popup.room
+            // What it said may be minutes old.
+            Component.onCompleted: if (popup.bar.disks) popup.bar.disks.look()
+            onPicked: path => {
+                popup.bar.closePopup()
+                popup.bar.disks.open(path)
             }
         }
     }
