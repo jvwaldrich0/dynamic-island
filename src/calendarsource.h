@@ -1,6 +1,7 @@
 #pragma once
 
 #include "calendarlink.h"
+#include "contactslink.h"
 #include "googleaccount.h"
 
 #include <KCalendarCore/MemoryCalendar>
@@ -25,6 +26,8 @@ class CalendarSource : public QObject
     Q_PROPERTY(GoogleAccount *account READ account WRITE setAccount NOTIFY changed)
     // The calendars of Vitro Calendar show along, each event once. May be null.
     Q_PROPERTY(CalendarLink *link READ link WRITE setLink NOTIFY changed)
+    // The birthdays of Vitro Contacts show along. May be null.
+    Q_PROPERTY(ContactsLink *contacts READ contacts WRITE setContacts NOTIFY changed)
     Q_PROPERTY(bool needsSignIn READ needsSignIn NOTIFY changed)
     Q_PROPERTY(bool configured READ isConfigured NOTIFY changed)
     Q_PROPERTY(bool ok READ isOk NOTIFY changed)
@@ -72,8 +75,10 @@ public:
     void setAccount(GoogleAccount *account);
     CalendarLink *link() const { return m_link; }
     void setLink(CalendarLink *link);
+    ContactsLink *contacts() const { return m_contacts; }
+    void setContacts(ContactsLink *contacts);
     bool needsSignIn() const { return m_account && m_account->needsSignIn() && !(linked() && m_link->coversGoogle(m_account->email())); }
-    bool isConfigured() const { return !wanted().isEmpty() || usesAccount() || linked(); }
+    bool isConfigured() const { return !wanted().isEmpty() || usesAccount() || linked() || hasBirthdays(); }
     bool isOk() const { return m_ok || onlyLinked(); }
     bool isLoaded() const { return m_loaded || onlyLinked(); }
     void setTransferTimeout(int ms);
@@ -93,12 +98,15 @@ private:
     QVariantList toVariant(const QList<Occurrence> &occ) const;
 
     bool linked() const { return m_link && m_link->linked(); }
+    bool hasBirthdays() const { return m_contacts && m_contacts->hasBirthdays(); }
     // What the island gets by itself: what Vitro Calendar has up to date isn't asked for twice.
     bool usesAccount() const { return m_account && m_account->isSignedIn() && !(linked() && m_link->coversGoogle(m_account->email())); }
     QStringList wanted() const;
-    bool onlyLinked() const { return linked() && wanted().isEmpty() && !usesAccount(); }
+    bool onlyLinked() const { return (linked() || hasBirthdays()) && wanted().isEmpty() && !usesAccount(); }
     void linkChanged();
     // Both together, by their start.
+    QList<Occurrence> events(QDate from, QDate to) const;
+    // And the birthdays, first in their day.
     QList<Occurrence> all(QDate from, QDate to) const;
     // Starts over after the links or the account changed.
     void restart();
@@ -108,6 +116,7 @@ private:
     QPointer<GoogleAccount> m_account;
     bool m_usedAccount = false;
     QPointer<CalendarLink> m_link;
+    QPointer<ContactsLink> m_contacts;
     QStringList m_wanted;
     QStringList m_urls;
     // Last good download per link, parsed, kept when a later fetch fails, and its fingerprint.

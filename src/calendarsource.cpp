@@ -190,6 +190,18 @@ void CalendarSource::setLink(CalendarLink *link)
     linkChanged();
 }
 
+void CalendarSource::setContacts(ContactsLink *contacts)
+{
+    if (contacts == m_contacts)
+        return;
+    if (m_contacts)
+        disconnect(m_contacts, nullptr, this, nullptr);
+    m_contacts = contacts;
+    if (contacts)
+        connect(contacts, &ContactsLink::changed, this, &CalendarSource::changed);
+    Q_EMIT changed();
+}
+
 // It can have taken over something that the island got by itself, or given it back.
 void CalendarSource::linkChanged()
 {
@@ -374,6 +386,24 @@ QList<CalendarSource::Occurrence> CalendarSource::forDays(const QList<Occurrence
 }
 
 QList<CalendarSource::Occurrence> CalendarSource::all(QDate from, QDate to) const
+{
+    const QList<Occurrence> events = this->events(from, to);
+    QList<Occurrence> out;
+    const auto birthdays = m_contacts ? m_contacts->birthdays(from, to) : QList<ContactsLink::Birthday>();
+    for (const auto &one : birthdays) {
+        // Google and others have a calendar of birthdays too.
+        const bool there = std::any_of(events.begin(), events.end(), [&one](const Occurrence &o) { return o.allDay && o.start.date() == one.day && o.title.contains(one.name, Qt::CaseInsensitive); });
+        if (!there)
+            out.append({one.title, one.day.startOfDay(), one.day.startOfDay(), true, {}, QStringLiteral("Birthday")});
+    }
+    if (out.isEmpty())
+        return events;
+    out += events;
+    std::stable_sort(out.begin(), out.end(), [](const Occurrence &a, const Occurrence &b) { return a.start < b.start; });
+    return out;
+}
+
+QList<CalendarSource::Occurrence> CalendarSource::events(QDate from, QDate to) const
 {
     const auto own = expand(m_parsed.values(), from.startOfDay(), to.addDays(1).startOfDay());
     if (!linked())
