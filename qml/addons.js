@@ -28,6 +28,8 @@ const CATALOG = [
     { id: "notes", name: "Notes", icon: "document-edit-symbolic", side: "right", options: {} },
     { id: "shelf", name: "Shelf", icon: "folder-download-symbolic", side: "right", options: { info: true } },
     { id: "links", name: "Quick links", icon: "link-symbolic", side: "right", options: {} },
+    // The island's own search box.
+    { id: "search", name: "Search", icon: "search-symbolic", side: "right", options: {} },
     { id: "color", name: "Colour picker", icon: "color-picker-symbolic", side: "right", options: {} },
     { id: "rosary", name: "Rosary", icon: "qrc:/data/rosary.svg", side: "right", options: {} },
     { id: "updates", name: "Updates", icon: "system-software-update", side: "right", options: { info: true } },

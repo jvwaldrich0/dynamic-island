@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QTimer>
 #include <QVariantList>
 #include <qqmlintegration.h>
@@ -53,6 +54,10 @@ public:
     // Every app that belongs in a menu, as in frequent.
     Q_INVOKABLE static QVariantList installed();
 
+    // The documents of this list whose name, or that of their folder, has every word of the query, in
+    // the same order and as in results.
+    static QVariantList documents(const QStringList &paths, const QString &query, int most);
+
     // The apps with these ids ("org.kde.dolphin.desktop") that still exist and belong in a menu.
     static QVariantList apps(const QStringList &ids, int most);
 
@@ -72,4 +77,6 @@ private:
     QString m_query;
     QVariantList m_results;
     QVariantList m_frequent;
+    // What Vitro Markdown opened last, newest first; none without it.
+    QStringList m_documents;
 };
