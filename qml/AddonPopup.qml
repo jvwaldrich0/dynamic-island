@@ -127,7 +127,7 @@ Item {
             active: popup.visible
             focus: true
             sourceComponent: !popup.addonId ? null : ({ agenda: agendaCard, gpu: gpuCard, profile: profileCard, session: sessionCard, menu: menuCard, hours: hoursCard, phone: phoneCard, prices: pricesCard, bluetooth: bluetoothCard,
-                                                             brightness: brightnessCard, nightlight: nightCard })[popup.plan.kind] || tabCard
+                                                             jobs: jobsCard, failures: failuresCard, brightness: brightnessCard, nightlight: nightCard })[popup.plan.kind] || tabCard
         }
     }
 
@@ -199,6 +199,30 @@ Item {
             onPairing: {
                 popup.bar.closePopup()
                 popup.bar.bluetooth.pair()
+            }
+        }
+    }
+    Component {
+        id: jobsCard
+        JobsCard {
+            jobs: popup.bar.island ? popup.bar.island.jobs : { shown: [], count: 0, percent: 0 }
+            maxHeight: popup.room
+            onCancelled: job => popup.bar.island.jobCancelRequested(job)
+        }
+    }
+    Component {
+        id: failuresCard
+        FailuresCard {
+            failures: popup.bar.logs ? popup.bar.logs.failures : []
+            now: popup.bar.now.getTime()
+            maxHeight: popup.room
+            onPicked: failure => {
+                popup.bar.closePopup()
+                popup.bar.logs.open(failure.user, failure.unit)
+            }
+            onCleared: {
+                popup.bar.closePopup()
+                popup.bar.logs.forget()
             }
         }
     }

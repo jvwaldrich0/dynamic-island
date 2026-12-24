@@ -420,21 +420,21 @@ Item {
 
     Row {
         objectName: "memoryAlert"
-        visible: view.a.kind === "memory" || view.a.kind === "heat"
+        visible: ["cpu", "memory", "heat"].includes(view.a.kind)
         anchors.centerIn: parent
         spacing: 8
         Kirigami.Icon {
             anchors.verticalCenter: parent.verticalCenter
             width: 16
             height: 16
-            source: view.a.kind === "heat" ? "temperature-warm-symbolic" : "dialog-memory-symbolic"
+            source: view.a.kind === "heat" ? "temperature-warm-symbolic" : view.a.kind === "cpu" ? "cpu" : "dialog-memory-symbolic"
             fallback: "dialog-warning"
             color: "#ff9f0a"
             isMask: true
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: view.a.kind === "heat" ? "Processor " + Math.round(view.a.value || 0) + "°C" : "Memory " + Math.round(view.a.value || 0) + "% full"
+            text: view.a.kind === "memory" ? "Memory " + Math.round(view.a.value || 0) + "% full" : "Processor " + Math.round(view.a.value || 0) + (view.a.kind === "heat" ? "°C" : "% busy")
             color: palette.windowText
             font.pixelSize: 13
             font.weight: Font.DemiBold
@@ -442,7 +442,7 @@ Item {
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: view.a.kind === "heat" ? "running hot" : "close some apps"
+            text: view.a.kind === "heat" ? "running hot" : view.a.kind === "cpu" ? "for a minute" : "close some apps"
             color: palette.placeholderText
             font.pixelSize: 12
         }

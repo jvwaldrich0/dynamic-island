@@ -9,7 +9,7 @@ const CATALOG = [
     { id: "claude", name: "AI usage: Claude and Codex", side: "left", options: { limit: "session", remaining: false, hidden: [], order: [] } },
     { id: "date", name: "Date, time and weather", side: "left", options: { format: "short", clock: true, weather: true } },
     { id: "weather", name: "Weather", side: "right", options: { city: false } },
-    { id: "system", name: "Processor and memory", side: "right", options: { cpu: true, memory: true, heat: false, clock: false, disk: false, network: false, uptime: false } },
+    { id: "system", name: "Processor, memory, heat and network", side: "right", options: { cpu: true, memory: true, heat: true, clock: false, disk: false, network: true, uptime: false } },
     { id: "gpu", name: "NVIDIA graphics", side: "right", options: { use: true, heat: true, memory: false, power: false, clock: false } },
     { id: "battery", name: "Battery", side: "right", options: { percent: true } },
     { id: "tray", name: "System tray", side: "right", options: { size: 18, passive: false, hidden: [] } },
@@ -23,10 +23,17 @@ const CATALOG = [
     { id: "mixer", name: "Sound mixer", icon: "audio-volume-high-symbolic", side: "right", options: { info: true } },
     { id: "notifications", name: "Notifications", icon: "notifications", side: "right", options: { info: true } },
     { id: "todo", name: "To-Do", icon: "view-list-symbolic", side: "right", options: { info: true } },
+    { id: "vault", name: "Passwords: Vitro KeePass", icon: "password-copy-symbolic", side: "right", options: {} },
     { id: "clipboard", name: "Clipboard history", icon: "edit-paste-symbolic", side: "right", options: {} },
     { id: "notes", name: "Notes", icon: "document-edit-symbolic", side: "right", options: {} },
     { id: "shelf", name: "Shelf", icon: "folder-download-symbolic", side: "right", options: { info: true } },
     { id: "links", name: "Quick links", icon: "link-symbolic", side: "right", options: {} },
+    // What the island shows on its pill too; there while something runs.
+    { id: "jobs", name: "Downloads, copies and archives", icon: "download-symbolic", side: "right", options: {} },
+    // There while something that failed wasn't looked at yet.
+    { id: "failures", name: "Failed services: Vitro Logs", icon: "script-error-symbolic", side: "right", options: {} },
+    // The island's own search box.
+    { id: "search", name: "Search", icon: "search-symbolic", side: "right", options: {} },
     { id: "color", name: "Colour picker", icon: "color-picker-symbolic", side: "right", options: {} },
     { id: "rosary", name: "Rosary", icon: "qrc:/data/rosary.svg", side: "right", options: {} },
     { id: "updates", name: "Updates", icon: "system-software-update", side: "right", options: { info: true } },
@@ -51,13 +58,14 @@ const POPUPS = {
     system: { kind: "system", w: 824, h: 334 }, battery: { kind: "system", w: 824, h: 334 },
     gpu: { kind: "gpu", w: 300, h: 0 }, profile: { kind: "profile", w: 280, h: 0 }, session: { kind: "session", w: 230, h: 0 },
     music: { kind: "music", w: 824, h: 334, fixed: true }, timer: { kind: "timer", w: 620, h: 334, fixed: true }, mixer: { kind: "mixer", w: 824, h: 334 },
-    notifications: { kind: "notifications", w: 520, h: 334 }, todo: { kind: "todo", w: 420, h: 334 },
+    notifications: { kind: "notifications", w: 520, h: 334 }, todo: { kind: "todo", w: 420, h: 334 }, vault: { kind: "vault", w: 420, h: 334 },
     clipboard: { kind: "clipboard", w: 620, h: 334 }, notes: { kind: "notes", w: 720, h: 334 }, shelf: { kind: "shelf", w: 520, h: 260 },
     links: { kind: "links", w: 520, h: 260 }, color: { kind: "color", w: 620, h: 300, fixed: true }, rosary: { kind: "rosary", w: 760, h: 334 },
     updates: { kind: "updates", w: 520, h: 334 }, menu: { kind: "menu", w: 0, h: 0, pad: 6, corner: 14 },
     hours: { kind: "hours", w: 220, h: 0 }, phone: { kind: "phone", w: 300, h: 0 },
     prices: { kind: "prices", w: 330, h: 0 }, bluetooth: { kind: "bluetooth", w: 280, h: 0 },
     network: { kind: "network", w: 640, h: 334 },
+    jobs: { kind: "jobs", w: 320, h: 0 }, failures: { kind: "failures", w: 340, h: 0 },
     brightness: { kind: "brightness", w: 300, h: 0 }, nightlight: { kind: "nightlight", w: 300, h: 0 }
 }
 function popup(id) { return POPUPS[id] || null }
@@ -66,7 +74,7 @@ function extraHeight(stretch) { return Math.round(334 * (stretch - 1)) }
 // A tab's height in its popup: stretched, but never past the room there is below the blocks. A fixed
 // one shows all it has already, and would only get empty space.
 function popupHeight(plan, stretch, room) { return plan.fixed ? plan.h : Math.max(plan.h, Math.min(Math.round(plan.h * stretch), room)) }
-const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu", "hours", "phone", "prices", "bluetooth", "brightness", "nightlight"]
+const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu", "hours", "phone", "prices", "bluetooth", "jobs", "failures", "brightness", "nightlight"]
 function isTab(kind) { return !OWN_CARDS.includes(kind) }
 
 // The Session popup's choices, of the ones this computer has: { key, label, icon, asks }. asks is the
@@ -137,6 +145,8 @@ function tabThere(id, island) {
         return !!island.history && island.history.settings.save === true
     if (id === "updates")
         return island.updates > 0
+    if (id === "vault")
+        return !!island.vault && island.vault.available
     return true
 }
 // The number beside a tab's icon, or "".
@@ -144,6 +154,8 @@ function tabInfo(id, island) {
     if (!island)
         return ""
     const count = n => n > 0 ? String(n) : ""
+    if (id === "timer" && island.timer && island.timer.rings && island.timer.rings.length)
+        return "Ringing"
     if (id === "timer")
         return island.timerActive ? L.formatTime((island.timer.paused ? island.timer.pausedRemainingMs : island.timer.remainingMs) * 1000) : ""
     if (id === "mixer") {
