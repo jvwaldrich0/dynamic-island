@@ -117,7 +117,7 @@ FocusScope {
     readonly property bool hovered: hover.hovered
     // Not named `state`: Item already has a `state` property.
     readonly property bool timerActive: timer !== null && (timer.running || timer.paused)
-    readonly property var activities: L.activities(island.playing && !musicMoved, timerActive, jobs.count > 0)
+    readonly property var activities: L.activities(island.playing && !musicMoved, timerActive, jobs.count > 0, game !== null)
     property int current: 0
     readonly property string activity: activities.length > 0 ? activities[current % activities.length] : ""
     property int cycleInterval: 6000
@@ -186,6 +186,17 @@ FocusScope {
     // Running jobs as JobsModel.summary gives them: { shown, count, percent }.
     property var jobs: ({ shown: [], count: 0, percent: 0 })
     // At most 4 rows when pointed at; past that, 3 rows and a "+N more" row.
+    // GamesLink, or null: the game that runs has a turn on the pill.
+    property var games: null
+    readonly property var game: games && games.state.running && games.state.running[0] || null
+    property string gameText: ""
+    Timer {
+        interval: 15000
+        repeat: true
+        triggeredOnStart: true
+        running: island.showGame
+        onTriggered: island.gameText = L.playTime(island.games.clock() - island.game.from)
+    }
     readonly property int jobRows: Math.min(jobs.count, 4)
     property bool panelTime: true
     property bool panelDate: true
@@ -1082,6 +1093,7 @@ FocusScope {
     readonly property bool showMusic: activity === "music" && (mode === "compact" || mode === "peek")
     readonly property bool showTimer: activity === "timer" && (mode === "compact" || mode === "peek")
     readonly property bool showJobs: activity === "jobs" && (mode === "compact" || mode === "peek")
+    readonly property bool showGame: game !== null && activity === "game" && (mode === "compact" || mode === "peek")
     readonly property color jobInk: Qt.lighter(palette.accent, 1.45)
     readonly property color jobTile: Qt.rgba(palette.accent.r, palette.accent.g, palette.accent.b, 0.22)
     // Pomodoro phases colour the countdown: tomato while focusing, green on a break.
@@ -1391,6 +1403,101 @@ FocusScope {
         JobChip {
             anchors.right: timerCountdown.left
             anchors.rightMargin: 8
+        }
+    }
+
+    Slide {
+        inset: island.timeInset
+        shown: island.showGame
+
+        Kirigami.Icon {
+            id: gameIcon
+            readonly property int side: island.mode === "peek" ? 24 : 16
+            x: island.mode === "peek" ? 16 : 10
+            anchors.verticalCenter: parent.verticalCenter
+            width: side
+            height: side
+            source: "input-gamepad-symbolic"
+            color: palette.windowText
+            isMask: true
+        }
+        Text {
+            objectName: "gameTitle"
+            visible: island.mode === "compact"
+            anchors.left: gameIcon.right
+            anchors.leftMargin: 8
+            anchors.right: gameChip.visible ? gameChip.left : gameTime.left
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            text: L.gameName(island.game)
+            textFormat: Text.PlainText
+            color: palette.windowText
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
+        }
+        Text {
+            id: gameTime
+            objectName: "gameTime"
+            visible: island.mode === "compact"
+            anchors.right: parent.right
+            anchors.rightMargin: 12 + island.indicatorWidth
+            anchors.verticalCenter: parent.verticalCenter
+            text: island.gameText
+            color: palette.placeholderText
+            font.pixelSize: 12
+            font.features: { "tnum": 1 }
+        }
+        JobChip {
+            id: gameChip
+            anchors.right: gameTime.left
+            anchors.rightMargin: 8
+        }
+        Column {
+            visible: island.mode === "peek"
+            anchors.left: gameIcon.right
+            anchors.leftMargin: 12
+            anchors.right: gameHold.left
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            Text {
+                objectName: "peekGame"
+                width: parent.width
+                text: L.gameName(island.game)
+                textFormat: Text.PlainText
+                color: palette.windowText
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+            Text {
+                objectName: "peekGameTime"
+                width: parent.width
+                text: island.gameText + (island.games && island.games.state.holding ? " · notices held" : "")
+                color: palette.placeholderText
+                font.pixelSize: 12
+                elide: Text.ElideRight
+            }
+        }
+        // Hold notices while games run, or let them through.
+        ControlButton {
+            id: gameHold
+            objectName: "peekGameHold"
+            visible: island.mode === "peek"
+            anchors.right: gameOpen.left
+            anchors.verticalCenter: parent.verticalCenter
+            iconName: island.games && island.games.state.hold ? "notifications-disabled-symbolic" : "notifications-symbolic"
+            onClicked: island.games.hold(!island.games.state.hold)
+        }
+        ControlButton {
+            id: gameOpen
+            objectName: "peekGameOpen"
+            visible: island.mode === "peek"
+            anchors.right: parent.right
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            iconName: "window-new-symbolic"
+            onClicked: island.games.open(island.game.key)
         }
     }
 

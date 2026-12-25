@@ -410,7 +410,7 @@ function wheelSteps(accum, delta) {
 }
 
 // Things currently going on, in the order the closed pill cycles through them.
-function activities(hasPlayer, timerActive, hasJobs) {
+function activities(hasPlayer, timerActive, hasJobs, hasGame) {
     const list = []
     if (hasPlayer)
         list.push("music")
@@ -418,7 +418,27 @@ function activities(hasPlayer, timerActive, hasJobs) {
         list.push("timer")
     if (hasJobs)
         list.push("jobs")
+    if (hasGame)
+        list.push("game")
     return list
+}
+
+// Vitro Games holds the notices because somebody asked for it, so also over a full-screen game: only critical ones come through.
+function gameHolds(state, critical) {
+    return !!state.holding && !critical
+}
+// "0 min", "42 min", "1 h 05 min"
+function playTime(ms) {
+    const mins = Math.max(0, Math.floor(ms / 60000))
+    return mins < 60 ? mins + " min" : Math.floor(mins / 60) + " h " + String(mins % 60).padStart(2, "0") + " min"
+}
+// One that is hidden in Vitro Games has no name here.
+function gameName(game) {
+    return game && game.name || "A game"
+}
+const GAME_TROUBLE = { "unknown": "It isn't installed any more", "away": "Its disk isn't there", "launcher": "Its launcher isn't installed any more" }
+function gameTrouble(why) {
+    return Object.keys(GAME_TROUBLE).includes(why) ? GAME_TROUBLE[why] : "Vitro Games says it couldn't be started"
 }
 
 // A name for a calendar link that leaves out its secret part.

@@ -34,6 +34,7 @@ const CATALOG = [
     { id: "failures", name: "Failed services: Vitro Logs", icon: "script-error-symbolic", side: "right", options: {} },
     { id: "store", name: "Updates: Vitro Store", icon: "system-software-update-symbolic", side: "right", options: {} },
     { id: "backup", name: "Last backup: Vitro Backup", icon: "backup-symbolic", side: "right", options: {} },
+    { id: "games", name: "Games: Vitro Games", icon: "input-gamepad-symbolic", side: "right", options: {} },
     { id: "disks", name: "Free space: Vitro Cleaner", icon: "drive-harddisk-symbolic", side: "right", options: {} },
     // The island's own search box.
     { id: "search", name: "Search", icon: "search-symbolic", side: "right", options: {} },
@@ -68,7 +69,7 @@ const POPUPS = {
     hours: { kind: "hours", w: 220, h: 0 }, phone: { kind: "phone", w: 300, h: 0 },
     prices: { kind: "prices", w: 330, h: 0 }, bluetooth: { kind: "bluetooth", w: 280, h: 0 },
     network: { kind: "network", w: 640, h: 334 },
-    jobs: { kind: "jobs", w: 320, h: 0 }, failures: { kind: "failures", w: 340, h: 0 }, disks: { kind: "disks", w: 300, h: 0 }, store: { kind: "store", w: 280, h: 0 }, backup: { kind: "backup", w: 280, h: 0 },
+    jobs: { kind: "jobs", w: 320, h: 0 }, failures: { kind: "failures", w: 340, h: 0 }, disks: { kind: "disks", w: 300, h: 0 }, store: { kind: "store", w: 280, h: 0 }, backup: { kind: "backup", w: 280, h: 0 }, games: { kind: "games", w: 290, h: 0 },
     brightness: { kind: "brightness", w: 300, h: 0 }, nightlight: { kind: "nightlight", w: 300, h: 0 }
 }
 function popup(id) { return POPUPS[id] || null }
@@ -77,7 +78,7 @@ function extraHeight(stretch) { return Math.round(334 * (stretch - 1)) }
 // A tab's height in its popup: stretched, but never past the room there is below the blocks. A fixed
 // one shows all it has already, and would only get empty space.
 function popupHeight(plan, stretch, room) { return plan.fixed ? plan.h : Math.max(plan.h, Math.min(Math.round(plan.h * stretch), room)) }
-const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu", "hours", "phone", "prices", "bluetooth", "jobs", "failures", "disks", "store", "backup", "brightness", "nightlight"]
+const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu", "hours", "phone", "prices", "bluetooth", "jobs", "failures", "disks", "store", "backup", "games", "brightness", "nightlight"]
 // The disk that matters most: the one with the worst level, and of those the fullest. What is plugged in counts only when it runs short.
 function fullestDisk(disks) {
     const left = disk => disk.free / Math.max(1, disk.size)

@@ -273,6 +273,15 @@ TestCase {
         compare(r.steps, 0)
     }
 
+    function test_games() {
+        compare([0, -5000, 59999, 60000, 3599999, 3600000, 3900000, 360000000].map(ms => L.playTime(ms)),
+                ["0 min", "0 min", "0 min", "1 min", "59 min", "1 h 00 min", "1 h 05 min", "100 h 00 min"])
+        compare([null, { name: "" }, { name: "Two Doors" }].map(game => L.gameName(game)), ["A game", "A game", "Two Doors"])
+        compare(L.gameTrouble("away"), "Its disk isn't there")
+        compare(L.gameTrouble("toString"), L.gameTrouble("failed"))
+        compare([[{}, false], [{ holding: false }, true], [{ holding: true }, false], [{ holding: true }, undefined], [{ holding: true }, true]]
+                .map(at => L.gameHolds(...at)), [false, false, true, true, false])
+    }
     function test_activities() {
         compare(L.activities(false, false), [])
         compare(L.activities(true, false), ["music"])
@@ -280,6 +289,7 @@ TestCase {
         compare(L.activities(true, true), ["music", "timer"])
         compare(L.activities(true, true, true), ["music", "timer", "jobs"])
         compare(L.activities(false, false, true), ["jobs"])
+        compare(L.activities(true, false, true, true), ["music", "jobs", "game"])
     }
 
     function test_pick_paused_custom_timeout() {

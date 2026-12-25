@@ -127,7 +127,7 @@ Item {
             active: popup.visible
             focus: true
             sourceComponent: !popup.addonId ? null : ({ agenda: agendaCard, gpu: gpuCard, profile: profileCard, session: sessionCard, menu: menuCard, hours: hoursCard, phone: phoneCard, prices: pricesCard, bluetooth: bluetoothCard,
-                                                             jobs: jobsCard, failures: failuresCard, disks: disksCard, store: storeCard, backup: backupCard, brightness: brightnessCard, nightlight: nightCard })[popup.plan.kind] || tabCard
+                                                             jobs: jobsCard, failures: failuresCard, disks: disksCard, store: storeCard, backup: backupCard, games: gamesCard, brightness: brightnessCard, nightlight: nightCard })[popup.plan.kind] || tabCard
         }
     }
 
@@ -235,6 +235,23 @@ Item {
                     return popup.bar.store.look()
                 popup.bar.closePopup()
                 popup.bar.store.open(page)
+            }
+        }
+    }
+    Component {
+        id: gamesCard
+        GamesCard {
+            now: popup.bar.games ? popup.bar.games.state : ({})
+            clock: popup.bar.now
+            at: now && clock && popup.bar.games ? popup.bar.games.clock() : 0
+            onHoldPicked: on => popup.bar.games.hold(on)
+            onStarted: key => {
+                popup.bar.closePopup()
+                popup.bar.games.start(key)
+            }
+            onOpened: page => {
+                popup.bar.closePopup()
+                popup.bar.games.open(page)
             }
         }
     }

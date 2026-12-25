@@ -80,7 +80,7 @@ Item {
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
                              gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices, bluetooth: bluetooth, network: network,
-                             brightness: brightness, nightlight: nightlight, jobs: jobs, failures: failures, disks: disks, store: store, backup: backup })[chip.addon.id] || tab
+                             brightness: brightness, nightlight: nightlight, jobs: jobs, failures: failures, disks: disks, store: store, backup: backup, games: games })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -518,6 +518,23 @@ Item {
             Label {
                 objectName: "addonBackup"
                 text: safe.now.kind ? (safe.now.percent >= 0 ? safe.now.percent + "%" : "…") : safe.now.good > 0 ? L.ago(safe.now.good, chip.bar.now.getTime()) : "Never"
+            }
+        }
+    }
+    Component {
+        id: games
+        Row {
+            id: play
+            spacing: 6
+            readonly property var now: chip.bar.games ? chip.bar.games.state : ({})
+            readonly property var game: now.running && now.running[0] || null
+            readonly property bool empty: !game && !(now.recent && now.recent.length)
+            Glyph { source: "input-gamepad-symbolic" }
+            Label {
+                objectName: "addonGames"
+                visible: text !== ""
+                // Again each minute, with the clock of the bar.
+                text: play.game && chip.bar.now ? L.playTime(chip.bar.games.clock() - play.game.from) : ""
             }
         }
     }
