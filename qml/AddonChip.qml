@@ -50,6 +50,8 @@ Item {
                 chip.bar.assistants.forEach(s => s.refresh(true))
             else if (mouse.button === Qt.MiddleButton)
                 chip.bar.island.player.PlayPause()
+            else if (chip.addon.id === "search")
+                chip.bar.searchRequested()
             else if (A.popup(chip.addon.id))
                 chip.bar.togglePopup(chip)
         }
@@ -78,7 +80,7 @@ Item {
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
                              gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices, bluetooth: bluetooth, network: network,
-                             brightness: brightness, nightlight: nightlight })[chip.addon.id] || tab
+                             brightness: brightness, nightlight: nightlight, jobs: jobs, failures: failures, disks: disks, store: store, backup: backup })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -438,6 +440,85 @@ Item {
                 objectName: "addonNetworkVpn"
                 visible: chip.options.vpn && link.of.vpn
                 source: A.networkIcon("vpn")
+            }
+        }
+    }
+    Component {
+        id: jobs
+        Row {
+            id: work
+            spacing: 6
+            readonly property var of: chip.bar.island ? chip.bar.island.jobs : null
+            readonly property bool empty: !of || of.count === 0
+            Glyph { source: "download-symbolic" }
+            Label {
+                objectName: "addonJobs"
+                text: work.empty ? "" : (work.of.count > 1 ? work.of.count + " · " : "") + work.of.percent + "%"
+            }
+        }
+    }
+    Component {
+        id: failures
+        Row {
+            id: broken
+            spacing: 6
+            readonly property int fresh: chip.bar.logs ? chip.bar.logs.fresh : 0
+            readonly property bool empty: fresh === 0
+            Glyph { source: "script-error-symbolic"; color: "#ff453a" }
+            Label {
+                objectName: "addonFailures"
+                text: broken.fresh
+            }
+        }
+    }
+    Component {
+        id: store
+        Row {
+            id: updates
+            spacing: 6
+            readonly property var now: chip.bar.store ? chip.bar.store.state : ({})
+            // Nothing to say most of the time, so it isn't there.
+            readonly property bool empty: !(now.count > 0 || now.active || now.restart)
+            Glyph {
+                source: updates.now.restart && !updates.now.active ? "system-reboot-symbolic" : "system-software-update-symbolic"
+                color: updates.now.restart && !updates.now.active ? "#ff9f0a" : palette.windowText
+            }
+            Label {
+                objectName: "addonStore"
+                visible: text !== ""
+                text: updates.now.active ? (updates.now.percent >= 0 ? updates.now.percent + "%" : "…") : updates.now.count > 0 ? updates.now.count : ""
+            }
+        }
+    }
+    Component {
+        id: backup
+        Row {
+            id: safe
+            spacing: 6
+            readonly property var now: chip.bar.backup ? chip.bar.backup.state : ({})
+            readonly property bool empty: !now.made && !now.kind
+            readonly property bool wrong: !!(now.late || now.say) && !now.kind
+            Glyph {
+                source: "backup-symbolic"
+                color: safe.wrong ? "#ff9f0a" : palette.windowText
+            }
+            Label {
+                objectName: "addonBackup"
+                text: safe.now.kind ? (safe.now.percent >= 0 ? safe.now.percent + "%" : "…") : safe.now.good > 0 ? L.ago(safe.now.good, chip.bar.now.getTime()) : "Never"
+            }
+        }
+    }
+    Component {
+        id: disks
+        Row {
+            id: space
+            spacing: 6
+            readonly property var disk: chip.bar.disks ? A.fullestDisk(chip.bar.disks.disks) : null
+            readonly property bool empty: !disk
+            Glyph { source: "drive-harddisk-symbolic"; color: space.disk && space.disk.level ? A.diskColor(space.disk.level) : palette.windowText }
+            Label {
+                objectName: "addonDisks"
+                text: space.disk ? L.diskSize(space.disk.free) : ""
             }
         }
     }

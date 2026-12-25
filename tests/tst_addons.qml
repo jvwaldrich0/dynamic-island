@@ -126,7 +126,7 @@ TestCase {
     }
     function test_every_popup_has_a_card() {
         for (const c of A.CATALOG)
-            verify(A.popup(c.id) !== null || ["claude", "tray", "desktops"].includes(c.id), c.id)
+            verify(A.popup(c.id) !== null || ["claude", "tray", "desktops", "search"].includes(c.id), c.id)
     }
     function test_notification_sound() {
         compare(L.chimeFile("glass", ""), "chimes/glass.ogg")
@@ -591,6 +591,22 @@ TestCase {
         bar.togglePopup(chip)
         const popup = findChild(bar, "addonPopup")
         compare(popup.cardTop, (d.pill ? 6 : 0) + d.height + 8)
+    }
+    function test_search_asks_for_the_island() {
+        const bar = make(["search"], { openOnHover: true, island: playing({}) })
+        const right = settled(pod(bar, "right0"))
+        const chip = findChild(bar, "addon-search")
+        verify(right.visible && chip.visible)
+        let asked = 0
+        bar.searchRequested.connect(() => asked++)
+        // Pointing at it isn't enough: the search takes the keyboard.
+        mouseMove(chip, chip.width / 2 - 2, 16)
+        mouseMove(chip, chip.width / 2, 16)
+        wait(bar.hoverMs + 100)
+        compare(asked, 0)
+        mouseClick(chip)
+        compare(asked, 1)
+        verify(!bar.popupOpen)
     }
     function test_popups_open_under_the_pointer() {
         const bar = make(["date", "battery"], { openOnHover: true, joined: true, height: 700 })
@@ -1498,6 +1514,186 @@ TestCase {
         compare(findChild(findChild(bar, "screen-b"), "screenSlider"), slider)
         mouseRelease(bar, 20, 440)
         tryVerify(() => !bar.popupOpen)
+    }
+    Component {
+        id: logsMock
+        QtObject {
+            property var failures: []
+            property int fresh: 0
+            property var log: []
+            function open(user, unit) { log.push((user ? "user " : "system ") + unit) }
+            function forget() { log.push("forget") }
+        }
+    }
+    function test_failures() {
+        const logs = createTemporaryObject(logsMock, tc)
+        const one = props => Object.assign({ user: false, unit: "backup.service", name: "backup", reason: "It ended with code 1.", at: Date.now() - 300000, times: 1, old: false, seen: false, running: false }, props)
+        const bar = make(["failures"], { island: playing({}), logs: logs })
+        // Nothing, or only what was there before: no block.
+        compare(bar.shapes.length, 0)
+        logs.failures = [one({ old: true, at: 0 })]
+        compare(bar.shapes.length, 0)
+        logs.failures = [one({ times: 6 }), one({ user: true, unit: "photo.service", name: "<b>photo</b>", running: true }), one({ unit: "old.service", old: true, at: 0 })]
+        logs.fresh = 2
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        compare(findChild(block, "addonFailures").text, "2")
+        press(block)
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        press(findChild(popup, "failure"))
+        compare(logs.log, ["system backup.service"])
+        tryCompare(popup, "visible", false)
+        press(settled(pod(bar, "right0")))
+        tryCompare(popup, "grown", 1)
+        press(findChild(popup, "failuresClear"))
+        compare(logs.log[1], "forget")
+    }
+    Component {
+        id: storeMock
+        QtObject {
+            property var state: ({})
+            property var log: []
+            function open(page) { log.push(page) }
+            function look() { log.push("look") }
+        }
+    }
+    function test_store() {
+        const store = createTemporaryObject(storeMock, tc)
+        const now = props => Object.assign({ count: 0, packages: 0, apps: 0, firmware: 0, checking: false, problem: "", active: false, asking: false, title: "", percent: -1, restart: false }, props)
+        const bar = make(["store"], { island: playing({}), store: store })
+        compare(bar.shapes.length, 0) // without the app
+        store.state = now({})
+        compare(bar.shapes.length, 0) // nothing waits
+        store.state = now({ count: 13, packages: 12, apps: 1 })
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        compare(findChild(block, "addonStore").text, "13")
+        press(block)
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        compare(findChild(popup, "storeWhat").text, "12 packages of the system\n1 Flatpak app")
+        press(findChild(popup, "storeLook"))
+        compare(store.log, ["look"])
+        press(findChild(popup, "storeOpen"))
+        compare(store.log[1], "updates")
+        tryCompare(popup, "visible", false)
+        store.state = now({ count: 13, packages: 12, apps: 1, active: true, percent: 42, title: "<b>The system" })
+        compare(findChild(block, "addonStore").text, "42%")
+        press(settled(pod(bar, "right0")))
+        tryCompare(popup, "grown", 1)
+        compare(findChild(popup, "storeJob").text, "<b>The system")
+        verify(!findChild(popup, "storeWhat").visible)
+        press(findChild(popup, "storeOpen"))
+        compare(store.log[2], "job")
+        store.state = now({ restart: true }) // done, and that is all that is left to say
+        tryVerify(() => bar.shapes.length === 1)
+        compare(findChild(block, "addonStore").visible, false)
+    }
+    Component {
+        id: backupMock
+        QtObject {
+            property var state: ({})
+            property var log: []
+            function open(page) { log.push(page) }
+            function backup() { log.push("now") }
+            function stop() { log.push("stopped") }
+        }
+    }
+    function test_backup() {
+        const link = createTemporaryObject(backupMock, tc)
+        const now = props => Object.assign({ made: true, good: 0, late: false, say: "", waitsSay: "", target: "<b>Blue disk", percent: -1, kind: "", bytes: 0, total: 0 }, props)
+        const bar = make(["backup"], { island: playing({}), backup: link })
+        compare(bar.shapes.length, 0) // without the app
+        link.state = now({ made: false })
+        compare(bar.shapes.length, 0) // not set up
+        link.state = now({ good: new Date(2026, 11, 24, 12, 5).getTime() })
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        bar.now = new Date(2026, 11, 24, 15, 30)
+        compare(findChild(block, "addonBackup").text, "3 h")
+        press(block)
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        bar.now = new Date(2026, 11, 24, 15, 30) // the bar sets it each minute
+        compare(findChild(popup, "backupWhen").text, "24 Dec, 12:05 · 3 h ago")
+        verify(!findChild(popup, "backupWrong").visible)
+        compare(findChild(popup, "backupPlace").text, "<b>Blue disk")
+        press(findChild(popup, "backupNow"))
+        compare(link.log, ["now"])
+        link.state = now({ good: 1, kind: "backup", percent: 42 })
+        compare(findChild(block, "addonBackup").text, "42%")
+        compare(findChild(popup, "backupWhen").text, "Backing up · 42%")
+        press(findChild(popup, "backupNow"))
+        compare(link.log[1], "stopped")
+        link.state = now({ late: true, say: "<b>The disk isn't connected." })
+        compare(findChild(block, "addonBackup").text, "Never")
+        compare(findChild(popup, "backupWhen").text, "No complete backup yet")
+        compare(findChild(popup, "backupWrong").text, "<b>The disk isn't connected.")
+        verify(findChild(popup, "backupWrong").visible)
+        verify(!findChild(popup, "backupRestore").visible) // nothing to bring back
+        link.state = now({ good: 1, waitsSay: "The disk isn't connected." })
+        compare(findChild(popup, "backupWaits").text, "The disk isn't connected.")
+        verify(!findChild(popup, "backupWrong").visible) // it may be in a drawer all week
+        press(findChild(popup, "backupRestore"))
+        compare(link.log[2], "restore")
+        tryCompare(popup, "visible", false)
+    }
+    Component {
+        id: disksMock
+        QtObject {
+            property var disks: []
+            property var log: []
+            function open(path) { log.push(path) }
+            function look() { log.push("look") }
+        }
+    }
+    function test_disks() {
+        const disks = createTemporaryObject(disksMock, tc)
+        const one = (path, free, props) => Object.assign({ path: path, name: path.slice(1) || "Computer", size: 500e9, used: 500e9 - free, free: free, level: 0, removable: false, readOnly: false }, props)
+        const bar = make(["disks"], { island: playing({}), disks: disks })
+        compare(bar.shapes.length, 0) // without the app
+        disks.disks = [one("/image", 0, { readOnly: true, level: 0 }), one("/usb", 1e9, { removable: true })]
+        compare(bar.shapes.length, 0) // nothing that can fill up by itself
+        disks.disks = [one("/", 90e9), one("/<b>data", 60e9), one("/usb", 1e9, { removable: true })]
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        compare(findChild(block, "addonDisks").text, "60 GB")
+        disks.disks = [one("/", 9e9, { level: 1 }), one("/<b>data", 1.204e12, { size: 2e12 }), one("/usb", 1e9, { size: 32e9, removable: true, level: 2 })]
+        compare(findChild(block, "addonDisks").text, "1 GB")
+        press(settled(pod(bar, "right0")))
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        compare(disks.log, ["look"])
+        compare(findChild(findChild(popup, "disk"), "diskFree").text, "9 GB of 500 GB")
+        compare(L.diskSize(1.204e12) + " of " + L.diskSize(2e12) + ", " + L.diskSize(4.2e6), "1.2 TB of 2 TB, 4 MB")
+        press(findChild(popup, "disk"))
+        compare(disks.log[1], "/")
+        tryCompare(popup, "visible", false)
+        press(settled(pod(bar, "right0")))
+        tryCompare(popup, "grown", 1)
+        press(findChild(popup, "disksClean"))
+        compare(disks.log[3], "cleanup")
+    }
+    function test_jobs() {
+        const island = playing({})
+        const job = props => Object.assign({ startMs: 0, title: "Extracting Files", descriptionValue1: "/home/ana/a.zip", percent: 40, key: ":1.5 /job" }, props)
+        const bar = make(["jobs"], { island: island })
+        compare(bar.shapes.length, 0)
+        island.jobs = { shown: [job({ vitroCancel: "/a/Job1" }), job({ title: "Copying", descriptionValue2: "/home/ana/b.iso" })], count: 2, percent: 55 }
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        compare(findChild(block, "addonJobs").text, "2 · 55%")
+        press(block)
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        const asked = []
+        island.jobCancelRequested.connect(j => asked.push(j.vitroCancel))
+        press(findChild(popup, "jobCancel"))
+        compare(asked, ["/a/Job1"])
+        // All of them ended while it's open.
+        island.jobs = { shown: [], count: 0, percent: 0 }
+        verify(findChild(popup, "jobsNone").visible)
     }
     function test_night_light() {
         fakeNight.available = false

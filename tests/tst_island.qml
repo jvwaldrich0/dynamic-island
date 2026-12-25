@@ -126,6 +126,27 @@ Item {
             verify(findChild(island, "jobsList").visible)
         }
 
+        function test_a_job_is_cancelled_from_the_peek() {
+            const { island } = make(null)
+            island.jobs = jobsOf(1)
+            tryCompare(island, "mode", "compact")
+            mouseMove(island, 10, 10)
+            tryCompare(island, "height", 22 + 42)
+            // Only what says it can be stopped has the button.
+            verify(!findChild(island, "jobCancel").visible)
+            island.jobs = jobsOf(1, { key: ":1.5 /job", vitroCancel: "/a/Job1" })
+            const button = findChild(island, "jobCancel")
+            tryCompare(button, "visible", true)
+            const asked = []
+            island.jobCancelRequested.connect(job => asked.push(job.key + job.vitroCancel))
+            mousePress(button)
+            // Its numbers change while it's held.
+            island.jobs = jobsOf(1, { key: ":1.5 /job", vitroCancel: "/a/Job1", percent: 70 })
+            mouseRelease(button)
+            compare(asked, [":1.5 /job/a/Job1"])
+            verify(!island.open)
+        }
+
         function test_job_chip_on_music_turn() {
             const { island } = make({})
             island.cycleInterval = 100000
@@ -2185,6 +2206,15 @@ Item {
             verify(findChild(island, "quakeAlert").width < island.width - 20, "quake fits: " + findChild(island, "quakeAlert").width)
             island.showAlert({ kind: "memory", value: 93 }, 3000)
             verify(findChild(island, "memoryAlert").width < island.width - 20, "memory fits: " + findChild(island, "memoryAlert").width)
+            island.showAlert({ kind: "cpu", value: 100 }, 3000)
+            compare(Array.from(findChild(island, "memoryAlert").children).filter(c => c.text !== undefined).map(c => c.text).join(" "), "Processor 100% busy for a minute")
+            verify(findChild(island, "memoryAlert").width < island.width - 20, "processor fits: " + findChild(island, "memoryAlert").width)
+            mouseClick(island)
+            compare(island.alert, null)
+            verify(island.open)
+            tryVerify(() => findChild(island, "systemTab") !== null && findChild(island, "systemTab").parent !== null)
+            verify(findChild(island, "systemTab").active)
+            island.open = false
             island.showAlert({ kind: "vpn", name: "sonar-dataOps_ali_sonar-data-Ops", on: false }, 3000)
             verify(findChild(island, "vpnAlert").width < island.width - 20, "vpn fits: " + findChild(island, "vpnAlert").width)
         }
@@ -2213,6 +2243,22 @@ Item {
             compare(opened, "discord")
             compare(island.mode, "idle")
             compare(island.open, false)
+        }
+
+        function test_ring_is_answered_to_the_clock() {
+            const { island } = make(null)
+            const answers = [], ran = []
+            island.ringAnswered.connect(key => answers.push(key))
+            island.notificationAction.connect((id, key) => ran.push(key))
+            island.showAlert(L.ringAlert([{ id: "a", kind: "alarm", label: "Wake up", due: 0 }], 10, false), 5000)
+            tryCompare(island, "height", 100)
+            mouseClick(findChild(island, "notificationButton0"))
+            compare(island.alert, null)
+            island.showAlert(L.ringAlert([{ id: "a", kind: "alarm", label: "Wake up", due: 0 }], 10, false), 5000)
+            wait(Qt.styleHints.mouseDoubleClickInterval + 50)
+            mouseClick(findChild(island, "notificationButton1"))
+            compare(answers, ["snooze", "stop"])
+            compare(ran, [])
         }
 
         function test_notification_buttons_run_actions() {
@@ -2410,6 +2456,27 @@ Item {
             compare(island.open, false)
         }
 
+        function test_an_alert_about_an_image_opens_it() {
+            const { island } = make(null)
+            const opened = []
+            island.imageRequested.connect(u => opened.push(u))
+            island.linkRequested.connect(u => opened.push("link " + u))
+            island.notificationClicked.connect(e => opened.push("app " + e))
+            island.notificationAction.connect((id, key) => opened.push(id + ":" + key))
+            const image = "file:///home/ana/Pictures/shot.png"
+            for (const alert of [{ kind: "job", ok: true, title: "Downloaded", body: "shot.png", folder: "file:///home/ana/Pictures", image: image },
+                                 { kind: "job", ok: false, title: "Download failed", body: "shot.png", folder: "file:///home/ana/Pictures", image: image },
+                                 { kind: "notification", title: "Screenshot saved", body: "shot.png", icon: "", desktopEntry: "shot", image: image },
+                                 // The app's own action knows better.
+                                 { kind: "notification", title: "Screenshot saved", body: "shot.png", icon: "", desktopEntry: "shot", image: image, serverId: 7, hasDefault: true, buttons: [] }]) {
+                island.showAlert(alert, 4000)
+                tryCompare(island, "height", 64)
+                mouseClick(island, 40, 30)
+                compare(island.mode, "idle")
+            }
+            compare(opened, [image, image, "7:default"])
+        }
+
         function test_device_alert() {
             const { island } = make(null)
             island.showAlert({ kind: "device", name: "Galaxy Buds2", icon: "audio-headset", connected: true, battery: 82 }, 5000)
@@ -2499,6 +2566,23 @@ Item {
             compare(island.open, true)
             tryCompare(findChild(island, "homePanel"), "tab", "shelf")
             compare(findChild(island, "shelfCount").text, "2")
+        }
+
+        function test_shelf_converts() {
+            const { island } = make(null)
+            const asked = []
+            island.convertRequested.connect(files => asked.push(files.join()))
+            island.addToShelf(["file:///tmp/a.pdf", "file:///tmp/b.sh"])
+            tryVerify(() => findChild(island, "shelfConvert"))
+            const button = findChild(island, "shelfConvert")
+            compare(button.visible, false) // nothing here converts
+            island.convertible = urls => urls.filter(u => u.endsWith(".pdf"))
+            tryCompare(button, "visible", true)
+            tryCompare(island, "height", island.size.h)
+            mouseClick(button)
+            compare(asked[0], "file:///tmp/a.pdf,file:///tmp/b.sh")
+            compare(island.open, false)
+            compare(island.shelf.length, 2) // they stay there
         }
 
         function test_open_starts_on_home() {
