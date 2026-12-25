@@ -436,6 +436,18 @@ function playTime(ms) {
 function gameName(game) {
     return game && game.name || "A game"
 }
+// The firewall, as Vitro Firewall tells it. "none": without the part that protects. "trouble": it is on and doesn't do what it says.
+function firewallKind(state) {
+    return !state.installed || !state.answers ? "none" : state.on && !state.works ? "trouble" : state.until ? "trial" : state.on ? "on" : "off"
+}
+const FIREWALL_SAID = { "none": "Its engine isn't installed", "trouble": "On, but it doesn't protect", "trial": "On trial", "on": "Only what you allow comes in", "off": "Off: it closes nothing" }
+function firewallSaid(state) { return FIREWALL_SAID[firewallKind(state)] }
+function secondsTo(until, nowMs) { return Math.max(0, Math.ceil((until - nowMs) / 1000)) }
+// The question whether everything still works after a change. It has seconds to be answered.
+function firewallAsks(n) {
+    return n.desktopEntry === "io.github.jvwaldrich0.VitroFirewall" && (n.buttons || []).some(b => b.key === "keep")
+}
+
 const GAME_TROUBLE = { "unknown": "It isn't installed any more", "away": "Its disk isn't there", "launcher": "Its launcher isn't installed any more" }
 function gameTrouble(why) {
     return Object.keys(GAME_TROUBLE).includes(why) ? GAME_TROUBLE[why] : "Vitro Games says it couldn't be started"

@@ -273,6 +273,17 @@ TestCase {
         compare(r.steps, 0)
     }
 
+    function test_firewall() {
+        const all = { installed: true, answers: true, on: true, works: true, until: 0 }
+        const kind = props => L.firewallKind(Object.assign({}, all, props))
+        compare([{}, { on: false }, { until: 5 }, { works: false }, { works: false, until: 5 }, { answers: false }, { installed: false }].map(kind),
+                ["on", "off", "trial", "trouble", "trouble", "none", "none"])
+        compare(L.firewallKind({}), "none")
+        compare([[5000, 0], [5000, 1], [5000, 4001], [5000, 5000], [5000, 9000]].map(at => L.secondsTo(...at)), [5, 5, 1, 0, 0])
+        const asks = { desktopEntry: "io.github.jvwaldrich0.VitroFirewall", buttons: [{ key: "keep" }, { key: "undo" }] }
+        compare([asks, Object.assign({}, asks, { buttons: [{ key: "allow" }] }), Object.assign({}, asks, { buttons: undefined }), Object.assign({}, asks, { desktopEntry: "other" })]
+                .map(n => L.firewallAsks(n)), [true, false, false, false])
+    }
     function test_games() {
         compare([0, -5000, 59999, 60000, 3599999, 3600000, 3900000, 360000000].map(ms => L.playTime(ms)),
                 ["0 min", "0 min", "0 min", "1 min", "59 min", "1 h 00 min", "1 h 05 min", "100 h 00 min"])

@@ -107,6 +107,8 @@ Item {
     property var backup: null
     // GamesLink.
     property var games: null
+    // FirewallLink.
+    property var firewall: null
     // DisksLink.
     property var disks: null
     // ScreenBrightness and NightLight.

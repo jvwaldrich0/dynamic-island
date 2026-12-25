@@ -181,6 +181,14 @@ Window {
         onNotified: n => {
             // Saved before the pop-up switch: history keeps notifications even with island pop-ups off.
             history.add(n)
+            // A change of the firewall goes back by itself without an answer: the question stays for all of that time, with Do Not Disturb
+            // and over a full-screen app too.
+            if (L.firewallAsks(n) && firewallLink.state.installed && prefs.show.notifications) {
+                PlasmaSettings.hidePopupsFor(n.desktopEntry)
+                island.open = false
+                island.showAlert(Object.assign({ kind: "notification", trial: true }, n), 20000)
+                return
+            }
             // What rings has an alert of its own, that stays.
             const ringing = clockLink.linked && n.desktopEntry === "io.github.jvwaldrich0.VitroClock" && n.urgency === 2
             if (ringing && prefs.show.notifications)
@@ -326,6 +334,15 @@ Window {
             jobsModel.update("backup", job)
         else
             jobsModel.end("backup", 1, "")
+    }
+    FirewallLink {
+        id: firewallLink
+        // Answered somewhere else, or it went back.
+        readonly property bool trial: !!state.until
+        onTrialChanged: {
+            if (!trial && island.alert !== null && island.alert.trial)
+                island.alert = null
+        }
     }
     GamesLink {
         id: gamesLink
@@ -922,6 +939,7 @@ Window {
             store: storeLink
             backup: backupLink
             games: gamesLink
+            firewall: firewallLink
             prices: priceSource
             news: newsSource
             bluetooth: btWatcher
