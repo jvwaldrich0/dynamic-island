@@ -152,6 +152,15 @@ Window {
 
     TodoStore { id: todoStore }
 
+    VaultLink {
+        id: vaultLink
+        // With its tab on show, the tab says so.
+        onCleared: {
+            if (allowed && !island.open && !addonBar.popupOpen && !SystemStatus.dndActive(fullScreen.active))
+                root.queueAlert({ kind: "job", ok: true, title: "Clipboard cleared", body: "What Vitro KeePass copied is gone from it" }, 3000)
+        }
+    }
+
     NotificationLog { id: notificationLog }
 
     NotificationHistory {
@@ -172,6 +181,12 @@ Window {
         onNotified: n => {
             // Saved before the pop-up switch: history keeps notifications even with island pop-ups off.
             history.add(n)
+            // What rings has an alert of its own, that stays.
+            const ringing = clockLink.linked && n.desktopEntry === "io.github.jvwaldrich0.VitroClock" && n.urgency === 2
+            if (ringing && prefs.show.notifications)
+                PlasmaSettings.hidePopupsFor(n.desktopEntry)
+            if (ringing)
+                return
             if (!prefs.show.notifications)
                 return
             PlasmaSettings.hidePopupsFor(n.desktopEntry)
@@ -205,6 +220,8 @@ Window {
         }
         // The section the Network tab opens on next, when not its usual one.
         property string wanted: ""
+        // Who is new in the network, and the window that says more, told by Vitro Network.
+        readonly property NetworkLink neighbours: NetworkLink {}
         // Back to the list the window to choose the file took the place of: the VPN is in it, or why it isn't.
         onImported: {
             wanted = "vpn"
@@ -223,6 +240,7 @@ Window {
     }
 
     JobWatcher {
+        id: jobWatcher
         enabled: prefs.show.jobs
         onUpdated: (key, props) => jobsModel.update(key, props)
         onEnded: (key, code, error) => jobsModel.end(key, code, error)
@@ -233,12 +251,16 @@ Window {
         id: jobsModel
         onFinished: job => {
             if (!SystemStatus.dndActive(fullScreen.active))
-                root.queueAlert({ kind: "job", ok: true, title: L.jobDoneTitle(job), body: job.name, folder: job.folder }, 4000)
+                root.queueAlert({ kind: "job", ok: true, title: L.jobDoneTitle(job), body: job.name, folder: job.folder, image: ImageOpener.image(job.file) }, 4000)
         }
         onFailed: (job, error) => root.queueAlert({ kind: "job", ok: false, title: L.jobFailTitle(job), body: job.name + (error ? " · " + error : ""), folder: job.folder }, 4000)
     }
     readonly property bool jobsOn: prefs.show.jobs
-    onJobsOnChanged: if (!jobsOn) jobsModel.clear()
+    onJobsOnChanged: {
+        if (!jobsOn)
+            jobsModel.clear()
+        showBackup()
+    }
 
     // Every alert goes through here. Over a full-screen app only the kinds chosen in Settings show.
     FullScreenWatcher {
@@ -289,7 +311,27 @@ Window {
         accent: prefs.style.accent
         Component.onCompleted: InputRegion.setOverlay(this)
     }
-    AppSearch { id: appSearch }
+    ContactsLink { id: contactsLink }
+    LogsLink { id: logsLink }
+    DisksLink { id: disksLink }
+    StoreLink { id: storeLink }
+    BackupLink {
+        id: backupLink
+        onChanged: root.showBackup()
+    }
+    // Its service tells the end when there is something to tell, so here it only goes away.
+    function showBackup() {
+        const job = L.backupJob(backupLink.state)
+        if (job && jobsOn)
+            jobsModel.update("backup", job)
+        else
+            jobsModel.end("backup", 1, "")
+    }
+    AppSearch {
+        id: appSearch
+        contacts: contactsLink
+        onCopyRequested: text => clipboardHistory.copyText(text)
+    }
     // The usage widget brings the first, the desktop app the second.
     readonly property string claudeIcon: appSearch.themeIcon(["claude-symbol", "claude-desktop"])
     ClaudeChat {
@@ -363,6 +405,10 @@ Window {
         flushAlerts()
     }
     function flushAlerts() {
+        if (ringKey && !answered && !island.open && !island.searching && island.alert === null) {
+            island.showAlert(L.ringAlert(timerModel.rings, clockLink.snoozeMinutes, island.hour12), 11 * 60000)
+            return
+        }
         if (!queuedAlerts.length || island.open || island.searching || island.alert !== null)
             return
         const next = queuedAlerts[0]
@@ -473,7 +519,8 @@ Window {
         interval: 10 * 60000
         repeat: true
         triggeredOnStart: true
-        running: prefs.show.disk
+        // Vitro Cleaner tells the same, for every disk.
+        running: prefs.show.disk && !disksLink.notices
         onTriggered: {
             const used = SystemStatus.diskUsedPercent()
             const r = L.diskCheck(used, root.diskWarned)
@@ -494,32 +541,37 @@ Window {
             if (p.playbackStatus === L.Status.Playing)
                 p.Pause()
 
-    // Memory at 90% (again after under 80%), and the processor at 95°C for a whole minute (again
-    // after under 85°C). Read every 15 seconds; both are small files the kernel keeps.
-    property bool memoryWarned: false
-    property bool heatWarned: false
+    // Memory at its limit, and the processor at its heat or use for a whole minute; each again after
+    // 10 under it. Read every 15 seconds, from small files the kernel keeps.
+    property var warned: ({ cpu: false, memory: false, heat: false })
+    property var lastUses: []
     property var lastTemps: []
+    function checkLimit(kind, value, shown) {
+        const limit = prefs.limits[kind]
+        const r = L.levelCheck(value, warned[kind], limit, limit - 10)
+        warned[kind] = r.warned
+        if (r.alert)
+            queueAlert({ kind: kind, value: shown }, 6000)
+    }
     Timer {
         interval: 15000
         repeat: true
-        running: prefs.show.memory || prefs.show.heat
+        running: prefs.show.memory || prefs.show.heat || prefs.show.cpu
         onTriggered: {
             if (prefs.show.memory) {
                 const used = SystemStatus.memoryUsedPercent()
-                const m = L.levelCheck(used, root.memoryWarned, 90, 80)
-                root.memoryWarned = m.warned
-                if (m.alert)
-                    root.queueAlert({ kind: "memory", value: used }, 6000)
+                root.checkLimit("memory", used, used)
             }
-            const t = prefs.show.heat ? SystemStatus.cpuTemperature() : -1
-            if (t < 0)
-                return
-            root.lastTemps = root.lastTemps.concat([t]).slice(-4)
-            // The coolest of the last 4 readings: a minute of heat, not a short spike.
-            const h = L.levelCheck(root.lastTemps.length < 4 ? 0 : Math.min(...root.lastTemps), root.heatWarned, 95, 85)
-            root.heatWarned = h.warned
-            if (h.alert)
-                root.queueAlert({ kind: "heat", value: t }, 6000)
+            if (prefs.show.heat) {
+                const s = L.sustained(root.lastTemps, SystemStatus.cpuTemperature())
+                root.lastTemps = s.readings
+                root.checkLimit("heat", s.lowest, s.readings[s.readings.length - 1])
+            }
+            if (prefs.show.cpu) {
+                const s = L.sustained(root.lastUses, SystemStats.cpuSinceLast("alert"))
+                root.lastUses = s.readings
+                root.checkLimit("cpu", s.lowest, s.readings[s.readings.length - 1])
+            }
         }
     }
 
@@ -531,7 +583,7 @@ Window {
         triggeredOnStart: true
         running: prefs.show.events && calendarSource.configured
         onTriggered: {
-            const r = L.eventReminder(calendarSource.upNext(3), Date.now(), root.firedEvents)
+            const r = L.eventReminder(calendarSource.upNext(20), Date.now(), root.firedEvents)
             if (!r)
                 return
             root.firedEvents = root.firedEvents.concat([r.id]).slice(-20)
@@ -589,8 +641,34 @@ Window {
         function onMutedChanged() { root.showLevel("volume", soundSource.defaultOutput.volume / 65536 * 100, soundSource.defaultOutput.muted) }
     }
 
+    ClockLink { id: clockLink }
+    // What rings in Vitro Clock stays on show until it is answered, there or here: with Do Not Disturb
+    // too, and in place of the open panel. Another alert only covers it for its moment.
+    readonly property string ringKey: timerModel.rings.map(r => r.id).join()
+    onRingKeyChanged: {
+        answered = false
+        if (ringKey) {
+            island.open = false
+            addonBar.closePopup()
+        }
+        if (island.alert !== null && island.alert.ring)
+            island.alert = null
+        else
+            flushAlerts()
+    }
+    // Clicked, and the clock hasn't said yet that it's silent.
+    property bool answered: false
+    Timer {
+        interval: 2000
+        running: root.answered
+        onTriggered: {
+            root.answered = false
+            root.flushAlerts()
+        }
+    }
     TimerModel {
         id: timerModel
+        link: clockLink
         onFinished: Notifier.timerDone()
         onPhaseFinished: (ended, next) => {
             const m = L.pomodoroMessage(ended, next, next === "work" ? workMinutes : next === "longBreak" ? longBreakMinutes : breakMinutes)
@@ -660,6 +738,8 @@ Window {
     CalendarSource {
         id: calendarSource
         account: googleAccount
+        link: CalendarLink { }
+        contacts: contactsLink
         urls: L.toList(prefs.calendar.icsUrls).filter(u => !L.toList(prefs.calendar.disabled).includes(u))
         refreshMinutes: prefs.calendar.refreshMinutes
     }
@@ -750,7 +830,9 @@ Window {
     }
     NvidiaStats {
         id: nvidiaStats
-        enabled: A.isOn(root.addonList, "gpu") && !addonBar.asleep
+        // How many System tabs are open.
+        property int viewers: 0
+        enabled: viewers > 0 || A.isOn(root.addonList, "gpu") && !addonBar.asleep
     }
     UserSession { id: userSession }
     ScreenBrightness {
@@ -824,6 +906,10 @@ Window {
             hours: hoursSource
             desktops: virtualDesktops
             phones: kdeConnect
+            logs: logsLink
+            disks: disksLink
+            store: storeLink
+            backup: backupLink
             prices: priceSource
             news: newsSource
             bluetooth: btWatcher
@@ -846,6 +932,10 @@ Window {
             }
             onWantsKeyboardChanged: root.updateKeyboard()
             onLinkRequested: url => Qt.openUrlExternally(url)
+            onSearchRequested: {
+                closePopup()
+                shortcuts.searchActivated()
+            }
             // Every block reports each step of an animation; once per round is enough.
             onShapesChanged: Qt.callLater(root.updateInputRegion)
         }
@@ -904,6 +994,7 @@ Window {
                 sound: soundSource
                 micApps: prefs.show.privacy ? soundSource.recorders : []
                 jobs: jobsModel.summary
+                onJobCancelRequested: job => job.key === "backup" ? backupLink.stop() : jobWatcher.cancel(job.key, job.vitroCancel)
                 cameraApps: cameraWatcher.apps
                 onNotificationClicked: (entry, origin) => WindowActivator.activate(entry, WindowActivator.originHint(origin), true)
                 onNotificationAction: (serverId, key, entry, origin) => {
@@ -913,11 +1004,20 @@ Window {
                     if (key === "default" && entry)
                         Qt.callLater(() => activateLater.activateSoon(entry, origin))
                 }
+                onRingAnswered: key => {
+                    root.answered = true
+                    key === "snooze" ? timerModel.snooze() : timerModel.stopRinging()
+                }
                 onLinkRequested: url => Qt.openUrlExternally(url)
-                onDiskUsageRequested: SystemStatus.openDiskUsage()
+                onImageRequested: url => ImageOpener.open(url)
+                convertible: urls => Converter.convertible(urls)
+                onConvertRequested: files => Converter.open(files)
+                onDiskUsageRequested: disksLink.disks.length ? disksLink.open("") : SystemStatus.openDiskUsage()
                 clipboard: clipboardHistory
                 notes: notesStore
                 todos: todoStore
+                vault: vaultLink
+                graphics: nvidiaStats
                 lyrics: lyricsSource
                 holidays: holidaySource
                 observances: prefs.calendar.observances

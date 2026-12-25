@@ -134,7 +134,11 @@ QList<CalendarSource::Occurrence> CalendarSource::upcoming(const QList<QByteArra
 
 QList<CalendarSource::Occurrence> CalendarSource::upcoming(const QList<Parsed> &calendars, const QDateTime &now, int count)
 {
-    auto occ = expand(calendars, now.date().startOfDay(), now.date().addDays(2).startOfDay());
+    return upcoming(expand(calendars, now.date().startOfDay(), now.date().addDays(2).startOfDay()), now, count);
+}
+
+QList<CalendarSource::Occurrence> CalendarSource::upcoming(QList<Occurrence> occ, const QDateTime &now, int count)
+{
     occ.erase(std::remove_if(occ.begin(), occ.end(),
                              [&now](const Occurrence &o) {
                                  // All-day events end at 00:00 of their last day; they last until the next midnight.
@@ -166,6 +170,60 @@ void CalendarSource::setUrls(const QStringList &urls)
     restart();
 }
 
+QStringList CalendarSource::wanted() const
+{
+    QStringList out = m_urls;
+    if (linked())
+        out.removeIf([this](const QString &url) { return m_link->coversUrl(url); });
+    return out;
+}
+
+void CalendarSource::setLink(CalendarLink *link)
+{
+    if (link == m_link)
+        return;
+    if (m_link)
+        disconnect(m_link, nullptr, this, nullptr);
+    m_link = link;
+    if (link)
+        connect(link, &CalendarLink::changed, this, &CalendarSource::linkChanged);
+    linkChanged();
+}
+
+void CalendarSource::setContacts(ContactsLink *contacts)
+{
+    if (contacts == m_contacts)
+        return;
+    if (m_contacts)
+        disconnect(m_contacts, nullptr, this, nullptr);
+    m_contacts = contacts;
+    if (contacts)
+        connect(contacts, &ContactsLink::changed, this, &CalendarSource::changed);
+    Q_EMIT changed();
+}
+
+// It can have taken over something that the island got by itself, or given it back.
+void CalendarSource::linkChanged()
+{
+    const QStringList urls = wanted();
+    if (urls == m_wanted && usesAccount() == m_usedAccount) {
+        Q_EMIT changed();
+        return;
+    }
+    QStringList keep = urls;
+    if (usesAccount() && m_usedAccount)
+        keep << kAccountKey;
+    const auto old = [&keep](const auto &it) { return !keep.contains(it.key()); };
+    m_parsed.removeIf(old);
+    m_hashes.removeIf(old);
+    m_wanted = urls;
+    m_usedAccount = usesAccount();
+    ++m_generation;
+    m_pending = m_parsing = 0;
+    Q_EMIT changed();
+    refresh();
+}
+
 void CalendarSource::setAccount(GoogleAccount *account)
 {
     if (account == m_account)
@@ -190,6 +248,7 @@ void CalendarSource::restart()
 {
     m_hashes.clear();
     m_parsed.clear();
+    m_wanted = wanted();
     // Whatever is still on its way belongs to the old ones and no longer counts.
     ++m_generation;
     m_pending = 0;
@@ -200,13 +259,14 @@ void CalendarSource::restart()
 
 void CalendarSource::refresh()
 {
-    if (!isConfigured() || m_pending > 0 || m_parsing > 0)
+    const QStringList urls = wanted();
+    if ((urls.isEmpty() && !usesAccount()) || m_pending > 0 || m_parsing > 0)
         return;
     const int generation = m_generation;
     m_lastAttempt = QDateTime::currentDateTime();
-    m_pending = m_urls.size() + (usesAccount() ? 1 : 0);
+    m_pending = urls.size() + (usesAccount() ? 1 : 0);
     m_roundFailed = false;
-    for (const auto &url : std::as_const(m_urls)) {
+    for (const auto &url : urls) {
         auto *reply = m_net->get(QNetworkRequest(QUrl(url)));
         connect(reply, &QNetworkReply::finished, this, [this, reply, url, generation] {
             reply->deleteLater();
@@ -268,6 +328,7 @@ QVariantList CalendarSource::toVariant(const QList<Occurrence> &occ) const
             {QStringLiteral("allDay"), o.allDay},
             {QStringLiteral("link"), o.link},
             {QStringLiteral("note"), o.note},
+            {QStringLiteral("reminds"), o.reminds},
         });
     }
     return out;
@@ -324,12 +385,55 @@ QList<CalendarSource::Occurrence> CalendarSource::forDays(const QList<Occurrence
     return out;
 }
 
+QList<CalendarSource::Occurrence> CalendarSource::all(QDate from, QDate to) const
+{
+    const QList<Occurrence> events = this->events(from, to);
+    QList<Occurrence> out;
+    const auto birthdays = m_contacts ? m_contacts->birthdays(from, to) : QList<ContactsLink::Birthday>();
+    for (const auto &one : birthdays) {
+        // Google and others have a calendar of birthdays too.
+        const bool there = std::any_of(events.begin(), events.end(), [&one](const Occurrence &o) { return o.allDay && o.start.date() == one.day && o.title.contains(one.name, Qt::CaseInsensitive); });
+        if (!there)
+            out.append({one.title, one.day.startOfDay(), one.day.startOfDay(), true, {}, QStringLiteral("Birthday")});
+    }
+    if (out.isEmpty())
+        return events;
+    out += events;
+    std::stable_sort(out.begin(), out.end(), [](const Occurrence &a, const Occurrence &b) { return a.start < b.start; });
+    return out;
+}
+
+QList<CalendarSource::Occurrence> CalendarSource::events(QDate from, QDate to) const
+{
+    const auto own = expand(m_parsed.values(), from.startOfDay(), to.addDays(1).startOfDay());
+    if (!linked())
+        return own;
+    // The app's copy of these stopped, and the island has them fresh.
+    QStringList fresh = m_parsed.keys();
+    const auto stale = m_link->staleFor(fresh, fresh.contains(kAccountKey) && m_account ? m_account->email() : QString());
+    QList<Occurrence> out;
+    QSet<QString> seen;
+    const auto same = [](const Occurrence &o) { return o.title.simplified() + u'\n' + QString::number(o.start.toMSecsSinceEpoch()) + u'\n' + QString::number(o.end.toMSecsSinceEpoch()) + (o.allDay ? u'd' : u't'); };
+    for (const auto &o : m_link->occurrences(from, to)) {
+        if (stale.contains(o.calendar))
+            continue;
+        out.append({o.title, o.start, o.end, o.allDay, o.link, {}, o.reminds});
+        seen << same(out.last());
+    }
+    // The same event also from elsewhere, like a server of which the island has the address.
+    for (const auto &o : own)
+        if (!seen.contains(same(o)))
+            out.append(o);
+    std::stable_sort(out.begin(), out.end(), [](const Occurrence &a, const Occurrence &b) { return a.start < b.start; });
+    return out;
+}
+
 QVariantList CalendarSource::occurrences(QDate from, QDate to) const
 {
-    return toVariant(forDays(expand(m_parsed.values(), from.startOfDay(), to.addDays(1).startOfDay()), from, to));
+    return toVariant(forDays(all(from, to), from, to));
 }
 
 QVariantList CalendarSource::upNext(int count) const
 {
-    return toVariant(upcoming(m_parsed.values(), QDateTime::currentDateTime(), count));
+    return toVariant(upcoming(all(QDate::currentDate(), QDate::currentDate().addDays(1)), QDateTime::currentDateTime(), count));
 }

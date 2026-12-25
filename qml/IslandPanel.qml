@@ -13,6 +13,11 @@ HomePanel {
     }
     shelf: panel.island.shelf
     onShelfChanged: panel.island.shelf = shelf
+    convertible: panel.island.convertible
+    onConvertRequested: files => {
+        panel.closeRequested()
+        panel.island.convertRequested(files)
+    }
     links: panel.island.links
     colors: panel.island.colors
     onColorPickRequested: {
@@ -23,6 +28,8 @@ HomePanel {
     clipboard: panel.island.clipboard
     notes: panel.island.notes
     todos: panel.island.todos
+    vault: panel.island.vault
+    graphics: panel.island.graphics
     updatePackages: panel.island.updatePackages
     btDevices: panel.island.btDevices
     bluetooth: panel.island.bluetooth
