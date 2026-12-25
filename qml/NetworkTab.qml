@@ -45,6 +45,8 @@ Item {
             section = "wired"
         }
         source.scan()
+        if (source.neighbours)
+            source.neighbours.refresh()
     }
     Component.onDestruction: {
         if (!source)
@@ -254,6 +256,49 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     onClicked: tab.section = tile.modelData.key
+                }
+            }
+        }
+        // The way to Vitro Network, that shows who uses the network and who else is in it.
+        Rectangle {
+            id: more
+            objectName: "networkMore"
+            readonly property int fresh: A.newDevices(tab.source)
+            visible: tab.source.neighbours !== undefined && tab.source.neighbours.installed
+            width: sections.width
+            height: 40
+            radius: 14
+            color: moreArea.containsMouse ? palette.alternateBase : "transparent"
+            Rectangle {
+                id: dot
+                visible: more.fresh > 0
+                x: 22
+                anchors.verticalCenter: parent.verticalCenter
+                width: 8
+                height: 8
+                radius: 4
+                color: tab.accent
+            }
+            Text {
+                objectName: "networkMoreText"
+                anchors.left: parent.left
+                anchors.leftMargin: 52
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                elide: Text.ElideRight
+                text: more.fresh > 0 ? more.fresh + (more.fresh === 1 ? " new device…" : " new devices…") : "Traffic and devices…"
+                color: more.fresh > 0 || moreArea.containsMouse ? palette.windowText : palette.placeholderText
+                font.pixelSize: 12
+            }
+            MouseArea {
+                id: moreArea
+                anchors.fill: parent
+                hoverEnabled: true
+                onClicked: {
+                    tab.source.neighbours.open(more.fresh > 0 ? "devices" : "traffic")
+                    if (tab.source.makeWay)
+                        tab.source.makeWay()
                 }
             }
         }

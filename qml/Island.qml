@@ -90,6 +90,10 @@ FocusScope {
     property var clipboard: null
     property var notes: null
     property var todos: null
+    // VaultLink, for the panel's Passwords tab.
+    property var vault: null
+    // NvidiaStats, for the panel's System tab.
+    property var graphics: null
     property var lyrics: null
     // Holiday calendar (CalendarSource) for the panel's calendar and Up next.
     property var holidays: null
@@ -113,7 +117,7 @@ FocusScope {
     readonly property bool hovered: hover.hovered
     // Not named `state`: Item already has a `state` property.
     readonly property bool timerActive: timer !== null && (timer.running || timer.paused)
-    readonly property var activities: L.activities(island.playing && !musicMoved, timerActive, jobs.count > 0)
+    readonly property var activities: L.activities(island.playing && !musicMoved, timerActive, jobs.count > 0, game !== null)
     property int current: 0
     readonly property string activity: activities.length > 0 ? activities[current % activities.length] : ""
     property int cycleInterval: 6000
@@ -182,6 +186,17 @@ FocusScope {
     // Running jobs as JobsModel.summary gives them: { shown, count, percent }.
     property var jobs: ({ shown: [], count: 0, percent: 0 })
     // At most 4 rows when pointed at; past that, 3 rows and a "+N more" row.
+    // GamesLink, or null: the game that runs has a turn on the pill.
+    property var games: null
+    readonly property var game: games && games.state.running && games.state.running[0] || null
+    property string gameText: ""
+    Timer {
+        interval: 15000
+        repeat: true
+        triggeredOnStart: true
+        running: island.showGame
+        onTriggered: island.gameText = L.playTime(island.games.clock() - island.game.from)
+    }
     readonly property int jobRows: Math.min(jobs.count, 4)
     property bool panelTime: true
     property bool panelDate: true
@@ -309,7 +324,11 @@ FocusScope {
     signal notificationAction(int serverId, string key, string desktopEntry, string origin)
     // Scrolling up or down over the closed pill: steps of 5% speaker volume, positive is louder.
     signal volumeStep(int steps)
+    // "snooze" or "stop", on the alert of what rings in Vitro Clock.
+    signal ringAnswered(string key)
     signal linkRequested(string url)
+    signal jobCancelRequested(var job)
+    signal imageRequested(string url)
     signal diskUsageRequested()
 
     // Tiling, while windows can be dragged here: the island turns into the layouts to drop them on.
@@ -454,6 +473,8 @@ FocusScope {
     property var cameraApps: []
     // File URLs dropped on the island, held until dragged out or removed.
     property var shelf: []
+    property var convertible: urls => []
+    signal convertRequested(var files)
     property var links: []
     property var colors: []
     signal colorPickRequested()
@@ -702,6 +723,8 @@ FocusScope {
                 // The app's own default action opens the right chat or page; otherwise just the app.
                 if (island.alert.hasDefault && island.alert.serverId > 0)
                     island.notificationAction(island.alert.serverId, "default", island.alert.desktopEntry || "", island.alert.origin || "")
+                else if (island.alert.image)
+                    island.imageRequested(island.alert.image)
                 else
                     island.notificationClicked(island.alert.desktopEntry || "", island.alert.origin || "")
                 island.alert = null
@@ -717,8 +740,15 @@ FocusScope {
                 island.alert = null
                 return
             }
+            if (island.mode === "alert" && ["cpu", "memory", "heat"].includes(island.alert.kind)) {
+                island.alert = null
+                island.openTabFromKeyboard("system")
+                return
+            }
             if (island.mode === "alert" && island.alert.kind === "job") {
-                if (island.alert.ok && island.alert.folder)
+                if (island.alert.ok && island.alert.image)
+                    island.imageRequested(island.alert.image)
+                else if (island.alert.ok && island.alert.folder)
                     island.linkRequested(island.alert.folder)
                 island.alert = null
                 return
@@ -1063,27 +1093,12 @@ FocusScope {
     readonly property bool showMusic: activity === "music" && (mode === "compact" || mode === "peek")
     readonly property bool showTimer: activity === "timer" && (mode === "compact" || mode === "peek")
     readonly property bool showJobs: activity === "jobs" && (mode === "compact" || mode === "peek")
+    readonly property bool showGame: game !== null && activity === "game" && (mode === "compact" || mode === "peek")
     readonly property color jobInk: Qt.lighter(palette.accent, 1.45)
     readonly property color jobTile: Qt.rgba(palette.accent.r, palette.accent.g, palette.accent.b, 0.22)
     // Pomodoro phases colour the countdown: tomato while focusing, green on a break.
     readonly property color timerTint: timer && timer.pomodoro ? (timer.phase === "work" ? "#ff6b5a" : "#30d158") : palette.brightText
     readonly property string timerText: timerActive ? L.countdownText(timer.paused ? timer.pausedRemainingMs : timer.remainingMs) : ""
-
-    // Jobs never use a circle, so they can't be mistaken for the idle battery ring.
-    component JobTile: Rectangle {
-        width: 18
-        height: 18
-        radius: 6
-        color: island.jobTile
-        Kirigami.Icon {
-            anchors.centerIn: parent
-            width: 12
-            height: 12
-            source: "download-symbolic"
-            color: island.jobInk
-            isMask: true
-        }
-    }
 
     // Shown on the music and timer turns while jobs run.
     component JobChip: Rectangle {
@@ -1358,7 +1373,10 @@ FocusScope {
             anchors.leftMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             Text {
-                text: island.timerActive && island.timer.paused ? "Timer paused" : "Timer"
+                text: (island.timer && island.timer.label || "Timer") + (island.timerActive && island.timer.paused ? " paused" : "")
+                width: 170
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
                 color: palette.placeholderText
                 font.pixelSize: 12
             }
@@ -1385,6 +1403,101 @@ FocusScope {
         JobChip {
             anchors.right: timerCountdown.left
             anchors.rightMargin: 8
+        }
+    }
+
+    Slide {
+        inset: island.timeInset
+        shown: island.showGame
+
+        Kirigami.Icon {
+            id: gameIcon
+            readonly property int side: island.mode === "peek" ? 24 : 16
+            x: island.mode === "peek" ? 16 : 10
+            anchors.verticalCenter: parent.verticalCenter
+            width: side
+            height: side
+            source: "input-gamepad-symbolic"
+            color: palette.windowText
+            isMask: true
+        }
+        Text {
+            objectName: "gameTitle"
+            visible: island.mode === "compact"
+            anchors.left: gameIcon.right
+            anchors.leftMargin: 8
+            anchors.right: gameChip.visible ? gameChip.left : gameTime.left
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            text: L.gameName(island.game)
+            textFormat: Text.PlainText
+            color: palette.windowText
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
+        }
+        Text {
+            id: gameTime
+            objectName: "gameTime"
+            visible: island.mode === "compact"
+            anchors.right: parent.right
+            anchors.rightMargin: 12 + island.indicatorWidth
+            anchors.verticalCenter: parent.verticalCenter
+            text: island.gameText
+            color: palette.placeholderText
+            font.pixelSize: 12
+            font.features: { "tnum": 1 }
+        }
+        JobChip {
+            id: gameChip
+            anchors.right: gameTime.left
+            anchors.rightMargin: 8
+        }
+        Column {
+            visible: island.mode === "peek"
+            anchors.left: gameIcon.right
+            anchors.leftMargin: 12
+            anchors.right: gameHold.left
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            Text {
+                objectName: "peekGame"
+                width: parent.width
+                text: L.gameName(island.game)
+                textFormat: Text.PlainText
+                color: palette.windowText
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+            Text {
+                objectName: "peekGameTime"
+                width: parent.width
+                text: island.gameText + (island.games && island.games.state.holding ? " · notices held" : "")
+                color: palette.placeholderText
+                font.pixelSize: 12
+                elide: Text.ElideRight
+            }
+        }
+        // Hold notices while games run, or let them through.
+        ControlButton {
+            id: gameHold
+            objectName: "peekGameHold"
+            visible: island.mode === "peek"
+            anchors.right: gameOpen.left
+            anchors.verticalCenter: parent.verticalCenter
+            iconName: island.games && island.games.state.hold ? "notifications-disabled-symbolic" : "notifications-symbolic"
+            onClicked: island.games.hold(!island.games.state.hold)
+        }
+        ControlButton {
+            id: gameOpen
+            objectName: "peekGameOpen"
+            visible: island.mode === "peek"
+            anchors.right: parent.right
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            iconName: "window-new-symbolic"
+            onClicked: island.games.open(island.game.key)
         }
     }
 
@@ -1454,60 +1567,14 @@ FocusScope {
             anchors.leftMargin: 16
             anchors.rightMargin: 16
             Repeater {
-                model: island.mode === "peek" ? island.jobs.shown.slice(0, island.jobs.count > 4 ? 3 : 4) : []
-                delegate: Item {
-                    id: row
-                    required property var modelData
+                // By count: a row stays under the pointer while its numbers change.
+                model: island.mode === "peek" ? (island.jobs.count > 4 ? 3 : island.jobs.count) : 0
+                delegate: JobRow {
+                    required property int index
                     width: parent.width
-                    height: 42
-                    JobTile { id: rowTile; y: 2 }
-                    Column {
-                        anchors.left: rowTile.right
-                        anchors.leftMargin: 10
-                        anchors.right: rowPercent.left
-                        anchors.rightMargin: 10
-                        spacing: 3
-                        Text {
-                            width: parent.width
-                            text: L.jobName(row.modelData)
-                            color: palette.windowText
-                            font.pixelSize: 12
-                            font.weight: Font.DemiBold
-                            elide: Text.ElideRight
-                        }
-                        Text {
-                            readonly property string timeLeft: L.jobTimeLeft(row.modelData)
-                            width: parent.width
-                            text: island.jobs.count === 1 && row.modelData.totalBytes > 0
-                                  ? L.formatSize(row.modelData.processedBytes || 0) + " of " + L.formatSize(row.modelData.totalBytes)
-                                    + (row.modelData.speed > 0 ? " · " + L.formatSize(row.modelData.speed) + "/s" : "") + (timeLeft ? " · " + timeLeft + " left" : "")
-                                  : L.jobVerb(row.modelData) + (timeLeft ? " · " + timeLeft + " left" : "")
-                            color: palette.placeholderText
-                            font.pixelSize: 11
-                            elide: Text.ElideRight
-                        }
-                        Rectangle {
-                            width: parent.width
-                            height: 3
-                            radius: 1.5
-                            color: palette.button
-                            Rectangle {
-                                width: parent.width * (row.modelData.percent || 0) / 100
-                                height: parent.height
-                                radius: 1.5
-                                color: palette.accent
-                            }
-                        }
-                    }
-                    Text {
-                        id: rowPercent
-                        anchors.right: parent.right
-                        y: 4
-                        text: (row.modelData.percent || 0) + "%"
-                        color: palette.placeholderText
-                        font.pixelSize: 12
-                        font.features: { "tnum": 1 }
-                    }
+                    job: island.jobs.shown[index] || ({})
+                    alone: island.jobs.count === 1
+                    onCancelled: island.jobCancelRequested(job)
                 }
             }
             Text {
@@ -1558,7 +1625,9 @@ FocusScope {
         alert: island.alert
         shown: island.mode === "alert"
         onButtonClicked: key => {
-            if (island.alert && island.alert.serverId > 0)
+            if (island.alert && island.alert.ring)
+                island.ringAnswered(key)
+            else if (island.alert && island.alert.serverId > 0)
                 island.notificationAction(island.alert.serverId, key, island.alert.desktopEntry || "", island.alert.origin || "")
             island.alert = null
         }

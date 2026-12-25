@@ -23,7 +23,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 - **One place for alerts.** Volume, brightness, notifications, downloads, meetings about to start.
 - **Music at a glance.** Cover, level meter and synced lyrics, with a seek bar when you point at it.
-- **Your own bar around it.** Twenty-nine addons, from the system tray to your graphics card, most with a popup of their own.
+- **Your own bar around it.** Thirty-eight addons, from the system tray to your graphics card, most with a popup of their own.
 - **Your day in one click.** Calendar, weather, next events, timer and to-dos.
 - **Works where you are.** The same build runs on Wayland and on X11.
 - **Yours to shape.** Notch or floating pill, any colour, any size, and every alert can be turned off.
@@ -39,7 +39,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 | | |
 |---|---|
-| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, network, Bluetooth, screen brightness, Night Light, market prices, date, and every tab of the panel. See [Addons](#addons). |
+| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, network, Bluetooth, screen brightness, Night Light, market prices, running downloads and copies, failed services, free space, updates, the last backup, games, date, and every tab of the panel. See [Addons](#addons). |
 | **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
 | **Search and ask** | One box for apps, files, settings and sums. Turn on [Ask Claude](#ask-claude) and it answers your questions in a floating window. See [Search](#search). |
 | **Top bar** | Maximize a window and the island and the addons join into one bar above it, then come apart when you restore it. See [Top bar](#top-bar). |
@@ -134,18 +134,21 @@ The panel opens on Home. The other tabs are one click, or one number key, away.
 
 - **Home:** today's Liturgy of the Hours (if turned on), music, the month calendar, weather for the next few hours, upcoming events and the timer. Click a day in the calendar to see its events; public holidays are orange and festivals have an orange dot. Click the weather for the full forecast on weather.com. Events with a Meet, Zoom or Teams link get a Join button.
 - **Music:** the cover with a soft colour glow, seeking, shuffle, repeat and player volume. With more than one player open, pick which one the island follows. The lyrics button shows synced lyrics; click a line to jump to it. The level bars, seek bars and a thin edge on the pill can take the cover's main colour (Settings → Look).
-- **Timer:** drag the minute tape or pick a preset, or start a Pomodoro (25 minutes of focus, 5 minute breaks, a long break every fourth). The pill's countdown is red while you focus and green on a break.
+- **Timer:** drag the minute tape or pick a preset, or start a Pomodoro (25 minutes of focus, 5 minute breaks, a long break every fourth). The pill's countdown is red while you focus and green on a break. With [Vitro Clock](https://github.com/jvwaldrich0/vitro-clock) installed these are its timers, several at once, and they go on without the island. What rings there, alarms too, stays on the pill and in the timer addon with *Snooze* and *Stop* until you answer.
 - **Sound mixer:** output and input devices, mic level, and volume for each app.
 - **Notifications:** the saved ones from the last 7 days, grouped by app, with new ones marked. Click one to open its app. In Settings you choose how long they're kept and which kinds and apps are saved.
 - **To-Do:** add tasks, tick them off and clear the done ones.
+- **Passwords:** with [Vitro KeePass](https://github.com/jvwaldrich0/vitro-keepass) installed, find an entry of the open vault and copy its password, username or one-time code. Enter copies the password and closes the panel. It says how long until the clipboard is cleared, and when it was. The app does the copying: the island gets the names of the entries, never a password. Vitro KeePass has to let it in first, in its preferences.
 - **Rosary:** the day's mysteries, one prayer at a time (if turned on). See [Catholic prayer](#catholic-prayer).
-- **System:** how busy the processor is and how hot (a one minute graph), memory, graphics, drive space, battery, network speed, and the three apps using the most. Stop closes an app the normal way, after asking. It reads nothing while the tab is closed.
+- **System:** how busy the processor is and how hot (a one minute graph), memory, graphics (AMD and NVIDIA), drive space, battery, network speed, and the three apps using the most. With [Vitro Monitor](https://github.com/jvwaldrich0/vitro-monitor) installed, one click opens it for the rest; without it, Plasma's System Monitor. Stop closes an app the normal way, after asking. It reads nothing while the tab is closed.
 - **Bluetooth:** on the left your paired devices, with how much battery each has left; click one to connect or disconnect it, or point at it and use the bin to forget it. On the right, Search looks for new devices for half a minute; click one to pair and connect it, with any code or PIN asked for right there. The two switches turn Bluetooth on or off and make the computer visible to other devices. Opens from the Bluetooth button, and only when the computer has Bluetooth.
 - **Network:** Wi-Fi, Ethernet, VPN and proxy, each with how it's doing. Opens from the Network button while NetworkManager runs. See [Network](#network).
 - **Screens:** the brightness of each screen, and Night Light with how warm it gets.
-- **The `⋯` menu:** clipboard history, notes, a shelf for dragged files, quick links to sites and folders, and a colour picker.
+- **The `⋯` menu:** clipboard history, notes, a shelf for dragged files (with [Vitro Convert](https://github.com/jvwaldrich0/vitro-convert), *Convert…* there turns them into another format), quick links to sites and folders, and a colour picker.
 
 Deleting a note, clipboard item or task shows Undo for a few seconds.
+
+With [Vitro Notepad](https://github.com/jvwaldrich0/vitro-notepad) installed, a note has **Open in Vitro Notepad**. Both work on the same file, so what you save there is here too.
 
 </details>
 
@@ -155,7 +158,8 @@ Deleting a note, clipboard item or task shows Undo for a few seconds.
 - **Music:** cover art, the title and the artist, and a small level meter that moves with the sound. A title too long for the notch scrolls. When a song has timed lyrics, the line being sung replaces the title and the notch grows to fit it. It only scrolls when the line is wider than the screen.
 - **Headphones:** when headphones or Bluetooth audio disconnect, music pauses instead of carrying on out of the speakers. Turn it off in Settings → Behaviour.
 - **Timer:** the countdown. When music plays too, the pill takes turns between them.
-- **Downloads and copies:** while a download, copy or extraction runs, the pill shows the file name (or "3 jobs"), the total percent and a thin line filling along the bottom. Point at it to see each job and its time left. On the music and timer turns, a small blue chip shows jobs are still running.
+- **Downloads and copies:** while a download, copy, extraction, conversion, a backup of [Vitro Backup](https://github.com/jvwaldrich0/vitro-backup) or a change of [Vitro Store](https://github.com/jvwaldrich0/vitro-store) runs, the pill shows the file name (or "3 jobs"), the total percent and a thin line filling along the bottom. Point at it to see each job and its time left, with a button to stop the ones of [Vitro Archive](https://github.com/jvwaldrich0/vitro-archive) and [Vitro Convert](https://github.com/jvwaldrich0/vitro-convert). On the music and timer turns, a small blue chip shows jobs are still running.
+- **Games:** with [Vitro Games](https://github.com/jvwaldrich0/vitro-games), the game that is open and for how long, taking turns with the rest. Pointing at it shows a button to hold notices while games run and one that opens the game's page. When Vitro Games holds them, the island is quiet too, also over a full-screen game: only critical ones and the alarms of Vitro Clock show. The rest is in the history afterwards. The [search](#search) finds the last games by name and starts them.
 - **When nothing is going on:** either a glance or an animation. A glance shows the next thing worth knowing: an event starting soon, low battery on the laptop or a Bluetooth device, your next To-Do task (with a circle to tick it off), the time, the weather, or how many system updates are waiting. The updates count is off by default; click it to see the packages and update them in a terminal. The animations are aurora, wave, fireflies, a pixel cat, or your own GIF or WebP.
 - **Battery:** point at the battery ring to see the charge, whether it's charging, and the time until full or empty.
 - **Missed notifications:** an amber bell counts the ones you haven't looked at yet. Click it to open them.
@@ -168,15 +172,15 @@ Deleting a note, clipboard item or task shows Undo for a few seconds.
 Short alerts pop up in the pill for:
 
 - Volume, brightness, and Caps Lock or Num Lock. These replace Plasma's on-screen box.
-- Notifications. These replace Plasma's popups. Click one to open its app, or use the app's own buttons (Mark as read, Accept, ...) right on the alert. Typed replies still go through Plasma's popup, because only Plasma can deliver them to the app. They make a short [sound](#sounds). The island widens until the whole message fits, up to a width you choose and never over your addons; a longer one gets more lines. In the notch look it also comes off the top edge as a floating island, and melts back into it after. Both can be turned off under Settings → Alerts.
-- Downloads and copies finishing or failing. Click a finished one to open its folder.
+- Notifications. These replace Plasma's popups. Click one to open its app (or the picture, when it's about a screenshot that was saved, as those of Vitro Shot), or use the app's own buttons (Mark as read, Accept, ...) right on the alert. Typed replies still go through Plasma's popup, because only Plasma can deliver them to the app. They make a short [sound](#sounds). The island widens until the whole message fits, up to a width you choose and never over your addons; a longer one gets more lines. In the notch look it also comes off the top edge as a floating island, and melts back into it after. Both can be turned off under Settings → Alerts.
+- Downloads and copies finishing or failing. Click a finished one to open its folder, the file that Vitro Convert made, or the image itself when it's one: in [Vitro Images](https://github.com/jvwaldrich0/vitro-images) if installed, else in your usual image viewer.
 - An app starting to use the microphone or camera, a Bluetooth device connecting, and the charger being plugged in or out.
 - The internet going down while Wi-Fi is on, and coming back. Once a minute the island loads Arch's small NetworkManager test page (ping.archlinux.org) to tell.
-- A calendar event 5 minutes before it starts. Click it to join when the event has a Meet, Zoom or Teams link.
+- A calendar event 5 minutes before it starts. (An event with a reminder in Vitro Calendar alerts at the time you chose there instead.) Click it to join when the event has a Meet, Zoom or Teams link.
 - An earthquake felt near you, in Indonesia only. Every 2 minutes the island downloads BMKG's public list of felt earthquakes and works out the distance on your computer, so BMKG never learns where you are. Click it for BMKG's page.
 - A VPN connecting or dropping, Tailscale and WireGuard included.
-- Memory reaching 90% used, and the processor staying at 95°C or more for a minute. Each warns once, then again only after it has come back down.
-- A drive getting past 90% full, once until it drops back under 85%. Click it to open Filelight (or the file manager) on your home folder.
+- Memory reaching 90% used, and the processor staying at 95°C or more for a minute. It can also warn when the processor stays busy for a minute, which is off at first, since a long build or a game does that too. Choose the limits in Settings → Alerts. Each warns once, then again only after it has come back down by 10. A click opens the System tab.
+- A drive getting past 90% full, once until it drops back under 85%. Click it to open [Vitro Cleaner](https://github.com/jvwaldrich0/vitro-cleaner), Filelight or the file manager. With the notices of Vitro Cleaner on, those come instead, for every disk.
 
 Every notification is saved, even ones that never popped up (because of do not disturb, a locked screen, or the panel being open).
 
@@ -219,7 +223,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **AI usage** | How much of the session, the week or both is used, or left, for each account of Claude and Codex, in the order you choose. Pointing at it lists every limit and when it resets. | Reads it again |
 | **Date, time and weather** | The three together. The date can be short, long or in numbers, and the time and the weather can be left out. The island stops showing what's here. | Opens a popup with the clock, the month, the forecast and your next events |
 | **Weather** | The temperature on its own, with the city if you like, when it isn't with the date | Opens the same popup |
-| **Processor and memory** | Any of: use of each, the processor's speed and temperature, how full the drive is, network speed, and time since it was turned on | The System tab |
+| **Processor, memory, heat and network** | Any of: use of each, the processor's speed and temperature, how full the drive is, network speed, and time since it was turned on | The System tab |
 | **NVIDIA graphics** | Any of: use, temperature, memory, power and speed. Needs `nvidia-smi`, and never wakes a sleeping card. | The card in full |
 | **Battery** | The level, on computers that have one | The System tab |
 | **Music and lyrics** | The song or the line being sung, with the cover, the buttons and level bars. The island leaves the music to it; switched off, the music goes back to the middle. | The player. Middle click pauses, scrolling changes the volume |
@@ -230,11 +234,18 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **Virtual desktops** | A mark for each desktop, as dots, numbers or names, with the one you're on highlighted | Goes to that desktop. Scrolling goes to the next or previous one |
 | **KDE Connect** | Your phone's battery, and whether it's charging. With more than one device, you choose which. | Your devices, with a button to ring, send the clipboard or send a file, for those the device allows |
 | **Bluetooth** | The connected device with the least battery, its icon and how much is left, and how many more are connected | A switch for Bluetooth, your paired devices to connect or disconnect with a click, and a way to pair a new one |
-| **Network** | How good the Wi-Fi signal is, or that the cable is in use, with a shield while a VPN is on. The network's name too, if you like | The panel's Network tab, whole |
+| **Network** | How good the Wi-Fi signal is, or that the cable is in use, with a shield while a VPN is on, and a dot when [Vitro Network](https://github.com/jvwaldrich0/vitro-network) met a new device. The network's name too, if you like | The panel's Network tab, whole |
 | **Screen brightness** | How bright each screen is | A slider for each screen. Scrolling on the block changes them all |
 | **Night Light** | How warm Plasma's Night Light makes the screen, or that it's off | A switch and a slider for how warm it gets. Scrolling changes it too. By day, the screen shows the new warmth for a moment |
 | **Market prices** | Crypto, gold, silver and other metals, and stocks from B3 and the US exchanges, in the currency you choose, with the day's change. Several take turns. | All of them, each with its icon and a small chart of its day, and the latest news about them. A click opens one in the browser |
-| **The panel's tabs** | Timer, sound mixer, notifications, to-do, clipboard, notes, shelf, quick links, colours, rosary and updates, each as an icon with its number | That tab on its own |
+| **Downloads, copies and archives** | How far they are together, while something runs | Each one with its progress and time left, and a button to stop those of Vitro Archive and Vitro Convert |
+| **Failed services** | How many failed, until you look at them. Needs [Vitro Logs](https://github.com/jvwaldrich0/vitro-logs) | Each one with the reason; a click opens its log. *Clear* empties the list |
+| **Updates** | How many updates wait, how far an installation is, or that the computer has to restart. There only when there is something to say. Needs [Vitro Store](https://github.com/jvwaldrich0/vitro-store) | What waits, and the way to its window, which shows everything that will change before it starts |
+| **Last backup** | How long ago the last complete backup was, orange when it is late or failed, or how far the one that runs is. Needs [Vitro Backup](https://github.com/jvwaldrich0/vitro-backup) | When it was, what is wrong, *Back up now* or *Stop*, and the way to its window to get files back |
+| **Games** | How long the game that is open has been played; a controller otherwise. Needs [Vitro Games](https://github.com/jvwaldrich0/vitro-games) | The game and its time, the switch that holds notices while a game runs, and the ones played last, to start again |
+| **Free space** | What is left on the fullest disk, orange or red when it is little. Needs [Vitro Cleaner](https://github.com/jvwaldrich0/vitro-cleaner) | Every disk; a click shows what takes the room there. *Clean up…* opens its cleaning, which deletes nothing before you choose |
+| **Search** | A magnifying glass | The island's [search](#search), without its key |
+| **The panel's tabs** | Timer, sound mixer, notifications, to-do, passwords, clipboard, notes, shelf, quick links, colours, rosary and updates, each as an icon with its number | That tab on its own |
 
 - **Arranging them:** in Settings → Addons, drag each one to the left or the right of the island, in the order you want, or out of use. A click opens its options. From the keyboard, the arrows move the chosen one and <kbd>Delete</kbd> takes it out.
 - **Place:** next to the island or in the screen's corners.
@@ -268,6 +279,8 @@ The same four pages are in the panel's Network tab and in the Network addon.
 - **VPN:** the ones you have, to switch on or off or forget, and Add from a file for a WireGuard (`.conf`) or OpenVPN (`.ovpn`) one. A new one waits for you to switch it on. Those that belong to another program, such as Tailscale or NetBird, are only shown.
 - **Proxy:** off, manual (web, SOCKS and the addresses to leave out) or automatic. It's KDE's own setting, the same as in System Settings, so it's for apps that follow it, such as Dolphin and Chrome. Firefox and the terminal have their own.
 
+With [Vitro Network](https://github.com/jvwaldrich0/vitro-network) installed, a line below them opens it, to see which programs use the network and who else is in it. Turn on *Tell me when a new device appears* there, and that line and a dot on the addon say how many are new until you looked. The island itself asks nothing of your network.
+
 Hidden networks, company ones that ask for a user name (802.1X) and other kinds of VPN are set up in System Settings. When a saved network or a VPN needs a password again, Plasma's own window asks for it.
 
 ## Search
@@ -284,6 +297,10 @@ The island opens into a search box with the apps you use most. Type to find apps
 | Enter | Opens the picked one, or copies the answer of a sum |
 | Tab | Goes through what else the picked one can do, then on to the next |
 | Esc, or the search key again | Closes it |
+
+With [Vitro Markdown](https://github.com/jvwaldrich0/vitro-markdown) installed, the documents you read last are there too, after the apps: type part of the name of the file or of its folder, and it opens in the reader. The island only reads that app's own list of recent documents, never what is in them.
+
+With [Vitro Contacts](https://github.com/jvwaldrich0/vitro-contacts) installed, people are there too: type part of a name, a company or a phone number. Enter opens the contact, and Tab goes to its buttons, which copy the first number and the first e-mail.
 
 ### Ask Claude
 
@@ -424,6 +441,8 @@ The gear button in the panel opens Settings.
 - Public holidays and festivals come from Google's public holiday calendar for your country. That's the country your weather location is in, or else the one from your system language (en_IN gives India, for example). Pick another country, or turn festivals or holidays off, in Settings → Calendar.
 - For your own events, paste your calendar's secret iCal address. In Google Calendar it's under Settings → your calendar → Integrate calendar → Secret address in iCal format. The address is kept in the settings file and never shown or logged.
 - No secret address there (some companies turn it off)? Sign in with Google in Settings → Calendar instead. It needs a client of your own, once: in the [Google Cloud console](https://console.cloud.google.com), make a project, enable the Google Calendar API, set up the Google Auth Platform (audience *Internal* for a company account), create a client of the type *Desktop app* and download its JSON. The island only asks to read calendars and shows your main one, from three months back to a year ahead. The client and the sign-in are kept in your wallet, so the JSON can be deleted afterwards. With an *External* app still in testing, Google ends the sign-in every 7 days.
+- With [Vitro Calendar](https://github.com/jvwaldrich0/vitro-calendar) installed, its events show here too, beside the ones above. An event in both shows once, and a Google calendar or address that the app already synchronizes isn't downloaded again; if the app's sign-in ends, the island uses its own. The 5-minute alert is left out for events that the app reminds of.
+- With [Vitro Contacts](https://github.com/jvwaldrich0/vitro-contacts) installed, birthdays show on their day, from a year ago to a year ahead, unless a calendar of yours has them already.
 
 ### Catholic prayer
 
@@ -436,7 +455,7 @@ The gear button in the panel opens Settings.
 
 The same build runs on both; it picks the right way when it starts. X11 has no layer shell, so there the island is a borderless window that KWin treats as an on-screen display, centred at the top of the primary screen. What differs:
 
-- A tab you type in (clipboard history, notes, To-Do) takes the keyboard as soon as it shows, and closing the panel gives it back to the window you were in.
+- A tab you type in (clipboard history, notes, To-Do, Passwords) takes the keyboard as soon as it shows, and closing the panel gives it back to the window you were in.
 - While KWin's compositing is off (Alt+Shift+F12), nothing can be see-through, so the island is clipped to its shape and its edges look rougher.
 
 ## Privacy
@@ -476,6 +495,8 @@ Lyrics, each lyrics source and cover lookups can be turned off in Settings → B
 | Clipboard history | `~/.local/share/dynamic-island/clipboard` |
 | Notes | `~/.local/share/dynamic-island/notes`, one text file per note |
 | To-Do list | `~/.local/share/dynamic-island/todo.json`, or in [Vitro Tasks](https://github.com/jvwaldrich0/vitro-tasks) when it is installed: the island then shows what is due today or overdue there |
+| Timers | Nowhere, or in [Vitro Clock](https://github.com/jvwaldrich0/vitro-clock) when it is installed |
+| Passwords | Nothing is kept here. They stay in [Vitro KeePass](https://github.com/jvwaldrich0/vitro-keepass) |
 | Saved notifications | `~/.local/share/dynamic-island/notifications.json` (only you can read it, since it holds message text) |
 
 </details>

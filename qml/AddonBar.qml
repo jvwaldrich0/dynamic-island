@@ -99,6 +99,16 @@ Item {
     property var bluetooth: null
     // NetworkControl.
     property var network: null
+    // LogsLink.
+    property var logs: null
+    // StoreLink.
+    property var store: null
+    // BackupLink.
+    property var backup: null
+    // GamesLink.
+    property var games: null
+    // DisksLink.
+    property var disks: null
     // ScreenBrightness and NightLight.
     property var screens: null
     property var night: null
@@ -109,6 +119,8 @@ Item {
     // The island's panel is open: it has all this too.
     property bool panelOpen: false
     signal linkRequested(string url)
+    // A click on the Search addon.
+    signal searchRequested()
     // 1 is the popups' usual height.
     property real popupStretch: 1
     // The popup is about to show.

@@ -4,8 +4,18 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QStandardPaths>
+
+// It installs in ~/.local/bin, which isn't always in the PATH of the session.
+static QString notepad()
+{
+    const QString name = QStringLiteral("vitro-notepad");
+    const QString found = QStandardPaths::findExecutable(name);
+    return found.isEmpty() ? QStandardPaths::findExecutable(name, {QDir::homePath() + QStringLiteral("/.local/bin")}) : found;
+}
 
 NotesStore::NotesStore(QObject *parent)
     : NotesStore(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/dynamic-island/notes"), parent)
@@ -17,6 +27,8 @@ NotesStore::NotesStore(const QString &directory, QObject *parent)
     , m_dir(directory)
 {
     QDir().mkpath(m_dir);
+    m_watcher.addPath(m_dir);
+    connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, &NotesStore::scan);
     scan();
 }
 
@@ -50,12 +62,24 @@ void NotesStore::write(const QString &id, const QString &text)
     if (text.trimmed().isEmpty()) {
         QFile::remove(path);
     } else {
-        QFile file(path);
-        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        QSaveFile file(path); // whole or not at all, also for who has it open
+        if (!file.open(QIODevice::WriteOnly))
             return;
         file.write(text.toUtf8());
+        file.commit();
     }
     scan();
+}
+
+bool NotesStore::canOpen()
+{
+    return !notepad().isEmpty();
+}
+
+bool NotesStore::open(const QString &id) const
+{
+    const QString path = pathFor(id);
+    return QFile::exists(path) && canOpen() && QProcess::startDetached(notepad(), {path});
 }
 
 void NotesStore::scan()
