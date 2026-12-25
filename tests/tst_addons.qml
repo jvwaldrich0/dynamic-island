@@ -1360,6 +1360,14 @@ TestCase {
         property string way: "wifi"
         property string internet: "full"
         property string importError: ""
+        property QtObject neighbours: QtObject {
+            property bool installed: false
+            property var fresh: []
+            property int refreshed: 0
+            property var opened: []
+            function refresh() { ++refreshed }
+            function open(page) { opened = opened.concat([page]) }
+        }
         property var wifi: []
         property var wired: []
         property var vpns: []
@@ -1411,6 +1419,40 @@ TestCase {
         compare(A.networkSummary("vpn", all({ vpns: [{ name: "a", connected: true }, { name: "b", connected: true }] }), null), "2 connected")
         compare(A.networkSummary("proxy", all(), { mode: "manual", http: "", socks: "h:1" }), "h:1")
         compare(A.networkSummary("proxy", all(), { mode: "off" }), "Off")
+    }
+    // Vitro Network: a dot on the block, and a line that opens its window. Without it, nothing.
+    function test_network_devices() {
+        compare(A.newDevices(null), 0)
+        compare(A.newDevices({ available: true }), 0)
+        fakeNetwork.available = true
+        fakeNetwork.prompt = {}
+        fakeNetwork.wifi = []
+        const island = playing(null)
+        island.network = fakeNetwork
+        const bar = make(["network"], { network: fakeNetwork, island: island })
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        verify(!findChild(block, "addonNetworkNew").visible)
+        press(block)
+        tryCompare(findChild(bar, "addonPopup"), "grown", 1)
+        const more = findChild(bar, "networkMore")
+        verify(!more.visible)
+        verify(fakeNetwork.neighbours.refreshed > 0)
+        fakeNetwork.neighbours.installed = true
+        tryVerify(() => more.visible)
+        compare(findChild(bar, "networkMoreText").text, "Traffic and devices…")
+        tryVerify(() => more.y >= 180)
+        verify(280 <= more.parent.parent.height, "it fits below the four, with Proxy")
+        press(more)
+        fakeNetwork.neighbours.fresh = ["Espressif Inc. · 192.0.2.50"]
+        verify(findChild(block, "addonNetworkNew").visible)
+        compare(findChild(bar, "networkMoreText").text, "1 new device…")
+        press(more)
+        fakeNetwork.neighbours.fresh = ["a", "b"]
+        compare(findChild(bar, "networkMoreText").text, "2 new devices…")
+        compare(fakeNetwork.neighbours.opened, ["traffic", "devices"])
+        fakeNetwork.neighbours.installed = false
+        fakeNetwork.neighbours.fresh = []
     }
     function test_network() {
         const n = (name, more) => Object.assign({ name: name, strength: 80, security: "password", minimum: 8, known: false, connected: false, busy: false, failed: false, address: "" }, more)

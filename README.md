@@ -233,7 +233,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **Virtual desktops** | A mark for each desktop, as dots, numbers or names, with the one you're on highlighted | Goes to that desktop. Scrolling goes to the next or previous one |
 | **KDE Connect** | Your phone's battery, and whether it's charging. With more than one device, you choose which. | Your devices, with a button to ring, send the clipboard or send a file, for those the device allows |
 | **Bluetooth** | The connected device with the least battery, its icon and how much is left, and how many more are connected | A switch for Bluetooth, your paired devices to connect or disconnect with a click, and a way to pair a new one |
-| **Network** | How good the Wi-Fi signal is, or that the cable is in use, with a shield while a VPN is on. The network's name too, if you like | The panel's Network tab, whole |
+| **Network** | How good the Wi-Fi signal is, or that the cable is in use, with a shield while a VPN is on, and a dot when [Vitro Network](https://github.com/jvwaldrich0/vitro-network) met a new device. The network's name too, if you like | The panel's Network tab, whole |
 | **Screen brightness** | How bright each screen is | A slider for each screen. Scrolling on the block changes them all |
 | **Night Light** | How warm Plasma's Night Light makes the screen, or that it's off | A switch and a slider for how warm it gets. Scrolling changes it too. By day, the screen shows the new warmth for a moment |
 | **Market prices** | Crypto, gold, silver and other metals, and stocks from B3 and the US exchanges, in the currency you choose, with the day's change. Several take turns. | All of them, each with its icon and a small chart of its day, and the latest news about them. A click opens one in the browser |
@@ -276,6 +276,8 @@ The same four pages are in the panel's Network tab and in the Network addon.
 - **Ethernet:** each network port, its speed and address, and whether there's a cable in it. Click to connect or disconnect.
 - **VPN:** the ones you have, to switch on or off or forget, and Add from a file for a WireGuard (`.conf`) or OpenVPN (`.ovpn`) one. A new one waits for you to switch it on. Those that belong to another program, such as Tailscale or NetBird, are only shown.
 - **Proxy:** off, manual (web, SOCKS and the addresses to leave out) or automatic. It's KDE's own setting, the same as in System Settings, so it's for apps that follow it, such as Dolphin and Chrome. Firefox and the terminal have their own.
+
+With [Vitro Network](https://github.com/jvwaldrich0/vitro-network) installed, a line below them opens it, to see which programs use the network and who else is in it. Turn on *Tell me when a new device appears* there, and that line and a dot on the addon say how many are new until you looked. The island itself asks nothing of your network.
 
 Hidden networks, company ones that ask for a user name (802.1X) and other kinds of VPN are set up in System Settings. When a saved network or a VPN needs a password again, Plasma's own window asks for it.
 
