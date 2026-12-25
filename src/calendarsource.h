@@ -1,5 +1,7 @@
 #pragma once
 
+#include "calendarlink.h"
+#include "contactslink.h"
 #include "googleaccount.h"
 
 #include <KCalendarCore/MemoryCalendar>
@@ -22,6 +24,10 @@ class CalendarSource : public QObject
     Q_PROPERTY(QStringList urls READ urls WRITE setUrls NOTIFY changed)
     // Its main calendar counts as one more, when it is signed in. May be null.
     Q_PROPERTY(GoogleAccount *account READ account WRITE setAccount NOTIFY changed)
+    // The calendars of Vitro Calendar show along, each event once. May be null.
+    Q_PROPERTY(CalendarLink *link READ link WRITE setLink NOTIFY changed)
+    // The birthdays of Vitro Contacts show along. May be null.
+    Q_PROPERTY(ContactsLink *contacts READ contacts WRITE setContacts NOTIFY changed)
     Q_PROPERTY(bool needsSignIn READ needsSignIn NOTIFY changed)
     Q_PROPERTY(bool configured READ isConfigured NOTIFY changed)
     Q_PROPERTY(bool ok READ isOk NOTIFY changed)
@@ -40,6 +46,8 @@ public:
         QString link;
         // The description's first line, short ("Public holiday" or "Observance" in Google's holiday calendars).
         QString note;
+        // Vitro Calendar reminds of it.
+        bool reminds = false;
     };
 
     explicit CalendarSource(QObject *parent = nullptr);
@@ -58,16 +66,21 @@ public:
     static QList<Occurrence> forDays(const QList<Occurrence> &occ, QDate from, QDate to);
     // Not-yet-ended events from the start of today to the end of tomorrow.
     static QList<Occurrence> upcoming(const QList<Parsed> &calendars, const QDateTime &now, int count);
+    static QList<Occurrence> upcoming(QList<Occurrence> occ, const QDateTime &now, int count);
     static QList<Occurrence> upcoming(const QList<QByteArray> &icsDocs, const QDateTime &now, int count);
 
     QStringList urls() const { return m_urls; }
     void setUrls(const QStringList &urls);
     GoogleAccount *account() const { return m_account; }
     void setAccount(GoogleAccount *account);
-    bool needsSignIn() const { return m_account && m_account->needsSignIn(); }
-    bool isConfigured() const { return !m_urls.isEmpty() || usesAccount(); }
-    bool isOk() const { return m_ok; }
-    bool isLoaded() const { return m_loaded; }
+    CalendarLink *link() const { return m_link; }
+    void setLink(CalendarLink *link);
+    ContactsLink *contacts() const { return m_contacts; }
+    void setContacts(ContactsLink *contacts);
+    bool needsSignIn() const { return m_account && m_account->needsSignIn() && !(linked() && m_link->coversGoogle(m_account->email())); }
+    bool isConfigured() const { return !wanted().isEmpty() || usesAccount() || linked() || hasBirthdays(); }
+    bool isOk() const { return m_ok || onlyLinked(); }
+    bool isLoaded() const { return m_loaded || onlyLinked(); }
     void setTransferTimeout(int ms);
     QDateTime lastSuccess() const { return m_lastSuccess; }
     int refreshMinutes() const { return m_timer.interval() / 60000; }
@@ -84,7 +97,17 @@ Q_SIGNALS:
 private:
     QVariantList toVariant(const QList<Occurrence> &occ) const;
 
-    bool usesAccount() const { return m_account && m_account->isSignedIn(); }
+    bool linked() const { return m_link && m_link->linked(); }
+    bool hasBirthdays() const { return m_contacts && m_contacts->hasBirthdays(); }
+    // What the island gets by itself: what Vitro Calendar has up to date isn't asked for twice.
+    bool usesAccount() const { return m_account && m_account->isSignedIn() && !(linked() && m_link->coversGoogle(m_account->email())); }
+    QStringList wanted() const;
+    bool onlyLinked() const { return (linked() || hasBirthdays()) && wanted().isEmpty() && !usesAccount(); }
+    void linkChanged();
+    // Both together, by their start.
+    QList<Occurrence> events(QDate from, QDate to) const;
+    // And the birthdays, first in their day.
+    QList<Occurrence> all(QDate from, QDate to) const;
     // Starts over after the links or the account changed.
     void restart();
     void refreshAccount();
@@ -92,6 +115,9 @@ private:
     QNetworkAccessManager *m_net;
     QPointer<GoogleAccount> m_account;
     bool m_usedAccount = false;
+    QPointer<CalendarLink> m_link;
+    QPointer<ContactsLink> m_contacts;
+    QStringList m_wanted;
     QStringList m_urls;
     // Last good download per link, parsed, kept when a later fetch fails, and its fingerprint.
     QHash<QString, QByteArray> m_hashes;

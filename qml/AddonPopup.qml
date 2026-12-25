@@ -127,7 +127,7 @@ Item {
             active: popup.visible
             focus: true
             sourceComponent: !popup.addonId ? null : ({ agenda: agendaCard, gpu: gpuCard, profile: profileCard, session: sessionCard, menu: menuCard, hours: hoursCard, phone: phoneCard, prices: pricesCard, bluetooth: bluetoothCard,
-                                                             brightness: brightnessCard, nightlight: nightCard })[popup.plan.kind] || tabCard
+                                                             jobs: jobsCard, failures: failuresCard, disks: disksCard, store: storeCard, backup: backupCard, games: gamesCard, firewall: firewallCard, brightness: brightnessCard, nightlight: nightCard })[popup.plan.kind] || tabCard
         }
     }
 
@@ -199,6 +199,102 @@ Item {
             onPairing: {
                 popup.bar.closePopup()
                 popup.bar.bluetooth.pair()
+            }
+        }
+    }
+    Component {
+        id: jobsCard
+        JobsCard {
+            jobs: popup.bar.island ? popup.bar.island.jobs : { shown: [], count: 0, percent: 0 }
+            maxHeight: popup.room
+            onCancelled: job => popup.bar.island.jobCancelRequested(job)
+        }
+    }
+    Component {
+        id: failuresCard
+        FailuresCard {
+            failures: popup.bar.logs ? popup.bar.logs.failures : []
+            now: popup.bar.now.getTime()
+            maxHeight: popup.room
+            onPicked: failure => {
+                popup.bar.closePopup()
+                popup.bar.logs.open(failure.user, failure.unit)
+            }
+            onCleared: {
+                popup.bar.closePopup()
+                popup.bar.logs.forget()
+            }
+        }
+    }
+    Component {
+        id: storeCard
+        StoreCard {
+            now: popup.bar.store ? popup.bar.store.state : ({})
+            onPicked: page => {
+                if (page === "look")
+                    return popup.bar.store.look()
+                popup.bar.closePopup()
+                popup.bar.store.open(page)
+            }
+        }
+    }
+    Component {
+        id: firewallCard
+        FirewallCard {
+            now: popup.bar.firewall ? popup.bar.firewall.state : ({})
+            asking: !!popup.bar.firewall && popup.bar.firewall.asking
+            clock: popup.bar.now
+            onPicked: what => {
+                if (what === "on" || what === "off")
+                    return popup.bar.firewall.turn(what === "on")
+                if (what === "keep" || what === "undo")
+                    return popup.bar.firewall[what]()
+                popup.bar.closePopup()
+                popup.bar.firewall.open(what)
+            }
+        }
+    }
+    Component {
+        id: gamesCard
+        GamesCard {
+            now: popup.bar.games ? popup.bar.games.state : ({})
+            clock: popup.bar.now
+            at: now && clock && popup.bar.games ? popup.bar.games.clock() : 0
+            onHoldPicked: on => popup.bar.games.hold(on)
+            onStarted: key => {
+                popup.bar.closePopup()
+                popup.bar.games.start(key)
+            }
+            onOpened: page => {
+                popup.bar.closePopup()
+                popup.bar.games.open(page)
+            }
+        }
+    }
+    Component {
+        id: backupCard
+        BackupCard {
+            now: popup.bar.backup ? popup.bar.backup.state : ({})
+            clock: popup.bar.now
+            hour12: popup.bar.hour12
+            onPicked: page => {
+                if (page === "backup" || page === "stop")
+                    return popup.bar.backup[page]()
+                popup.bar.closePopup()
+                popup.bar.backup.open(page)
+            }
+        }
+    }
+    Component {
+        id: disksCard
+        DisksCard {
+            disks: popup.bar.disks ? popup.bar.disks.disks : []
+            maxHeight: popup.room
+            // What it said may be minutes old.
+            Component.onCompleted: if (popup.bar.disks) popup.bar.disks.look()
+            onPicked: path => {
+                popup.bar.closePopup()
+                popup.bar.disks.open(path)
             }
         }
     }

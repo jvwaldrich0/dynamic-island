@@ -54,6 +54,8 @@ TestCase {
         compare(r.minutes, 5)
         compare(r.link, "https://meet.google.com/x")
         compare(L.eventReminder(list, now, [r.id]), null)
+        // Vitro Calendar reminds of this one itself.
+        compare(L.eventReminder(list.map(e => Object.assign({ reminds: true }, e)), now, []), null)
         compare(L.eventReminder([ev("Started", "2026-12-11T08:59:00")], now, []), null)
     }
 
@@ -77,6 +79,17 @@ TestCase {
         compare(L.levelCheck(95, false, 95, 85), { warned: true, alert: true })
         compare(L.levelCheck(90, true, 95, 85), { warned: true, alert: false })
         compare(L.levelCheck(80, true, 95, 85), { warned: false, alert: false })
+    }
+
+    function test_sustained() {
+        let r = { readings: [], lowest: 0 }
+        for (const v of [99, 98, 97])
+            r = L.sustained(r.readings, v)
+        compare(r.lowest, -1)
+        r = L.sustained(r.readings, 96)
+        compare(r.lowest, 96)
+        r = L.sustained(r.readings, 40)
+        compare(r, { readings: [98, 97, 96, 40], lowest: 40 })
     }
 
     function test_diskCheck() {
@@ -260,6 +273,26 @@ TestCase {
         compare(r.steps, 0)
     }
 
+    function test_firewall() {
+        const all = { installed: true, answers: true, on: true, works: true, until: 0 }
+        const kind = props => L.firewallKind(Object.assign({}, all, props))
+        compare([{}, { on: false }, { until: 5 }, { works: false }, { works: false, until: 5 }, { answers: false }, { installed: false }].map(kind),
+                ["on", "off", "trial", "trouble", "trouble", "none", "none"])
+        compare(L.firewallKind({}), "none")
+        compare([[5000, 0], [5000, 1], [5000, 4001], [5000, 5000], [5000, 9000]].map(at => L.secondsTo(...at)), [5, 5, 1, 0, 0])
+        const asks = { desktopEntry: "io.github.jvwaldrich0.VitroFirewall", buttons: [{ key: "keep" }, { key: "undo" }] }
+        compare([asks, Object.assign({}, asks, { buttons: [{ key: "allow" }] }), Object.assign({}, asks, { buttons: undefined }), Object.assign({}, asks, { desktopEntry: "other" })]
+                .map(n => L.firewallAsks(n)), [true, false, false, false])
+    }
+    function test_games() {
+        compare([0, -5000, 59999, 60000, 3599999, 3600000, 3900000, 360000000].map(ms => L.playTime(ms)),
+                ["0 min", "0 min", "0 min", "1 min", "59 min", "1 h 00 min", "1 h 05 min", "100 h 00 min"])
+        compare([null, { name: "" }, { name: "Two Doors" }].map(game => L.gameName(game)), ["A game", "A game", "Two Doors"])
+        compare(L.gameTrouble("away"), "Its disk isn't there")
+        compare(L.gameTrouble("toString"), L.gameTrouble("failed"))
+        compare([[{}, false], [{ holding: false }, true], [{ holding: true }, false], [{ holding: true }, undefined], [{ holding: true }, true]]
+                .map(at => L.gameHolds(...at)), [false, false, true, true, false])
+    }
     function test_activities() {
         compare(L.activities(false, false), [])
         compare(L.activities(true, false), ["music"])
@@ -267,6 +300,7 @@ TestCase {
         compare(L.activities(true, true), ["music", "timer"])
         compare(L.activities(true, true, true), ["music", "timer", "jobs"])
         compare(L.activities(false, false, true), ["jobs"])
+        compare(L.activities(true, false, true, true), ["music", "jobs", "game"])
     }
 
     function test_pick_paused_custom_timeout() {
@@ -433,6 +467,33 @@ TestCase {
         compare(none.count, 0)
         compare(none.percent, 0)
         compare(none.shown, [])
+    }
+
+    // Vitro's apps say what they do in the system's language, and in one word that is always the same.
+    function test_jobs_of_vitro() {
+        const extract = L.jobMerge({}, { title: "Extraindo", vitroJob: "extract", descriptionValue1: "/home/ana/a.zip", descriptionValue2: "/home/ana/a" }, 5)
+        compare(extract.title, "Extracting Files")
+        compare(L.jobName(extract), "a.zip")
+        compare(L.jobDoneTitle(L.jobMerge(extract, { percent: 100 }, 9)), "Extracted")
+        const compress = L.jobMerge({}, { title: "Compactando", vitroJob: "compress", descriptionValue1: "/home/ana/Photos", descriptionValue2: "/home/ana/Photos.zip" }, 5)
+        compare(L.jobName(compress), "Photos.zip")
+        compare(L.jobDoneTitle(compress), "Compressed")
+        compare(L.jobFailTitle(compress), "Compression failed")
+        const convert = L.jobMerge({}, { title: "Convertendo", vitroJob: "convert", descriptionValue1: "/home/ana/a.png" }, 5)
+        compare(L.jobName(convert), "a.png")
+        compare(L.jobDoneTitle(convert), "Converted")
+        compare(L.jobFailTitle(convert), "Conversion failed")
+        const store = L.jobMerge({}, { title: "O sistema", vitroJob: "update", descriptionValue1: "O sistema" }, 5)
+        compare(L.jobName(store) + ", " + store.title, "O sistema, Updating")
+        compare(L.jobMerge({}, { title: "Copying", vitroJob: "toString" }, 5).title, "Copying")
+        compare(L.backupJob({}), null)
+        compare(L.backupJob({ made: true, kind: "" }), null)
+        const backup = L.jobMerge({}, L.backupJob({ kind: "backup", percent: 40, target: "Blue disk", bytes: 4e9, total: 1e10 }), 5)
+        compare(L.jobName(backup) + ", " + backup.title + ", " + backup.percent, "Blue disk, Backing up, 40")
+        compare(L.jobsSummary({ backup: backup }, 5000).percent, 40)
+        compare(L.jobMerge({}, L.backupJob({ kind: "check", percent: -1, target: "" }), 5).percent, 0)
+        compare(L.jobsSummary({ backup: L.jobMerge({}, L.backupJob({ kind: "backup", percent: -1, bytes: 7, total: 10 }), 5) }, 5000).percent, 0)
+        compare(L.backupJob({ kind: "toString", percent: -1 }).title, "Checking the backups")
     }
 
     function test_job_titles() {
@@ -1009,5 +1070,17 @@ TestCase {
         compare(L.batteryLine(100, true, 0, -1), "100% · plugged in")
         compare(L.batteryLine(60, false, -1, -1), "60%")
         compare(L.gb(11.2e9), "11.2"); compare(L.gb(473e9), "473"); compare(L.gb(54.0e9), "54"); compare(L.gb(15.62e9), "15.6")
+    }
+
+    function test_ringAlert() {
+        const due = new Date(2026, 11, 24, 7, 30).getTime()
+        const wake = { id: "a", kind: "alarm", label: "Wake up", due: due }, eggs = { id: "b", kind: "timer", label: "", due: due }
+        const one = L.ringAlert([wake], 5, true)
+        compare([one.kind, one.ring, one.title, one.body, one.buttons[0].label, one.buttons[1].label], ["notification", true, "Wake up", "7:30 AM", "Snooze 5 min", "Stop"])
+        verify(L.fullScreenAllowed(one, {}))
+        const timer = L.ringAlert([eggs], 5, false)
+        compare([timer.title, timer.body, timer.buttons[0].label], ["Timer", "The time is up", "1 more minute"])
+        const both = L.ringAlert([Object.assign({}, wake, { label: "" }), eggs], 5, false)
+        compare([both.title, both.body, both.buttons[0].label, both.buttons[1].label], ["Alarm 07:30", "And also: Timer", "Snooze 5 min", "Stop all"])
     }
 }
