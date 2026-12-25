@@ -1179,6 +1179,15 @@ function jobMerge(job, props, nowMs) {
     return next
 }
 
+// What Vitro Backup is doing, as one more job. It isn't one of Plasma's: a copy that runs by itself each day needs no notice there.
+var BACKUP_JOBS = { "backup": "Backing up", "restore": "Restoring", "clean": "Removing old backups", "repair": "Repairing the backups" }
+function backupJob(state) {
+    if (!state || !state.kind)
+        return null
+    // Before and after the copying it says no percent, and its bytes are of the step before.
+    return { title: Object.keys(BACKUP_JOBS).includes(state.kind) ? BACKUP_JOBS[state.kind] : "Checking the backups", descriptionValue1: state.target || "Backups", percent: Math.max(0, state.percent), processedBytes: state.bytes, totalBytes: state.percent < 0 ? 0 : state.total, vitroCancel: "backup" }
+}
+
 // Local paths come in raw, so only URLs drop their query and get decoded.
 function lastSegment(s) {
     let path = String(s || "")

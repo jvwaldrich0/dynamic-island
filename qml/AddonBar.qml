@@ -103,6 +103,8 @@ Item {
     property var logs: null
     // StoreLink.
     property var store: null
+    // BackupLink.
+    property var backup: null
     // DisksLink.
     property var disks: null
     // ScreenBrightness and NightLight.

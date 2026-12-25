@@ -1591,6 +1591,55 @@ TestCase {
         compare(findChild(block, "addonStore").visible, false)
     }
     Component {
+        id: backupMock
+        QtObject {
+            property var state: ({})
+            property var log: []
+            function open(page) { log.push(page) }
+            function backup() { log.push("now") }
+            function stop() { log.push("stopped") }
+        }
+    }
+    function test_backup() {
+        const link = createTemporaryObject(backupMock, tc)
+        const now = props => Object.assign({ made: true, good: 0, late: false, say: "", waitsSay: "", target: "<b>Blue disk", percent: -1, kind: "", bytes: 0, total: 0 }, props)
+        const bar = make(["backup"], { island: playing({}), backup: link })
+        compare(bar.shapes.length, 0) // without the app
+        link.state = now({ made: false })
+        compare(bar.shapes.length, 0) // not set up
+        link.state = now({ good: new Date(2026, 11, 24, 12, 5).getTime() })
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        bar.now = new Date(2026, 11, 24, 15, 30)
+        compare(findChild(block, "addonBackup").text, "3 h")
+        press(block)
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        bar.now = new Date(2026, 11, 24, 15, 30) // the bar sets it each minute
+        compare(findChild(popup, "backupWhen").text, "24 Dec, 12:05 · 3 h ago")
+        verify(!findChild(popup, "backupWrong").visible)
+        compare(findChild(popup, "backupPlace").text, "<b>Blue disk")
+        press(findChild(popup, "backupNow"))
+        compare(link.log, ["now"])
+        link.state = now({ good: 1, kind: "backup", percent: 42 })
+        compare(findChild(block, "addonBackup").text, "42%")
+        compare(findChild(popup, "backupWhen").text, "Backing up · 42%")
+        press(findChild(popup, "backupNow"))
+        compare(link.log[1], "stopped")
+        link.state = now({ late: true, say: "<b>The disk isn't connected." })
+        compare(findChild(block, "addonBackup").text, "Never")
+        compare(findChild(popup, "backupWhen").text, "No complete backup yet")
+        compare(findChild(popup, "backupWrong").text, "<b>The disk isn't connected.")
+        verify(findChild(popup, "backupWrong").visible)
+        verify(!findChild(popup, "backupRestore").visible) // nothing to bring back
+        link.state = now({ good: 1, waitsSay: "The disk isn't connected." })
+        compare(findChild(popup, "backupWaits").text, "The disk isn't connected.")
+        verify(!findChild(popup, "backupWrong").visible) // it may be in a drawer all week
+        press(findChild(popup, "backupRestore"))
+        compare(link.log[2], "restore")
+        tryCompare(popup, "visible", false)
+    }
+    Component {
         id: disksMock
         QtObject {
             property var disks: []

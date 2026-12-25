@@ -254,7 +254,11 @@ Window {
         onFailed: (job, error) => root.queueAlert({ kind: "job", ok: false, title: L.jobFailTitle(job), body: job.name + (error ? " · " + error : ""), folder: job.folder }, 4000)
     }
     readonly property bool jobsOn: prefs.show.jobs
-    onJobsOnChanged: if (!jobsOn) jobsModel.clear()
+    onJobsOnChanged: {
+        if (!jobsOn)
+            jobsModel.clear()
+        showBackup()
+    }
 
     // Every alert goes through here. Over a full-screen app only the kinds chosen in Settings show.
     FullScreenWatcher {
@@ -309,6 +313,18 @@ Window {
     LogsLink { id: logsLink }
     DisksLink { id: disksLink }
     StoreLink { id: storeLink }
+    BackupLink {
+        id: backupLink
+        onChanged: root.showBackup()
+    }
+    // Its service tells the end when there is something to tell, so here it only goes away.
+    function showBackup() {
+        const job = L.backupJob(backupLink.state)
+        if (job && jobsOn)
+            jobsModel.update("backup", job)
+        else
+            jobsModel.end("backup", 1, "")
+    }
     AppSearch {
         id: appSearch
         contacts: contactsLink
@@ -891,6 +907,7 @@ Window {
             logs: logsLink
             disks: disksLink
             store: storeLink
+            backup: backupLink
             prices: priceSource
             news: newsSource
             bluetooth: btWatcher
@@ -975,7 +992,7 @@ Window {
                 sound: soundSource
                 micApps: prefs.show.privacy ? soundSource.recorders : []
                 jobs: jobsModel.summary
-                onJobCancelRequested: job => jobWatcher.cancel(job.key, job.vitroCancel)
+                onJobCancelRequested: job => job.key === "backup" ? backupLink.stop() : jobWatcher.cancel(job.key, job.vitroCancel)
                 cameraApps: cameraWatcher.apps
                 onNotificationClicked: (entry, origin) => WindowActivator.activate(entry, WindowActivator.originHint(origin), true)
                 onNotificationAction: (serverId, key, entry, origin) => {
