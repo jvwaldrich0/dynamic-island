@@ -101,6 +101,8 @@ Item {
     property var network: null
     // LogsLink.
     property var logs: null
+    // StoreLink.
+    property var store: null
     // DisksLink.
     property var disks: null
     // ScreenBrightness and NightLight.

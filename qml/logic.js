@@ -1166,7 +1166,7 @@ function privacyText(mic, camera) {
     return parts.join(" · ")
 }
 
-var VITRO_JOBS = { "extract": "Extracting Files", "compress": "Compressing", "convert": "Converting" }
+var VITRO_JOBS = { "extract": "Extracting Files", "compress": "Compressing", "convert": "Converting", "install": "Installing", "update": "Updating", "remove": "Removing" }
 
 // Jobs are the progress reports apps send to Plasma's job tracker; each update carries only what changed.
 function jobMerge(job, props, nowMs) {

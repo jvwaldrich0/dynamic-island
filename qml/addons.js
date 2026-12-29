@@ -32,6 +32,7 @@ const CATALOG = [
     { id: "jobs", name: "Downloads, copies and archives", icon: "download-symbolic", side: "right", options: {} },
     // There while something that failed wasn't looked at yet.
     { id: "failures", name: "Failed services: Vitro Logs", icon: "script-error-symbolic", side: "right", options: {} },
+    { id: "store", name: "Updates: Vitro Store", icon: "system-software-update-symbolic", side: "right", options: {} },
     { id: "disks", name: "Free space: Vitro Cleaner", icon: "drive-harddisk-symbolic", side: "right", options: {} },
     // The island's own search box.
     { id: "search", name: "Search", icon: "search-symbolic", side: "right", options: {} },
@@ -66,7 +67,7 @@ const POPUPS = {
     hours: { kind: "hours", w: 220, h: 0 }, phone: { kind: "phone", w: 300, h: 0 },
     prices: { kind: "prices", w: 330, h: 0 }, bluetooth: { kind: "bluetooth", w: 280, h: 0 },
     network: { kind: "network", w: 640, h: 334 },
-    jobs: { kind: "jobs", w: 320, h: 0 }, failures: { kind: "failures", w: 340, h: 0 }, disks: { kind: "disks", w: 300, h: 0 },
+    jobs: { kind: "jobs", w: 320, h: 0 }, failures: { kind: "failures", w: 340, h: 0 }, disks: { kind: "disks", w: 300, h: 0 }, store: { kind: "store", w: 280, h: 0 },
     brightness: { kind: "brightness", w: 300, h: 0 }, nightlight: { kind: "nightlight", w: 300, h: 0 }
 }
 function popup(id) { return POPUPS[id] || null }
@@ -75,11 +76,17 @@ function extraHeight(stretch) { return Math.round(334 * (stretch - 1)) }
 // A tab's height in its popup: stretched, but never past the room there is below the blocks. A fixed
 // one shows all it has already, and would only get empty space.
 function popupHeight(plan, stretch, room) { return plan.fixed ? plan.h : Math.max(plan.h, Math.min(Math.round(plan.h * stretch), room)) }
-const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu", "hours", "phone", "prices", "bluetooth", "jobs", "failures", "disks", "brightness", "nightlight"]
+const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu", "hours", "phone", "prices", "bluetooth", "jobs", "failures", "disks", "store", "brightness", "nightlight"]
 // The disk that matters most: the one with the worst level, and of those the fullest. What is plugged in counts only when it runs short.
 function fullestDisk(disks) {
     const left = disk => disk.free / Math.max(1, disk.size)
     return disks.filter(d => !d.readOnly && (d.level > 0 || !d.removable)).sort((a, b) => b.level - a.level || left(a) - left(b))[0] || null
+}
+// "3 packages\n1 Flatpak app", or nothing.
+function waiting(state) {
+    const some = (n, one, many) => n > 0 ? [n + " " + (n === 1 ? one : many)] : []
+    return [...some(state.packages, "package of the system", "packages of the system"), ...some(state.apps, "Flatpak app", "Flatpak apps"),
+            ...some(state.firmware, "device with new firmware", "devices with new firmware")].join("\n")
 }
 function diskColor(level) { return level > 1 ? "#ff453a" : "#ff9f0a" }
 function isTab(kind) { return !OWN_CARDS.includes(kind) }

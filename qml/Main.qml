@@ -308,6 +308,7 @@ Window {
     ContactsLink { id: contactsLink }
     LogsLink { id: logsLink }
     DisksLink { id: disksLink }
+    StoreLink { id: storeLink }
     AppSearch {
         id: appSearch
         contacts: contactsLink
@@ -889,6 +890,7 @@ Window {
             phones: kdeConnect
             logs: logsLink
             disks: disksLink
+            store: storeLink
             prices: priceSource
             news: newsSource
             bluetooth: btWatcher

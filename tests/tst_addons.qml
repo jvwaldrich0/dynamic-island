@@ -1550,6 +1550,47 @@ TestCase {
         compare(logs.log[1], "forget")
     }
     Component {
+        id: storeMock
+        QtObject {
+            property var state: ({})
+            property var log: []
+            function open(page) { log.push(page) }
+            function look() { log.push("look") }
+        }
+    }
+    function test_store() {
+        const store = createTemporaryObject(storeMock, tc)
+        const now = props => Object.assign({ count: 0, packages: 0, apps: 0, firmware: 0, checking: false, problem: "", active: false, asking: false, title: "", percent: -1, restart: false }, props)
+        const bar = make(["store"], { island: playing({}), store: store })
+        compare(bar.shapes.length, 0) // without the app
+        store.state = now({})
+        compare(bar.shapes.length, 0) // nothing waits
+        store.state = now({ count: 13, packages: 12, apps: 1 })
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        compare(findChild(block, "addonStore").text, "13")
+        press(block)
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        compare(findChild(popup, "storeWhat").text, "12 packages of the system\n1 Flatpak app")
+        press(findChild(popup, "storeLook"))
+        compare(store.log, ["look"])
+        press(findChild(popup, "storeOpen"))
+        compare(store.log[1], "updates")
+        tryCompare(popup, "visible", false)
+        store.state = now({ count: 13, packages: 12, apps: 1, active: true, percent: 42, title: "<b>The system" })
+        compare(findChild(block, "addonStore").text, "42%")
+        press(settled(pod(bar, "right0")))
+        tryCompare(popup, "grown", 1)
+        compare(findChild(popup, "storeJob").text, "<b>The system")
+        verify(!findChild(popup, "storeWhat").visible)
+        press(findChild(popup, "storeOpen"))
+        compare(store.log[2], "job")
+        store.state = now({ restart: true }) // done, and that is all that is left to say
+        tryVerify(() => bar.shapes.length === 1)
+        compare(findChild(block, "addonStore").visible, false)
+    }
+    Component {
         id: disksMock
         QtObject {
             property var disks: []

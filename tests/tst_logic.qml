@@ -462,6 +462,8 @@ TestCase {
         compare(L.jobName(convert), "a.png")
         compare(L.jobDoneTitle(convert), "Converted")
         compare(L.jobFailTitle(convert), "Conversion failed")
+        const store = L.jobMerge({}, { title: "O sistema", vitroJob: "update", descriptionValue1: "O sistema" }, 5)
+        compare(L.jobName(store) + ", " + store.title, "O sistema, Updating")
         compare(L.jobMerge({}, { title: "Copying", vitroJob: "toString" }, 5).title, "Copying")
     }
 
