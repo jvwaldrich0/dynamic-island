@@ -80,7 +80,7 @@ Item {
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
                              gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices, bluetooth: bluetooth, network: network,
-                             brightness: brightness, nightlight: nightlight, jobs: jobs, failures: failures })[chip.addon.id] || tab
+                             brightness: brightness, nightlight: nightlight, jobs: jobs, failures: failures, disks: disks })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -468,6 +468,20 @@ Item {
             Label {
                 objectName: "addonFailures"
                 text: broken.fresh
+            }
+        }
+    }
+    Component {
+        id: disks
+        Row {
+            id: space
+            spacing: 6
+            readonly property var disk: chip.bar.disks ? A.fullestDisk(chip.bar.disks.disks) : null
+            readonly property bool empty: !disk
+            Glyph { source: "drive-harddisk-symbolic"; color: space.disk && space.disk.level ? A.diskColor(space.disk.level) : palette.windowText }
+            Label {
+                objectName: "addonDisks"
+                text: space.disk ? L.diskSize(space.disk.free) : ""
             }
         }
     }

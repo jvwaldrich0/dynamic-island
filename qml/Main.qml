@@ -307,6 +307,7 @@ Window {
     }
     ContactsLink { id: contactsLink }
     LogsLink { id: logsLink }
+    DisksLink { id: disksLink }
     AppSearch {
         id: appSearch
         contacts: contactsLink
@@ -499,7 +500,8 @@ Window {
         interval: 10 * 60000
         repeat: true
         triggeredOnStart: true
-        running: prefs.show.disk
+        // Vitro Cleaner tells the same, for every disk.
+        running: prefs.show.disk && !disksLink.notices
         onTriggered: {
             const used = SystemStatus.diskUsedPercent()
             const r = L.diskCheck(used, root.diskWarned)
@@ -886,6 +888,7 @@ Window {
             desktops: virtualDesktops
             phones: kdeConnect
             logs: logsLink
+            disks: disksLink
             prices: priceSource
             news: newsSource
             bluetooth: btWatcher
@@ -986,7 +989,7 @@ Window {
                 }
                 onLinkRequested: url => Qt.openUrlExternally(url)
                 onImageRequested: url => ImageOpener.open(url)
-                onDiskUsageRequested: SystemStatus.openDiskUsage()
+                onDiskUsageRequested: disksLink.disks.length ? disksLink.open("") : SystemStatus.openDiskUsage()
                 clipboard: clipboardHistory
                 notes: notesStore
                 todos: todoStore
