@@ -66,7 +66,7 @@ On Arch and its derivatives:
 sudo pacman -S --needed cmake ninja qt6-base qt6-declarative qt6-shadertools \
     layer-shell-qt kirigami kcalendarcore kguiaddons kconfig kidletime kglobalaccel kwindowsystem libxcb qtkeychain-qt6 \
     krunner kservice kio plasma-activities plasma-activities-stats \
-    plasma-workspace plasma-pa wireplumber networkmanager bluez-utils spectacle
+    plasma-workspace plasma-pa wireplumber networkmanager bluez-utils spectacle pipewire python uv
 ```
 
 ### Build and install
@@ -80,6 +80,8 @@ cmake --install build
 ```
 
 Then open **Dynamic Island** from the app menu. To start it at login, turn on Settings → General → Start at login.
+
+`cmake --install` also sets up [Speak to it](#speak-to-it): faster-whisper in its own Python environment and its model, about 1.6 GB, downloaded once. Add `-DWHISPER=OFF` to the first `cmake` line to leave it out; `dynamic-island-whisper` sets it up later, and `dynamic-island-whisper --remove` takes it away.
 
 **Try it without installing:** run `./build/dynamic-island` after the build step.
 
@@ -334,7 +336,7 @@ Press Meta+Space and talk: "abra o Spotify", "quais aplicativos temos?". The isl
 - Anything else, such as deleting, moving, installing or changing a setting, shows the exact command and waits for your click. Saying yes isn't enough, and there is no "Run all" in a conversation with something spoken in it.
 - It takes any voice near the microphone for yours.
 
-It understands Portuguese, for now. It needs "Ask Claude from the search" turned on, the terminal for anything but questions, `pw-record`, and [faster-whisper](https://github.com/SYSTRAN/faster-whisper) in a Python environment at `~/.local/share/whisper/venv` with the `large-v3-turbo` model already downloaded. The speech becomes text on your computer.
+It understands Portuguese, for now. It needs "Ask Claude from the search" turned on, the terminal for anything but questions, `pw-record`, and [faster-whisper](https://github.com/SYSTRAN/faster-whisper) with its `large-v3-turbo` model. Installing the island sets those up in `~/.local/share/whisper/venv`; from a package, run `dynamic-island-whisper` once. The speech becomes text on your computer.
 
 ### Its keys and what it looks through
 
