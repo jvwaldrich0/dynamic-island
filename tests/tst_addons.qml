@@ -126,7 +126,7 @@ TestCase {
     }
     function test_every_popup_has_a_card() {
         for (const c of A.CATALOG)
-            verify(A.popup(c.id) !== null || ["claude", "tray", "desktops"].includes(c.id), c.id)
+            verify(A.popup(c.id) !== null || ["claude", "tray", "desktops", "search"].includes(c.id), c.id)
     }
     function test_notification_sound() {
         compare(L.chimeFile("glass", ""), "chimes/glass.ogg")
@@ -591,6 +591,22 @@ TestCase {
         bar.togglePopup(chip)
         const popup = findChild(bar, "addonPopup")
         compare(popup.cardTop, (d.pill ? 6 : 0) + d.height + 8)
+    }
+    function test_search_asks_for_the_island() {
+        const bar = make(["search"], { openOnHover: true, island: playing({}) })
+        const right = settled(pod(bar, "right0"))
+        const chip = findChild(bar, "addon-search")
+        verify(right.visible && chip.visible)
+        let asked = 0
+        bar.searchRequested.connect(() => asked++)
+        // Pointing at it isn't enough: the search takes the keyboard.
+        mouseMove(chip, chip.width / 2 - 2, 16)
+        mouseMove(chip, chip.width / 2, 16)
+        wait(bar.hoverMs + 100)
+        compare(asked, 0)
+        mouseClick(chip)
+        compare(asked, 1)
+        verify(!bar.popupOpen)
     }
     function test_popups_open_under_the_pointer() {
         const bar = make(["date", "battery"], { openOnHover: true, joined: true, height: 700 })

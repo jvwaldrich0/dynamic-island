@@ -862,6 +862,10 @@ Window {
             }
             onWantsKeyboardChanged: root.updateKeyboard()
             onLinkRequested: url => Qt.openUrlExternally(url)
+            onSearchRequested: {
+                closePopup()
+                shortcuts.searchActivated()
+            }
             // Every block reports each step of an animation; once per round is enough.
             onShapesChanged: Qt.callLater(root.updateInputRegion)
         }

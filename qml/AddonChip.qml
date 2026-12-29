@@ -50,6 +50,8 @@ Item {
                 chip.bar.assistants.forEach(s => s.refresh(true))
             else if (mouse.button === Qt.MiddleButton)
                 chip.bar.island.player.PlayPause()
+            else if (chip.addon.id === "search")
+                chip.bar.searchRequested()
             else if (A.popup(chip.addon.id))
                 chip.bar.togglePopup(chip)
         }

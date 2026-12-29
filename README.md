@@ -23,7 +23,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 - **One place for alerts.** Volume, brightness, notifications, downloads, meetings about to start.
 - **Music at a glance.** Cover, level meter and synced lyrics, with a seek bar when you point at it.
-- **Your own bar around it.** Thirty-one addons, from the system tray to your graphics card, most with a popup of their own.
+- **Your own bar around it.** Thirty-two addons, from the system tray to your graphics card, most with a popup of their own.
 - **Your day in one click.** Calendar, weather, next events, timer and to-dos.
 - **Works where you are.** The same build runs on Wayland and on X11.
 - **Yours to shape.** Notch or floating pill, any colour, any size, and every alert can be turned off.
@@ -237,6 +237,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **Screen brightness** | How bright each screen is | A slider for each screen. Scrolling on the block changes them all |
 | **Night Light** | How warm Plasma's Night Light makes the screen, or that it's off | A switch and a slider for how warm it gets. Scrolling changes it too. By day, the screen shows the new warmth for a moment |
 | **Market prices** | Crypto, gold, silver and other metals, and stocks from B3 and the US exchanges, in the currency you choose, with the day's change. Several take turns. | All of them, each with its icon and a small chart of its day, and the latest news about them. A click opens one in the browser |
+| **Search** | A magnifying glass | The island's [search](#search), without its key |
 | **The panel's tabs** | Timer, sound mixer, notifications, to-do, passwords, clipboard, notes, shelf, quick links, colours, rosary and updates, each as an icon with its number | That tab on its own |
 
 - **Arranging them:** in Settings → Addons, drag each one to the left or the right of the island, in the order you want, or out of use. A click opens its options. From the keyboard, the arrows move the chosen one and <kbd>Delete</kbd> takes it out.
@@ -287,6 +288,8 @@ The island opens into a search box with the apps you use most. Type to find apps
 | Enter | Opens the picked one, or copies the answer of a sum |
 | Tab | Goes through what else the picked one can do, then on to the next |
 | Esc, or the search key again | Closes it |
+
+With [Vitro Markdown](https://github.com/jvwaldrich0/vitro-markdown) installed, the documents you read last are there too, after the apps: type part of the name of the file or of its folder, and it opens in the reader. The island only reads that app's own list of recent documents, never what is in them.
 
 ### Ask Claude
 
