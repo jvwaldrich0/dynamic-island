@@ -57,6 +57,16 @@ DBusMessage *ownerChanged(const char *name, const char *newOwner)
 }
 }
 
+class VitroJob : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "io.github.jvwaldrich0.Vitro.Job")
+public:
+    int asked = 0;
+public Q_SLOTS:
+    Q_SCRIPTABLE void Cancel() { ++asked; }
+};
+
 class TestWatchers : public QObject
 {
     Q_OBJECT
@@ -456,6 +466,24 @@ private Q_SLOTS:
         DBusMessage *m = jobUpdate();
         QCOMPARE(JobWatcher::key(m), QStringLiteral(":1.131 /org/kde/notificationmanager/jobs/JobView_3"));
         dbus_message_unref(m);
+    }
+
+    void testJobCancel()
+    {
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        if (!bus.isConnected())
+            QSKIP("no session bus");
+        VitroJob job;
+        QVERIFY(bus.registerObject(QStringLiteral("/a/Job1"), &job, QDBusConnection::ExportScriptableSlots));
+        JobWatcher::cancel(bus.baseService() + QStringLiteral(" /jobs/1"), QStringLiteral("/a/Job1"));
+        QTRY_COMPARE(job.asked, 1);
+        // Not a name anybody could take, no owner, and no path.
+        JobWatcher::cancel(QStringLiteral("org.example.App /jobs/1"), QStringLiteral("/a/Job1"));
+        JobWatcher::cancel(QString(), QStringLiteral("/a/Job1"));
+        JobWatcher::cancel(bus.baseService() + QStringLiteral(" /jobs/1"), QStringLiteral("not a path"));
+        QTest::qWait(100);
+        QCOMPARE(job.asked, 1);
+        bus.unregisterObject(QStringLiteral("/a/Job1"));
     }
 
     void testOwnerGone()

@@ -80,7 +80,7 @@ Item {
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
                              gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices, bluetooth: bluetooth, network: network,
-                             brightness: brightness, nightlight: nightlight })[chip.addon.id] || tab
+                             brightness: brightness, nightlight: nightlight, jobs: jobs })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -440,6 +440,20 @@ Item {
                 objectName: "addonNetworkVpn"
                 visible: chip.options.vpn && link.of.vpn
                 source: A.networkIcon("vpn")
+            }
+        }
+    }
+    Component {
+        id: jobs
+        Row {
+            id: work
+            spacing: 6
+            readonly property var of: chip.bar.island ? chip.bar.island.jobs : null
+            readonly property bool empty: !of || of.count === 0
+            Glyph { source: "download-symbolic" }
+            Label {
+                objectName: "addonJobs"
+                text: work.empty ? "" : (work.of.count > 1 ? work.of.count + " · " : "") + work.of.percent + "%"
             }
         }
     }

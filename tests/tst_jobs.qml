@@ -107,6 +107,17 @@ TestCase {
         compare(failedSpy.count, 0)
     }
 
+    // What a cancel needs to find its app again.
+    function test_key_stays_with_the_job() {
+        const m = make()
+        m.update(":1.65 /jobs/1", { title: "Extracting Files", vitroCancel: "/a/Job1" })
+        m.update(":1.65 /jobs/1", { percent: 40 })
+        t = 3000
+        m.tick()
+        compare(m.summary.shown[0].key, ":1.65 /jobs/1")
+        compare(m.summary.shown[0].vitroCancel, "/a/Job1")
+    }
+
     function test_clear() {
         const m = make()
         m.update(":1.65 /jobs/1", { title: "Downloading" })

@@ -314,6 +314,7 @@ FocusScope {
     // Scrolling up or down over the closed pill: steps of 5% speaker volume, positive is louder.
     signal volumeStep(int steps)
     signal linkRequested(string url)
+    signal jobCancelRequested(var job)
     signal imageRequested(string url)
     signal diskUsageRequested()
 
@@ -1083,22 +1084,6 @@ FocusScope {
     readonly property color timerTint: timer && timer.pomodoro ? (timer.phase === "work" ? "#ff6b5a" : "#30d158") : palette.brightText
     readonly property string timerText: timerActive ? L.countdownText(timer.paused ? timer.pausedRemainingMs : timer.remainingMs) : ""
 
-    // Jobs never use a circle, so they can't be mistaken for the idle battery ring.
-    component JobTile: Rectangle {
-        width: 18
-        height: 18
-        radius: 6
-        color: island.jobTile
-        Kirigami.Icon {
-            anchors.centerIn: parent
-            width: 12
-            height: 12
-            source: "download-symbolic"
-            color: island.jobInk
-            isMask: true
-        }
-    }
-
     // Shown on the music and timer turns while jobs run.
     component JobChip: Rectangle {
         objectName: "jobChip"
@@ -1468,60 +1453,14 @@ FocusScope {
             anchors.leftMargin: 16
             anchors.rightMargin: 16
             Repeater {
-                model: island.mode === "peek" ? island.jobs.shown.slice(0, island.jobs.count > 4 ? 3 : 4) : []
-                delegate: Item {
-                    id: row
-                    required property var modelData
+                // By count: a row stays under the pointer while its numbers change.
+                model: island.mode === "peek" ? (island.jobs.count > 4 ? 3 : island.jobs.count) : 0
+                delegate: JobRow {
+                    required property int index
                     width: parent.width
-                    height: 42
-                    JobTile { id: rowTile; y: 2 }
-                    Column {
-                        anchors.left: rowTile.right
-                        anchors.leftMargin: 10
-                        anchors.right: rowPercent.left
-                        anchors.rightMargin: 10
-                        spacing: 3
-                        Text {
-                            width: parent.width
-                            text: L.jobName(row.modelData)
-                            color: palette.windowText
-                            font.pixelSize: 12
-                            font.weight: Font.DemiBold
-                            elide: Text.ElideRight
-                        }
-                        Text {
-                            readonly property string timeLeft: L.jobTimeLeft(row.modelData)
-                            width: parent.width
-                            text: island.jobs.count === 1 && row.modelData.totalBytes > 0
-                                  ? L.formatSize(row.modelData.processedBytes || 0) + " of " + L.formatSize(row.modelData.totalBytes)
-                                    + (row.modelData.speed > 0 ? " · " + L.formatSize(row.modelData.speed) + "/s" : "") + (timeLeft ? " · " + timeLeft + " left" : "")
-                                  : L.jobVerb(row.modelData) + (timeLeft ? " · " + timeLeft + " left" : "")
-                            color: palette.placeholderText
-                            font.pixelSize: 11
-                            elide: Text.ElideRight
-                        }
-                        Rectangle {
-                            width: parent.width
-                            height: 3
-                            radius: 1.5
-                            color: palette.button
-                            Rectangle {
-                                width: parent.width * (row.modelData.percent || 0) / 100
-                                height: parent.height
-                                radius: 1.5
-                                color: palette.accent
-                            }
-                        }
-                    }
-                    Text {
-                        id: rowPercent
-                        anchors.right: parent.right
-                        y: 4
-                        text: (row.modelData.percent || 0) + "%"
-                        color: palette.placeholderText
-                        font.pixelSize: 12
-                        font.features: { "tnum": 1 }
-                    }
+                    job: island.jobs.shown[index] || ({})
+                    alone: island.jobs.count === 1
+                    onCancelled: island.jobCancelRequested(job)
                 }
             }
             Text {

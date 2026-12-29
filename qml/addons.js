@@ -28,6 +28,8 @@ const CATALOG = [
     { id: "notes", name: "Notes", icon: "document-edit-symbolic", side: "right", options: {} },
     { id: "shelf", name: "Shelf", icon: "folder-download-symbolic", side: "right", options: { info: true } },
     { id: "links", name: "Quick links", icon: "link-symbolic", side: "right", options: {} },
+    // What the island shows on its pill too; there while something runs.
+    { id: "jobs", name: "Downloads, copies and archives", icon: "download-symbolic", side: "right", options: {} },
     // The island's own search box.
     { id: "search", name: "Search", icon: "search-symbolic", side: "right", options: {} },
     { id: "color", name: "Colour picker", icon: "color-picker-symbolic", side: "right", options: {} },
@@ -61,6 +63,7 @@ const POPUPS = {
     hours: { kind: "hours", w: 220, h: 0 }, phone: { kind: "phone", w: 300, h: 0 },
     prices: { kind: "prices", w: 330, h: 0 }, bluetooth: { kind: "bluetooth", w: 280, h: 0 },
     network: { kind: "network", w: 640, h: 334 },
+    jobs: { kind: "jobs", w: 320, h: 0 },
     brightness: { kind: "brightness", w: 300, h: 0 }, nightlight: { kind: "nightlight", w: 300, h: 0 }
 }
 function popup(id) { return POPUPS[id] || null }
@@ -69,7 +72,7 @@ function extraHeight(stretch) { return Math.round(334 * (stretch - 1)) }
 // A tab's height in its popup: stretched, but never past the room there is below the blocks. A fixed
 // one shows all it has already, and would only get empty space.
 function popupHeight(plan, stretch, room) { return plan.fixed ? plan.h : Math.max(plan.h, Math.min(Math.round(plan.h * stretch), room)) }
-const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu", "hours", "phone", "prices", "bluetooth", "brightness", "nightlight"]
+const OWN_CARDS = ["agenda", "gpu", "profile", "session", "menu", "hours", "phone", "prices", "bluetooth", "jobs", "brightness", "nightlight"]
 function isTab(kind) { return !OWN_CARDS.includes(kind) }
 
 // The Session popup's choices, of the ones this computer has: { key, label, icon, asks }. asks is the
