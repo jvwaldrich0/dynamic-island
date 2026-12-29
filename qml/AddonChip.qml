@@ -427,6 +427,19 @@ Item {
                 source: link.of.icon
                 fallback: "network-wireless"
                 opacity: link.of.dim ? 0.55 : 1
+                // Somebody new is in the network.
+                Rectangle {
+                    objectName: "addonNetworkNew"
+                    visible: A.newDevices(chip.bar.network) > 0
+                    anchors.right: parent.right
+                    anchors.rightMargin: -3
+                    anchors.top: parent.top
+                    anchors.topMargin: -2
+                    width: 7
+                    height: 7
+                    radius: 3.5
+                    color: chip.bar.accent
+                }
             }
             Label {
                 objectName: "addonNetworkName"

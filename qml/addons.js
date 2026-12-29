@@ -493,6 +493,8 @@ function networkShown(source) {
         return { icon: signalIcon(net.strength), name: net.name, vpn: vpn, dim: false }
     return { icon: networkIcon(source.hasWifi ? "wifi-off" : "cable-off"), name: "", vpn: vpn, dim: true }
 }
+// How many devices of the network weren't looked at yet, told by Vitro Network. 0 without it.
+function newDevices(source) { return source && source.neighbours ? source.neighbours.fresh.length : 0 }
 // The panel's one button for it all: { icon, on, label, hint }. Without NetworkManager's word, only Wi-Fi on or off is known.
 function networkButton(source, wifiOn) {
     const shown = networkShown(source)

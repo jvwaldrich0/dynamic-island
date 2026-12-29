@@ -220,6 +220,8 @@ Window {
         }
         // The section the Network tab opens on next, when not its usual one.
         property string wanted: ""
+        // Who is new in the network, and the window that says more, told by Vitro Network.
+        readonly property NetworkLink neighbours: NetworkLink {}
         // Back to the list the window to choose the file took the place of: the VPN is in it, or why it isn't.
         onImported: {
             wanted = "vpn"
