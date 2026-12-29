@@ -27,6 +27,9 @@ depends=(
   'qt6-base'
   'qt6-declarative'
   'qtkeychain-qt6'    # the Google sign-in, in the wallet
+  'pipewire'          # pw-record, for Speak to it
+  'python'            # Speak to it: dynamic-island-whisper sets up faster-whisper
+  'uv'                # the Python environment faster-whisper runs in
 )
 makedepends=(
   'cmake'
@@ -43,6 +46,7 @@ optdepends=(
 )
 provides=("$_pkgname")
 conflicts=("$_pkgname")
+install=dynamic-island.install
 source=("git+$url.git")
 sha256sums=('SKIP')
 

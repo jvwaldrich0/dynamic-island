@@ -44,6 +44,25 @@ install(TARGETS dynamic-island)
 # Made by tools/chimes.py.
 install(DIRECTORY data/chimes DESTINATION ${CMAKE_INSTALL_DATADIR}/dynamic-island)
 
+# Speak to it (Meta+Space) needs faster-whisper and its model in the user's home. A package installs the
+# tool for each user to run once; installing for yourself runs it too, unless WHISPER is off.
+option(WHISPER "Install faster-whisper and its model for the current user on cmake --install" ON)
+install(PROGRAMS tools/whisper.sh DESTINATION ${CMAKE_INSTALL_BINDIR} RENAME dynamic-island-whisper)
+if(WHISPER)
+    install(CODE "set(whisper_script \"${CMAKE_SOURCE_DIR}/tools/whisper.sh\")")
+    install(CODE [[
+        execute_process(COMMAND id -u OUTPUT_VARIABLE uid OUTPUT_STRIP_TRAILING_WHITESPACE)
+        if(NOT "$ENV{DESTDIR}" STREQUAL "" OR uid STREQUAL "0")
+            message(STATUS "Voice: each user runs dynamic-island-whisper once to set it up")
+        else()
+            execute_process(COMMAND bash "${whisper_script}" RESULT_VARIABLE failed)
+            if(failed)
+                message(WARNING "Voice wasn't set up. Everything else is installed; run dynamic-island-whisper to try again.")
+            endif()
+        endif()
+    ]])
+endif()
+
 enable_testing()
 find_program(QMLTESTRUNNER qmltestrunner HINTS ${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS} /usr/lib/qt6/bin REQUIRED)
 add_test(NAME qml COMMAND ${QMLTESTRUNNER} -input ${CMAKE_SOURCE_DIR}/tests -import ${CMAKE_BINARY_DIR})
