@@ -88,6 +88,46 @@ Item {
             compare(t.currentId, "w")
         }
 
+        function test_open_in_the_notepad() {
+            const t = make()
+            const link = findChild(t, "noteOpen")
+            compare(link.visible, false)
+            t.canOpen = true
+            compare(link.visible, true)
+            const opened = []
+            // what was just typed is in the file before the other program reads it
+            t.openRequested.connect(id => opened.push(id, stage.files[id]))
+            const editor = findChild(t, "noteEditor")
+            editor.forceActiveFocus()
+            editor.cursorPosition = editor.length
+            keyClick("s")
+            mouseClick(link)
+            compare(opened, ["g", "Groceries\n- eggss"])
+            editor.text = " "
+            compare(link.visible, false)
+        }
+
+        function test_changed_by_another_program() {
+            const t = make()
+            const editor = findChild(t, "noteEditor")
+            editor.cursorPosition = 3
+            stage.files.g = "Groceries\n- tea"
+            t.notes = t.notes.slice()
+            compare(editor.text, "Groceries\n- tea")
+            compare(editor.cursorPosition, 3)
+            // being typed in: what is written here stays
+            editor.forceActiveFocus()
+            keyClick("x")
+            stage.files.g = "theirs"
+            t.notes = t.notes.slice()
+            compare(editor.text, "Groxceries\n- tea")
+            tryCompare(stage.files, "g", "Groxceries\n- tea")
+            // deleted there: it isn't lost here
+            stage.files.g = ""
+            t.notes = t.notes.slice()
+            compare(editor.text, "Groxceries\n- tea")
+        }
+
         function test_delete_last_note_starts_a_new_one() {
             const t = make([{ id: "g", title: "Groceries", preview: "- eggs", modified: Date.now() }])
             mouseClick(findChild(t, "noteDelete"))

@@ -14,6 +14,9 @@ Item {
     property var newId: () => ""
     // Deleting a note: the panel removes it and offers undo with the text given here.
     signal deleteRequested(string id, string text)
+    // Vitro Notepad is there to open the note in.
+    property bool canOpen: false
+    signal openRequested(string id)
     property var now: () => Date.now()
     property string currentId: ""
     readonly property bool typing: editor.activeFocus
@@ -44,6 +47,16 @@ Item {
         if (text.trim() !== "")
             deleteRequested(id, text)
         next ? open(next.id) : createNote()
+    }
+
+    // Another program changed the note on show. One that it deleted stays here, so that nothing is lost.
+    onNotesChanged: {
+        const text = currentId === "" || saveTimer.running ? "" : readNote(currentId)
+        if (text === "" || text === editor.text)
+            return
+        const at = editor.cursorPosition
+        editor.text = text
+        editor.cursorPosition = Math.min(at, editor.length)
     }
 
     Component.onCompleted: notes.length ? open(notes[0].id) : createNote()
@@ -176,6 +189,27 @@ Item {
                 font.pixelSize: 12
             }
             Text {
+                objectName: "noteOpen"
+                visible: tab.canOpen && editor.text.trim() !== ""
+                anchors.right: noteDelete.left
+                anchors.rightMargin: 14
+                text: "Open in Vitro Notepad"
+                color: openArea.containsMouse ? palette.windowText : palette.placeholderText
+                font.pixelSize: 12
+                MouseArea {
+                    id: openArea
+                    anchors.fill: parent
+                    anchors.margins: -6
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        tab.flush()
+                        tab.openRequested(tab.currentId)
+                    }
+                }
+            }
+            Text {
+                id: noteDelete
                 objectName: "noteDelete"
                 visible: editor.text.trim() !== ""
                 anchors.right: noteStatusText.left

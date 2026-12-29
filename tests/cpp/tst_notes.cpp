@@ -49,6 +49,44 @@ private Q_SLOTS:
         QCOMPARE(store.notes().at(0).toMap().value(QStringLiteral("title")).toString(), QStringLiteral("new"));
     }
 
+    void testSeesWhatOthersWrite()
+    {
+        QTemporaryDir dir;
+        NotesStore store(dir.path());
+        const QString id = store.newId();
+        store.write(id, QStringLiteral("mine"));
+        QFile file(dir.filePath(QStringLiteral("new"))); // the way editors save: a new file takes the place of the old
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write("theirs") == 6);
+        file.close();
+        QCOMPARE(::rename(qPrintable(file.fileName()), qPrintable(dir.filePath(id + QStringLiteral(".txt")))), 0);
+        QTRY_COMPARE(store.notes().at(0).toMap().value(QStringLiteral("title")).toString(), QStringLiteral("theirs"));
+        QCOMPARE(store.read(id), QStringLiteral("theirs"));
+    }
+
+    void testOpensTheFileInVitroNotepad()
+    {
+        QTemporaryDir dir;
+        QFile app(dir.filePath(QStringLiteral("vitro-notepad")));
+        QVERIFY(app.open(QIODevice::WriteOnly));
+        app.write("#!/bin/sh\nprintf %s \"$1\" > \"$0.asked\"\n");
+        app.close();
+        app.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        const QByteArray path = qgetenv("PATH");
+        qputenv("PATH", QFile::encodeName(dir.path()) + ':' + path);
+        NotesStore store(dir.path() + QStringLiteral("/notes"));
+        const QString id = store.newId();
+        QVERIFY(NotesStore::canOpen());
+        QVERIFY(!store.open(id)); // nothing was written yet
+        QVERIFY(!store.open(QStringLiteral("../vitro-notepad")));
+        store.write(id, QStringLiteral("x"));
+        QVERIFY(store.open(id));
+        QFile asked(app.fileName() + QStringLiteral(".asked"));
+        QTRY_VERIFY(asked.size() > 0);
+        QVERIFY(asked.open(QIODevice::ReadOnly));
+        QCOMPARE(QFile::decodeName(asked.readAll()), dir.path() + QStringLiteral("/notes/") + id + QStringLiteral(".txt"));
+        qputenv("PATH", path);
+    }
+
     void testRejectsPathsOutsideFolder()
     {
         QTemporaryDir dir;

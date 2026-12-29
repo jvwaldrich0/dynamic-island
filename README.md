@@ -148,6 +148,8 @@ The panel opens on Home. The other tabs are one click, or one number key, away.
 
 Deleting a note, clipboard item or task shows Undo for a few seconds.
 
+With [Vitro Notepad](https://github.com/jvwaldrich0/vitro-notepad) installed, a note has **Open in Vitro Notepad**. Both work on the same file, so what you save there is here too.
+
 </details>
 
 <details>

@@ -601,6 +601,11 @@ Item {
                 readNote: id => panel.notes.read(id)
                 writeNote: (id, text) => panel.notes.write(id, text)
                 newId: () => panel.notes.newId()
+                canOpen: panel.notes.canOpen()
+                onOpenRequested: id => {
+                    if (panel.notes.open(id))
+                        panel.closeRequested()
+                }
                 onDeleteRequested: (id, text) => {
                     panel.notes.write(id, "")
                     panel.offerUndo("Note deleted", () => {
