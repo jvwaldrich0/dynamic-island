@@ -31,6 +31,8 @@ const QLatin1String kScheme("applications:");
 const QLatin1String kDocument("vitro-markdown:");
 // The same of Vitro Contacts, with the number that the person has there.
 const QLatin1String kPerson("vitro-contacts:");
+// Vitro Games', this and its key.
+const QLatin1String kGame("vitro-games:");
 
 KService::Ptr markdown()
 {
@@ -93,6 +95,30 @@ void AppSearch::prepare()
         m_documents = QSettings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/vitro-markdown/vitro-markdown.conf"), QSettings::IniFormat)
                           .value(QStringLiteral("recent"))
                           .toStringList();
+}
+
+QVariantList AppSearch::games(const QVariantList &recent, const QString &query)
+{
+    QVariantList list;
+    const QStringList words = query.simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    if (query.trimmed().size() < 2)
+        return list;
+    for (const QVariant &one : recent) {
+        const QVariantMap game = one.toMap();
+        const QString name = game.value(QStringLiteral("name")).toString();
+        if (name.isEmpty() || !std::all_of(words.begin(), words.end(), [&name](const QString &word) { return name.contains(word, Qt::CaseInsensitive); }))
+            continue;
+        list << QVariantMap{
+            {QStringLiteral("key"), QString(kGame + game.value(QStringLiteral("key")).toString())},
+            {QStringLiteral("runner"), QStringLiteral("vitro-games")},
+            {QStringLiteral("title"), name},
+            {QStringLiteral("subtitle"), QStringLiteral("Play")},
+            {QStringLiteral("category"), QStringLiteral("Vitro Games")},
+            {QStringLiteral("icon"), QStringLiteral("io.github.jvwaldrich0.VitroGames")},
+            {QStringLiteral("actions"), QVariantList()},
+        };
+    }
+    return list;
 }
 
 QVariantList AppSearch::documents(const QStringList &paths, const QString &query, int most)
@@ -226,7 +252,7 @@ void AppSearch::read()
             return runner != QLatin1String("krunner_services") && runner != QLatin1String("krunner_systemsettings");
         });
         const auto at = rest - list.cbegin();
-        list = list.first(at) + people + documents(m_documents, m_query, kMostDocuments) + list.sliced(at);
+        list = list.first(at) + people + (m_games ? games(m_games->state().value(QStringLiteral("recent")).toList(), m_query) : QVariantList()) + documents(m_documents, m_query, kMostDocuments) + list.sliced(at);
     }
     if (list.isEmpty() && m_results.isEmpty())
         return;
@@ -244,6 +270,11 @@ void AppSearch::run(const QString &key, int action)
             job->setUrls({QUrl::fromLocalFile(key.mid(kDocument.size()))});
             job->start();
         }
+        return;
+    }
+    if (key.startsWith(kGame)) {
+        if (m_games)
+            m_games->start(key.mid(kGame.size()));
         return;
     }
     if (key.startsWith(kPerson)) {

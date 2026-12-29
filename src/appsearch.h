@@ -1,6 +1,7 @@
 #pragma once
 
 #include "contactslink.h"
+#include "gameslink.h"
 
 #include <QObject>
 #include <QPointer>
@@ -30,6 +31,8 @@ class AppSearch : public QObject
     Q_PROPERTY(QVariantList results READ results NOTIFY resultsChanged)
     // Whose people are found too. May be null.
     Q_PROPERTY(ContactsLink *contacts READ contacts WRITE setContacts)
+    // Whose last games are found too, to be started. May be null.
+    Q_PROPERTY(GamesLink *games MEMBER m_games)
     // The apps used most, as Plasma keeps count: { key, title, icon }.
     Q_PROPERTY(QVariantList frequent READ frequent NOTIFY frequentChanged)
 
@@ -65,6 +68,9 @@ public:
     // the same order and as in results.
     static QVariantList documents(const QStringList &paths, const QString &query, int most);
 
+    // The same for the games Vitro Games says were played last, by name.
+    static QVariantList games(const QVariantList &recent, const QString &query);
+
     // The apps with these ids ("org.kde.dolphin.desktop") that still exist and belong in a menu.
     static QVariantList apps(const QStringList &ids, int most);
 
@@ -89,6 +95,7 @@ private:
     // What Vitro Markdown opened last, newest first; none without it.
     QStringList m_documents;
     QPointer<ContactsLink> m_contacts;
+    QPointer<GamesLink> m_games;
     // Who was found, and for which query.
     QVariantList m_people;
     QString m_peopleOf;

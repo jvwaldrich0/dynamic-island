@@ -39,6 +39,18 @@ Item {
     }
 
     Component {
+        id: gamesFake
+        QtObject {
+            property var state: ({ running: [{ key: "steam:620", name: "<b>Two Doors", from: 1000000 }], recent: [], hold: false, holding: false })
+            property real at: 1000000 + 12 * 60000
+            property var log: []
+            function clock() { return at }
+            function hold(on) { log.push("hold " + on) }
+            function open(page) { log.push("open " + page) }
+        }
+    }
+
+    Component {
         id: timerFake
         QtObject {
             property bool running: true
@@ -550,6 +562,33 @@ Item {
             compare(island.activity, "timer")
             compare(findChild(island, "timerText").text, "4:32")
             compare(findChild(island, "dots").visible, false)
+        }
+
+        function test_a_game() {
+            const { island } = make(null)
+            const games = createTemporaryObject(gamesFake, stage)
+            compare(island.activities, [])
+            island.games = games
+            compare(island.activity, "game")
+            compare(island.mode, "compact")
+            compare(findChild(island, "gameTitle").text, "<b>Two Doors")
+            compare(findChild(island, "gameTitle").textFormat, Text.PlainText)
+            tryCompare(findChild(island, "gameTime"), "text", "12 min")
+            mouseMove(island, 20, 10)
+            tryCompare(island, "mode", "peek")
+            compare(findChild(island, "peekGame").text, "<b>Two Doors")
+            compare(findChild(island, "peekGameTime").text, "12 min")
+            wait(400)
+            mouseClick(findChild(island, "peekGameHold"))
+            compare(games.log, ["hold true"])
+            games.state = Object.assign({}, games.state, { hold: true, holding: true })
+            compare(findChild(island, "peekGameTime").text, "12 min · notices held")
+            mouseClick(findChild(island, "peekGameHold"))
+            mouseClick(findChild(island, "peekGameOpen"))
+            compare(games.log, ["hold true", "hold false", "open steam:620"])
+            games.state = {} // it ended, or the service did
+            compare(island.activities, [])
+            compare(island.showGame, false)
         }
 
         function test_cycles_between_activities() {

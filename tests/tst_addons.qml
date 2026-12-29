@@ -1682,6 +1682,61 @@ TestCase {
         tryCompare(popup, "visible", false)
     }
     Component {
+        id: gamesMock
+        QtObject {
+            property var state: ({})
+            property var log: []
+            property real at: 10000000
+            function clock() { return at }
+            function open(page) { log.push("open " + page) }
+            function start(key) { log.push("start " + key) }
+            function hold(on) { log.push("hold " + on) }
+        }
+    }
+    function test_games() {
+        const link = createTemporaryObject(gamesMock, tc)
+        const now = props => Object.assign({ running: [], recent: [], hold: false, holding: false }, props)
+        const bar = make(["games"], { island: playing({}), games: link })
+        compare(bar.shapes.length, 0) // without the app
+        link.state = now({})
+        compare(bar.shapes.length, 0) // nothing played yet
+        const last = Date.now() - 3 * 86400000
+        link.state = now({ recent: [{ key: "steam:70", name: "<b>Half", last: last }, { key: "gog:9", name: "Nine", last: last }] })
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        compare(findChild(block, "addonGames").visible, false) // just the icon
+        press(block)
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        compare(findChild(popup, "gameName"), null)
+        compare(findChild(popup, "gameHolding").text, "While a game runs")
+        press(findChild(popup, "gameHold"))
+        compare(link.log, ["hold true"])
+        link.state = now({ running: [{ key: "x:1", name: "", from: 10000000 - 3900000 }], hold: true, holding: true })
+        compare(findChild(block, "addonGames").text, "1 h 05 min")
+        compare(findChild(popup, "gameName").text, "A game") // a hidden one
+        compare(findChild(popup, "gameTime").text, "1 h 05 min")
+        compare(findChild(popup, "gameHolding").text, "Held until the game ends")
+        link.at += 60000
+        bar.now = new Date() // the bar sets it each minute
+        compare(findChild(block, "addonGames").text, "1 h 06 min")
+        compare(findChild(popup, "gameTime").text, "1 h 06 min")
+        press(findChild(popup, "gameHold"))
+        compare(link.log[1], "hold false")
+        link.state = now({ running: [{ key: "x:1", name: "X", from: 0 }], hold: true }) // Plasma's own switch ended it
+        compare(findChild(popup, "gameHolding").text, "They come through now")
+        link.state = now({ recent: [{ key: "steam:70", name: "<b>Half", last: last }] })
+        tryVerify(() => findChild(popup, "gameRecent") !== null)
+        wait(50)
+        press(findChild(popup, "gameRecent"))
+        compare(link.log[2], "start steam:70")
+        tryCompare(popup, "visible", false)
+        press(block)
+        tryCompare(popup, "grown", 1)
+        press(findChild(popup, "gamesOpen"))
+        compare(link.log[3], "open all")
+    }
+    Component {
         id: disksMock
         QtObject {
             property var disks: []

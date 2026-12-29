@@ -56,6 +56,23 @@ private Q_SLOTS:
         QCOMPARE(AppSearch::themeIcon({QStringLiteral("gone")}), QString());
     }
 
+    void gamesPlayedLast()
+    {
+        const auto game = [](const char *key, const char *name) { return QVariantMap{{QStringLiteral("key"), QLatin1String(key)}, {QStringLiteral("name"), QLatin1String(name)}}; };
+        const QVariantList recent{game("steam:620", "Two Doors"), game("gog:9", "Nine Doors"), game("x", "")};
+        const auto found = [&recent](const char *query) {
+            QStringList keys;
+            for (const QVariant &one : AppSearch::games(recent, QLatin1String(query)))
+                keys << one.toMap().value(QStringLiteral("key")).toString();
+            return keys;
+        };
+        QCOMPARE(found("doors"), QStringList({QStringLiteral("vitro-games:steam:620"), QStringLiteral("vitro-games:gog:9")}));
+        QCOMPARE(found(" doors  TWO "), QStringList(QStringLiteral("vitro-games:steam:620")));
+        QCOMPARE(found("two nine"), QStringList());
+        QCOMPARE(found("d"), QStringList()); // too little to say
+        QCOMPARE(found("  "), QStringList());
+    }
+
     void onlyAppsThatCanBeShown()
     {
         const QStringList ids{QStringLiteral("two.desktop"), QStringLiteral("gone.desktop"), QStringLiteral("hidden.desktop"), QStringLiteral("two.desktop"),

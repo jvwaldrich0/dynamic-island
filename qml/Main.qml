@@ -156,7 +156,7 @@ Window {
         id: vaultLink
         // With its tab on show, the tab says so.
         onCleared: {
-            if (allowed && !island.open && !addonBar.popupOpen && !SystemStatus.dndActive(fullScreen.active))
+            if (allowed && !island.open && !addonBar.popupOpen && !root.silent())
                 root.queueAlert({ kind: "job", ok: true, title: "Clipboard cleared", body: "What Vitro KeePass copied is gone from it" }, 3000)
         }
     }
@@ -190,7 +190,7 @@ Window {
             if (!prefs.show.notifications)
                 return
             PlasmaSettings.hidePopupsFor(n.desktopEntry)
-            if (SystemStatus.dndActive(fullScreen.active))
+            if (root.silent(n.urgency === 2))
                 return
             // With the panel open there is no pop-up, only the sound.
             const shown = island.open || root.alert(Object.assign({ kind: "notification" }, n), 5000)
@@ -250,7 +250,7 @@ Window {
     JobsModel {
         id: jobsModel
         onFinished: job => {
-            if (!SystemStatus.dndActive(fullScreen.active))
+            if (!root.silent())
                 root.queueAlert({ kind: "job", ok: true, title: L.jobDoneTitle(job), body: job.name, folder: job.folder, image: ImageOpener.image(job.file) }, 4000)
         }
         onFailed: (job, error) => root.queueAlert({ kind: "job", ok: false, title: L.jobFailTitle(job), body: job.name + (error ? " · " + error : ""), folder: job.folder }, 4000)
@@ -327,9 +327,20 @@ Window {
         else
             jobsModel.end("backup", 1, "")
     }
+    GamesLink {
+        id: gamesLink
+        // The answer of dndActive() is what was read the last time: a hold that begins or ends is read now, not at the next notice.
+        readonly property bool holding: !!state.holding
+        onHoldingChanged: SystemStatus.dndActive()
+        onRefused: why => root.queueAlert({ kind: "job", ok: false, title: "The game didn't start", body: L.gameTrouble(why) }, 5000)
+    }
+    function silent(critical) {
+        return L.gameHolds(gamesLink.state, critical) || SystemStatus.dndActive(fullScreen.active || !!gamesLink.state.holding)
+    }
     AppSearch {
         id: appSearch
         contacts: contactsLink
+        games: gamesLink
         onCopyRequested: text => clipboardHistory.copyText(text)
     }
     // The usage widget brings the first, the desktop app the second.
@@ -587,7 +598,7 @@ Window {
             if (!r)
                 return
             root.firedEvents = root.firedEvents.concat([r.id]).slice(-20)
-            if (!SystemStatus.dndActive(fullScreen.active))
+            if (!root.silent())
                 root.queueAlert({ kind: "event", title: r.title, time: "in " + r.minutes + " min", link: r.link }, 8000)
         }
     }
@@ -715,7 +726,7 @@ Window {
             if (!due)
                 return
             root.firedHours = root.firedHours.concat([L.dayKeyOf(due.ms) + due.key]).slice(-20)
-            if (!SystemStatus.dndActive(fullScreen.active))
+            if (!root.silent())
                 root.queueAlert({ kind: "hour", name: due.name, time: L.clockTime(new Date(due.ms), prefs.panel.hour12), link: hoursSource.link(due.key) }, 8000)
         }
     }
@@ -910,6 +921,7 @@ Window {
             disks: disksLink
             store: storeLink
             backup: backupLink
+            games: gamesLink
             prices: priceSource
             news: newsSource
             bluetooth: btWatcher
@@ -994,6 +1006,7 @@ Window {
                 sound: soundSource
                 micApps: prefs.show.privacy ? soundSource.recorders : []
                 jobs: jobsModel.summary
+                games: gamesLink
                 onJobCancelRequested: job => job.key === "backup" ? backupLink.stop() : jobWatcher.cancel(job.key, job.vitroCancel)
                 cameraApps: cameraWatcher.apps
                 onNotificationClicked: (entry, origin) => WindowActivator.activate(entry, WindowActivator.originHint(origin), true)
