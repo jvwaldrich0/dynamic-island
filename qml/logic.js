@@ -1166,7 +1166,7 @@ function privacyText(mic, camera) {
     return parts.join(" · ")
 }
 
-var VITRO_JOBS = { "extract": "Extracting Files", "compress": "Compressing" }
+var VITRO_JOBS = { "extract": "Extracting Files", "compress": "Compressing", "convert": "Converting" }
 
 // Jobs are the progress reports apps send to Plasma's job tracker; each update carries only what changed.
 function jobMerge(job, props, nowMs) {
@@ -1225,8 +1225,8 @@ function jobsSummary(jobs, nowMs) {
     return { shown: shown, count: shown.length, percent: Math.round(percent) }
 }
 
-var JOB_DONE = { "Downloading": "Downloaded", "Copying": "Copied", "Moving": "Moved", "Extracting Files": "Extracted", "Compressing": "Compressed" }
-var JOB_FAIL = { "Downloading": "Download failed", "Copying": "Copy failed", "Moving": "Move failed", "Extracting Files": "Extraction failed", "Compressing": "Compression failed" }
+var JOB_DONE = { "Downloading": "Downloaded", "Copying": "Copied", "Moving": "Moved", "Extracting Files": "Extracted", "Compressing": "Compressed", "Converting": "Converted" }
+var JOB_FAIL = { "Downloading": "Download failed", "Copying": "Copy failed", "Moving": "Move failed", "Extracting Files": "Extraction failed", "Compressing": "Compression failed", "Converting": "Conversion failed" }
 
 function jobDoneTitle(job) {
     return JOB_DONE[job.title] || job.title || ""

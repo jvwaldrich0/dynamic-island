@@ -462,6 +462,8 @@ FocusScope {
     property var cameraApps: []
     // File URLs dropped on the island, held until dragged out or removed.
     property var shelf: []
+    property var convertible: urls => []
+    signal convertRequested(var files)
     property var links: []
     property var colors: []
     signal colorPickRequested()

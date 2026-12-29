@@ -124,6 +124,8 @@ Item {
     onHasScreensChanged: if (!hasScreens && tab === "screens") tab = "home"
     signal upgradeRequested()
     property var shelf: []
+    property var convertible: urls => []
+    signal convertRequested(var files)
     property bool showJoin: true
     property var links: []
     property var colors: []
@@ -567,6 +569,8 @@ Item {
             active: panel.tab === "shelf"
             sourceComponent: ShelfTab {
                 files: panel.shelf
+                convertible: panel.convertible
+                onConvertRequested: list => panel.convertRequested(list)
                 onEdited: list => panel.shelf = list
             }
         }

@@ -2568,6 +2568,23 @@ Item {
             compare(findChild(island, "shelfCount").text, "2")
         }
 
+        function test_shelf_converts() {
+            const { island } = make(null)
+            const asked = []
+            island.convertRequested.connect(files => asked.push(files.join()))
+            island.addToShelf(["file:///tmp/a.pdf", "file:///tmp/b.sh"])
+            tryVerify(() => findChild(island, "shelfConvert"))
+            const button = findChild(island, "shelfConvert")
+            compare(button.visible, false) // nothing here converts
+            island.convertible = urls => urls.filter(u => u.endsWith(".pdf"))
+            tryCompare(button, "visible", true)
+            tryCompare(island, "height", island.size.h)
+            mouseClick(button)
+            compare(asked[0], "file:///tmp/a.pdf,file:///tmp/b.sh")
+            compare(island.open, false)
+            compare(island.shelf.length, 2) // they stay there
+        }
+
         function test_open_starts_on_home() {
             const { island } = make()
             mouseMove(island, 10, 10)

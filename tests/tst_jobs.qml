@@ -107,6 +107,19 @@ TestCase {
         compare(failedSpy.count, 0)
     }
 
+    // The alert opens what was made, not the original.
+    function test_conversion_says_what_it_made() {
+        const m = make()
+        m.update(":1.7 /jobs/1", { title: "Convertendo", vitroJob: "convert", descriptionValue1: "/home/ana/a.png" })
+        m.update(":1.7 /jobs/1", { destUrl: "file:///home/ana/a%20b.webp" })
+        t = 3000
+        m.end(":1.7 /jobs/1", 0, "")
+        const job = finishedSpy.signalArguments[0][0]
+        compare(job.title, "Converting")
+        compare(job.file, "file:///home/ana/a%20b.webp")
+        compare(job.folder, "file:///home/ana/a%20b.webp")
+    }
+
     // What a cancel needs to find its app again.
     function test_key_stays_with_the_job() {
         const m = make()
