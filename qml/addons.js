@@ -9,7 +9,7 @@ const CATALOG = [
     { id: "claude", name: "AI usage: Claude and Codex", side: "left", options: { limit: "session", remaining: false, hidden: [], order: [] } },
     { id: "date", name: "Date, time and weather", side: "left", options: { format: "short", clock: true, weather: true } },
     { id: "weather", name: "Weather", side: "right", options: { city: false } },
-    { id: "system", name: "Processor and memory", side: "right", options: { cpu: true, memory: true, heat: false, clock: false, disk: false, network: false, uptime: false } },
+    { id: "system", name: "Processor, memory, heat and network", side: "right", options: { cpu: true, memory: true, heat: true, clock: false, disk: false, network: true, uptime: false } },
     { id: "gpu", name: "NVIDIA graphics", side: "right", options: { use: true, heat: true, memory: false, power: false, clock: false } },
     { id: "battery", name: "Battery", side: "right", options: { percent: true } },
     { id: "tray", name: "System tray", side: "right", options: { size: 18, passive: false, hidden: [] } },

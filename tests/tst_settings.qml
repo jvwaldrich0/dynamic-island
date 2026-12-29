@@ -18,7 +18,7 @@ TestCase {
     Component {
         id: winComp
         // Tall enough that the whole Alerts page fits without scrolling.
-        SettingsWindow { page: 2; visible: true; height: 1400 }
+        SettingsWindow { page: 2; visible: true; height: 1600 }
     }
 
     function make() {
@@ -30,6 +30,24 @@ TestCase {
         const win = createTemporaryObject(winComp, tc, { prefs: prefs })
         waitForRendering(win.contentItem)
         return { prefs, win }
+    }
+
+    function test_limits_of_the_alerts() {
+        const { prefs, win } = make()
+        compare([prefs.limits.cpu, prefs.limits.memory, prefs.limits.heat], [95, 90, 95])
+        const memory = findChild(win.contentItem, "limit-memory")
+        compare(memory.value, 90)
+        memory.moved(80)
+        compare(prefs.limits.memory, 80)
+        compare(memory.value, 80)
+        // The busy processor doesn't warn until asked to.
+        const cpu = findChild(win.contentItem, "limit-cpu")
+        verify(!prefs.show.cpu && !cpu.enabled)
+        prefs.show.cpu = true
+        verify(cpu.enabled)
+        prefs.reset()
+        compare(prefs.limits.memory, 90)
+        verify(!prefs.show.cpu)
     }
 
     function test_picking_a_notification_sound() {

@@ -79,6 +79,17 @@ TestCase {
         compare(L.levelCheck(80, true, 95, 85), { warned: false, alert: false })
     }
 
+    function test_sustained() {
+        let r = { readings: [], lowest: 0 }
+        for (const v of [99, 98, 97])
+            r = L.sustained(r.readings, v)
+        compare(r.lowest, -1)
+        r = L.sustained(r.readings, 96)
+        compare(r.lowest, 96)
+        r = L.sustained(r.readings, 40)
+        compare(r, { readings: [98, 97, 96, 40], lowest: 40 })
+    }
+
     function test_diskCheck() {
         compare(L.diskCheck(89, false), { warned: false, alert: false })
         compare(L.diskCheck(90, false), { warned: true, alert: true })

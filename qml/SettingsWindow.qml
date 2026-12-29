@@ -641,7 +641,8 @@ QQC.ApplicationWindow {
                             { key: "quakes", label: "Earthquakes felt near you (Indonesia, from BMKG)" },
                             { key: "vpn", label: "VPN connecting or dropping" },
                             { key: "memory", label: "Memory almost full" },
-                            { key: "heat", label: "Processor too hot" }
+                            { key: "heat", label: "Processor too hot for a minute" },
+                            { key: "cpu", label: "Processor too busy for a minute" }
                         ]
                         delegate: QQC.CheckBox {
                             required property var modelData
@@ -650,6 +651,22 @@ QQC.ApplicationWindow {
                             text: modelData.label
                             checked: win.prefs.show[modelData.key]
                             onToggled: win.prefs.show[modelData.key] = checked
+                        }
+                    }
+                    Repeater {
+                        model: [
+                            { key: "memory", label: "Memory warns at:", from: 50, to: 98, suffix: "%" },
+                            { key: "heat", label: "Heat warns at:", from: 60, to: 105, suffix: "°C" },
+                            { key: "cpu", label: "Use warns at:", from: 50, to: 100, suffix: "%" }
+                        ]
+                        delegate: SliderRow {
+                            required property var modelData
+                            objectName: "limit-" + modelData.key
+                            Kirigami.FormData.label: modelData.label
+                            enabled: win.prefs.show[modelData.key]
+                            from: modelData.from; to: modelData.to; suffix: modelData.suffix
+                            value: win.prefs.limits[modelData.key]
+                            onMoved: v => win.prefs.limits[modelData.key] = v
                         }
                     }
 

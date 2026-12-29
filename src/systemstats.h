@@ -43,7 +43,8 @@ class SystemStats : public QObject
     Q_PROPERTY(QString networkName MEMBER m_networkName NOTIFY changed)
     // Up to 3 of { key, name, icon, cpu (-1 until two samples), memory (bytes, resident minus shared), quittable }, busiest first.
     Q_PROPERTY(QVariantList topApps MEMBER m_topApps NOTIFY changed)
-    Q_PROPERTY(bool hasMonitor READ hasMonitor CONSTANT)
+    // What openMonitor() opens: Vitro Monitor, else Plasma's System Monitor; "" without either.
+    Q_PROPERTY(QString monitorName READ monitorName CONSTANT)
 
 public:
     struct CpuTimes {
@@ -71,12 +72,12 @@ public:
     // Share of the whole machine (all threads), never negative.
     static int appPercent(qint64 ticksDelta, double seconds, int threads, long hz);
 
-    static bool hasMonitor();
+    static QString monitorName();
     Q_INVOKABLE void openMonitor();
     Q_INVOKABLE void sample();
-    // How busy the processor was since the last call, -1 the first time. For the System addon, which
-    // can run beside the tab: it leaves the tab's readings alone.
-    Q_INVOKABLE int cpuSinceLast();
+    // How busy the processor was since the last call by the same reader, -1 the first time. For the System
+    // addon and the alert, which can run beside the tab: they leave the tab's readings and each other's alone.
+    Q_INVOKABLE int cpuSinceLast(const QString &reader = QString());
     // The rest of what the addon can show, apart from the tab's readings too: { clock (GHz), disk (percent
     // used), rx, tx (bytes per second since the last call, -1 the first time), uptime (seconds) }.
     Q_INVOKABLE QVariantMap extras();
@@ -121,7 +122,7 @@ private:
     bool m_havePrevApps = false;
 
     CpuTimes m_prevCpu;
-    CpuTimes m_lastCpu;
+    QHash<QString, CpuTimes> m_lastCpu; // by reader
     qint64 m_lastRx = 0;
     qint64 m_lastTx = 0;
     QElapsedTimer m_lastNetClock;

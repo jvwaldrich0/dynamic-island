@@ -30,7 +30,7 @@ Item {
             property real rxRate: 1.4e6
             property real txRate: 86e3
             property string networkName: "MyRepublic-5G"
-            property bool hasMonitor: true
+            property string monitorName: "Vitro Monitor"
             property var topApps: [
                 { key: "app:brave", name: "Brave", icon: "brave", cpu: 18, memory: 3.1e9, quittable: true },
                 { key: "app:spotify", name: "Spotify", icon: "spotify", cpu: 4, memory: 5e8, quittable: true },
@@ -100,6 +100,20 @@ Item {
             compare(find(t, "batteryRow").visible, false)
             for (const s of texts(t, []))
                 verify(!s.includes("-1") && !s.includes("NaN"), s)
+        }
+
+        function test_the_nvidia_card() {
+            const graphics = createTemporaryQmlObject("import QtQuick; QtObject { property int viewers: 0; property bool asleep: false; property var card: ({ use: 13, heat: 62 }) }", stage)
+            const stats = createTemporaryObject(fakeComp, stage, { gpuPercent: -1 })
+            const t = tabComp.createObject(stage, { stats: stats, graphics: graphics })
+            made.push(t)
+            compare(graphics.viewers, 1)
+            verify(find(t, "gpuRowValue").text.includes("13%") && find(t, "gpuRowValue").text.includes("62°C"))
+            graphics.asleep = true
+            verify(!find(t, "gpuRow").visible)
+            t.destroy()
+            made = []
+            tryCompare(graphics, "viewers", 0)
         }
 
         function test_long_names_elide() {
