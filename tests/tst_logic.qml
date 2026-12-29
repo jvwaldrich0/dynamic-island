@@ -465,6 +465,14 @@ TestCase {
         const store = L.jobMerge({}, { title: "O sistema", vitroJob: "update", descriptionValue1: "O sistema" }, 5)
         compare(L.jobName(store) + ", " + store.title, "O sistema, Updating")
         compare(L.jobMerge({}, { title: "Copying", vitroJob: "toString" }, 5).title, "Copying")
+        compare(L.backupJob({}), null)
+        compare(L.backupJob({ made: true, kind: "" }), null)
+        const backup = L.jobMerge({}, L.backupJob({ kind: "backup", percent: 40, target: "Blue disk", bytes: 4e9, total: 1e10 }), 5)
+        compare(L.jobName(backup) + ", " + backup.title + ", " + backup.percent, "Blue disk, Backing up, 40")
+        compare(L.jobsSummary({ backup: backup }, 5000).percent, 40)
+        compare(L.jobMerge({}, L.backupJob({ kind: "check", percent: -1, target: "" }), 5).percent, 0)
+        compare(L.jobsSummary({ backup: L.jobMerge({}, L.backupJob({ kind: "backup", percent: -1, bytes: 7, total: 10 }), 5) }, 5000).percent, 0)
+        compare(L.backupJob({ kind: "toString", percent: -1 }).title, "Checking the backups")
     }
 
     function test_job_titles() {

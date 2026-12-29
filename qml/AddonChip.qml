@@ -80,7 +80,7 @@ Item {
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
                              gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices, bluetooth: bluetooth, network: network,
-                             brightness: brightness, nightlight: nightlight, jobs: jobs, failures: failures, disks: disks, store: store })[chip.addon.id] || tab
+                             brightness: brightness, nightlight: nightlight, jobs: jobs, failures: failures, disks: disks, store: store, backup: backup })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -487,6 +487,24 @@ Item {
                 objectName: "addonStore"
                 visible: text !== ""
                 text: updates.now.active ? (updates.now.percent >= 0 ? updates.now.percent + "%" : "…") : updates.now.count > 0 ? updates.now.count : ""
+            }
+        }
+    }
+    Component {
+        id: backup
+        Row {
+            id: safe
+            spacing: 6
+            readonly property var now: chip.bar.backup ? chip.bar.backup.state : ({})
+            readonly property bool empty: !now.made && !now.kind
+            readonly property bool wrong: !!(now.late || now.say) && !now.kind
+            Glyph {
+                source: "backup-symbolic"
+                color: safe.wrong ? "#ff9f0a" : palette.windowText
+            }
+            Label {
+                objectName: "addonBackup"
+                text: safe.now.kind ? (safe.now.percent >= 0 ? safe.now.percent + "%" : "…") : safe.now.good > 0 ? L.ago(safe.now.good, chip.bar.now.getTime()) : "Never"
             }
         }
     }
