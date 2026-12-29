@@ -1345,6 +1345,7 @@ const PANEL_TABS = [
     { key: "notifications", label: "Notifications", icon: "notifications" },
     { key: "rosary", label: "Rosary", icon: "qrc:/data/rosary.svg" },
     { key: "todo", label: "To-Do", icon: "view-list-symbolic" },
+    { key: "vault", label: "Passwords", icon: "password-copy-symbolic" },
     { key: "system", label: "System", icon: "utilities-system-monitor-symbolic" },
     { key: "network", label: "Network", icon: "qrc:/data/network/wifi-4.svg", button: "wifi" },
     { key: "bluetooth", label: "Bluetooth", icon: "network-bluetooth", button: "bluetooth" },
