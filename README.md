@@ -23,7 +23,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 - **One place for alerts.** Volume, brightness, notifications, downloads, meetings about to start.
 - **Music at a glance.** Cover, level meter and synced lyrics, with a seek bar when you point at it.
-- **Your own bar around it.** Thirty-three addons, from the system tray to your graphics card, most with a popup of their own.
+- **Your own bar around it.** Thirty-four addons, from the system tray to your graphics card, most with a popup of their own.
 - **Your day in one click.** Calendar, weather, next events, timer and to-dos.
 - **Works where you are.** The same build runs on Wayland and on X11.
 - **Yours to shape.** Notch or floating pill, any colour, any size, and every alert can be turned off.
@@ -39,7 +39,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 | | |
 |---|---|
-| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, network, Bluetooth, screen brightness, Night Light, market prices, running downloads and copies, date, and every tab of the panel. See [Addons](#addons). |
+| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, network, Bluetooth, screen brightness, Night Light, market prices, running downloads and copies, failed services, date, and every tab of the panel. See [Addons](#addons). |
 | **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
 | **Search and ask** | One box for apps, files, settings and sums. Turn on [Ask Claude](#ask-claude) and it answers your questions in a floating window. See [Search](#search). |
 | **Top bar** | Maximize a window and the island and the addons join into one bar above it, then come apart when you restore it. See [Top bar](#top-bar). |
@@ -238,6 +238,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **Night Light** | How warm Plasma's Night Light makes the screen, or that it's off | A switch and a slider for how warm it gets. Scrolling changes it too. By day, the screen shows the new warmth for a moment |
 | **Market prices** | Crypto, gold, silver and other metals, and stocks from B3 and the US exchanges, in the currency you choose, with the day's change. Several take turns. | All of them, each with its icon and a small chart of its day, and the latest news about them. A click opens one in the browser |
 | **Downloads, copies and archives** | How far they are together, while something runs | Each one with its progress and time left, and a button to stop those of Vitro Archive |
+| **Failed services** | How many failed, until you look at them. Needs [Vitro Logs](https://github.com/jvwaldrich0/vitro-logs) | Each one with the reason; a click opens its log. *Clear* empties the list |
 | **Search** | A magnifying glass | The island's [search](#search), without its key |
 | **The panel's tabs** | Timer, sound mixer, notifications, to-do, passwords, clipboard, notes, shelf, quick links, colours, rosary and updates, each as an icon with its number | That tab on its own |
 

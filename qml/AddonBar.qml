@@ -99,6 +99,8 @@ Item {
     property var bluetooth: null
     // NetworkControl.
     property var network: null
+    // LogsLink.
+    property var logs: null
     // ScreenBrightness and NightLight.
     property var screens: null
     property var night: null

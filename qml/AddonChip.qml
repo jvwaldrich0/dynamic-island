@@ -80,7 +80,7 @@ Item {
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
                              gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices, bluetooth: bluetooth, network: network,
-                             brightness: brightness, nightlight: nightlight, jobs: jobs })[chip.addon.id] || tab
+                             brightness: brightness, nightlight: nightlight, jobs: jobs, failures: failures })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -454,6 +454,20 @@ Item {
             Label {
                 objectName: "addonJobs"
                 text: work.empty ? "" : (work.of.count > 1 ? work.of.count + " · " : "") + work.of.percent + "%"
+            }
+        }
+    }
+    Component {
+        id: failures
+        Row {
+            id: broken
+            spacing: 6
+            readonly property int fresh: chip.bar.logs ? chip.bar.logs.fresh : 0
+            readonly property bool empty: fresh === 0
+            Glyph { source: "script-error-symbolic"; color: "#ff453a" }
+            Label {
+                objectName: "addonFailures"
+                text: broken.fresh
             }
         }
     }
