@@ -1080,7 +1080,8 @@ function privateOutput(name, port, formFactor) {
 // events: CalendarSource.upNext() maps; fired: ids already shown. Returns { id, title, link, minutes } or null.
 function eventReminder(events, now, fired) {
     for (const e of events || []) {
-        if (e.allDay)
+        // Vitro Calendar reminds of its own, when the person asked for it.
+        if (e.allDay || e.reminds)
             continue
         const start = new Date(e.start).getTime()
         const id = (e.title || "") + "@" + start

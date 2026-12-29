@@ -175,7 +175,7 @@ Short alerts pop up in the pill for:
 - Downloads and copies finishing or failing. Click a finished one to open its folder, or the image itself when it's one: in [Vitro Images](https://github.com/jvwaldrich0/vitro-images) if installed, else in your usual image viewer.
 - An app starting to use the microphone or camera, a Bluetooth device connecting, and the charger being plugged in or out.
 - The internet going down while Wi-Fi is on, and coming back. Once a minute the island loads Arch's small NetworkManager test page (ping.archlinux.org) to tell.
-- A calendar event 5 minutes before it starts. Click it to join when the event has a Meet, Zoom or Teams link.
+- A calendar event 5 minutes before it starts. (An event with a reminder in Vitro Calendar alerts at the time you chose there instead.) Click it to join when the event has a Meet, Zoom or Teams link.
 - An earthquake felt near you, in Indonesia only. Every 2 minutes the island downloads BMKG's public list of felt earthquakes and works out the distance on your computer, so BMKG never learns where you are. Click it for BMKG's page.
 - A VPN connecting or dropping, Tailscale and WireGuard included.
 - Memory reaching 90% used, and the processor staying at 95°C or more for a minute. It can also warn when the processor stays busy for a minute, which is off at first, since a long build or a game does that too. Choose the limits in Settings → Alerts. Each warns once, then again only after it has come back down by 10. A click opens the System tab.
@@ -431,6 +431,7 @@ The gear button in the panel opens Settings.
 - Public holidays and festivals come from Google's public holiday calendar for your country. That's the country your weather location is in, or else the one from your system language (en_IN gives India, for example). Pick another country, or turn festivals or holidays off, in Settings → Calendar.
 - For your own events, paste your calendar's secret iCal address. In Google Calendar it's under Settings → your calendar → Integrate calendar → Secret address in iCal format. The address is kept in the settings file and never shown or logged.
 - No secret address there (some companies turn it off)? Sign in with Google in Settings → Calendar instead. It needs a client of your own, once: in the [Google Cloud console](https://console.cloud.google.com), make a project, enable the Google Calendar API, set up the Google Auth Platform (audience *Internal* for a company account), create a client of the type *Desktop app* and download its JSON. The island only asks to read calendars and shows your main one, from three months back to a year ahead. The client and the sign-in are kept in your wallet, so the JSON can be deleted afterwards. With an *External* app still in testing, Google ends the sign-in every 7 days.
+- With [Vitro Calendar](https://github.com/jvwaldrich0/vitro-calendar) installed, its events show here too, beside the ones above. An event in both shows once, and a Google calendar or address that the app already synchronizes isn't downloaded again; if the app's sign-in ends, the island uses its own. The 5-minute alert is left out for events that the app reminds of.
 
 ### Catholic prayer
 

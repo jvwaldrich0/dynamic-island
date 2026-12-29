@@ -556,7 +556,7 @@ Window {
         triggeredOnStart: true
         running: prefs.show.events && calendarSource.configured
         onTriggered: {
-            const r = L.eventReminder(calendarSource.upNext(3), Date.now(), root.firedEvents)
+            const r = L.eventReminder(calendarSource.upNext(20), Date.now(), root.firedEvents)
             if (!r)
                 return
             root.firedEvents = root.firedEvents.concat([r.id]).slice(-20)
@@ -711,6 +711,7 @@ Window {
     CalendarSource {
         id: calendarSource
         account: googleAccount
+        link: CalendarLink { }
         urls: L.toList(prefs.calendar.icsUrls).filter(u => !L.toList(prefs.calendar.disabled).includes(u))
         refreshMinutes: prefs.calendar.refreshMinutes
     }
