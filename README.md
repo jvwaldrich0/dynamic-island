@@ -292,6 +292,8 @@ The island opens into a search box with the apps you use most. Type to find apps
 
 With [Vitro Markdown](https://github.com/jvwaldrich0/vitro-markdown) installed, the documents you read last are there too, after the apps: type part of the name of the file or of its folder, and it opens in the reader. The island only reads that app's own list of recent documents, never what is in them.
 
+With [Vitro Contacts](https://github.com/jvwaldrich0/vitro-contacts) installed, people are there too: type part of a name, a company or a phone number. Enter opens the contact, and Tab goes to its buttons, which copy the first number and the first e-mail.
+
 ### Ask Claude
 
 The search can offer to ask Claude, right after the apps and settings it finds, or first when it finds none. Pick it, press Enter and the search box comes off the island as a floating window, with the answer written into it as it arrives. It answers with the newest Sonnet, and can look things up on the web.
@@ -432,6 +434,7 @@ The gear button in the panel opens Settings.
 - For your own events, paste your calendar's secret iCal address. In Google Calendar it's under Settings → your calendar → Integrate calendar → Secret address in iCal format. The address is kept in the settings file and never shown or logged.
 - No secret address there (some companies turn it off)? Sign in with Google in Settings → Calendar instead. It needs a client of your own, once: in the [Google Cloud console](https://console.cloud.google.com), make a project, enable the Google Calendar API, set up the Google Auth Platform (audience *Internal* for a company account), create a client of the type *Desktop app* and download its JSON. The island only asks to read calendars and shows your main one, from three months back to a year ahead. The client and the sign-in are kept in your wallet, so the JSON can be deleted afterwards. With an *External* app still in testing, Google ends the sign-in every 7 days.
 - With [Vitro Calendar](https://github.com/jvwaldrich0/vitro-calendar) installed, its events show here too, beside the ones above. An event in both shows once, and a Google calendar or address that the app already synchronizes isn't downloaded again; if the app's sign-in ends, the island uses its own. The 5-minute alert is left out for events that the app reminds of.
+- With [Vitro Contacts](https://github.com/jvwaldrich0/vitro-contacts) installed, birthdays show on their day, from a year ago to a year ahead, unless a calendar of yours has them already.
 
 ### Catholic prayer
 

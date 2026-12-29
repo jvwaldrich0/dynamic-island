@@ -1,6 +1,9 @@
 #pragma once
 
+#include "contactslink.h"
+
 #include <QObject>
+#include <QPointer>
 #include <QString>
 #include <QStringList>
 #include <QTimer>
@@ -25,6 +28,8 @@ class AppSearch : public QObject
     Q_PROPERTY(bool querying READ querying NOTIFY queryingChanged)
     // Best first: { key, runner, title, subtitle, category, icon, actions: [{ text, icon }] }.
     Q_PROPERTY(QVariantList results READ results NOTIFY resultsChanged)
+    // Whose people are found too. May be null.
+    Q_PROPERTY(ContactsLink *contacts READ contacts WRITE setContacts)
     // The apps used most, as Plasma keeps count: { key, title, icon }.
     Q_PROPERTY(QVariantList frequent READ frequent NOTIFY frequentChanged)
 
@@ -35,6 +40,8 @@ public:
     QString query() const { return m_query; }
     void setQuery(const QString &query);
     bool querying() const;
+    ContactsLink *contacts() const { return m_contacts; }
+    void setContacts(ContactsLink *contacts);
     QVariantList results() const { return m_results; }
     QVariantList frequent() const { return m_frequent; }
 
@@ -68,6 +75,8 @@ Q_SIGNALS:
     void frequentChanged();
     // A result that completes what's typed instead of opening something.
     void queryRequested(const QString &query);
+    // The number or e-mail of somebody, chosen to be copied.
+    void copyRequested(const QString &text);
 
 private:
     void read();
@@ -79,4 +88,8 @@ private:
     QVariantList m_frequent;
     // What Vitro Markdown opened last, newest first; none without it.
     QStringList m_documents;
+    QPointer<ContactsLink> m_contacts;
+    // Who was found, and for which query.
+    QVariantList m_people;
+    QString m_peopleOf;
 };

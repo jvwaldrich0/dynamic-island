@@ -305,7 +305,12 @@ Window {
         accent: prefs.style.accent
         Component.onCompleted: InputRegion.setOverlay(this)
     }
-    AppSearch { id: appSearch }
+    ContactsLink { id: contactsLink }
+    AppSearch {
+        id: appSearch
+        contacts: contactsLink
+        onCopyRequested: text => clipboardHistory.copyText(text)
+    }
     // The usage widget brings the first, the desktop app the second.
     readonly property string claudeIcon: appSearch.themeIcon(["claude-symbol", "claude-desktop"])
     ClaudeChat {
@@ -712,6 +717,7 @@ Window {
         id: calendarSource
         account: googleAccount
         link: CalendarLink { }
+        contacts: contactsLink
         urls: L.toList(prefs.calendar.icsUrls).filter(u => !L.toList(prefs.calendar.disabled).includes(u))
         refreshMinutes: prefs.calendar.refreshMinutes
     }
