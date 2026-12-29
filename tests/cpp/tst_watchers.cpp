@@ -2,6 +2,7 @@
 #include "camerawatcher.h"
 #include "capslockwatcher.h"
 #include "fullscreenwatcher.h"
+#include "imageopener.h"
 #include "inputregion.h"
 #include "x11window.h"
 #include <QDBusConnection>
@@ -73,6 +74,32 @@ private Q_SLOTS:
         const QVariantMap path = NotificationWatcher::describe(QStringLiteral("x"), QStringLiteral("/tmp/a.png"), QStringLiteral("t"), QString(), {});
         QCOMPARE(path.value(QStringLiteral("icon")).toString(), QStringLiteral("file:///tmp/a.png"));
         QVERIFY(NotificationWatcher::describe(QStringLiteral("x"), QString(), QStringLiteral(" "), QString(), {}).isEmpty());
+    }
+
+    void testNotificationImage()
+    {
+        QTemporaryDir dir;
+        const auto make = [&](const QString &name) {
+            QFile file(dir.filePath(name));
+            [&] { QVERIFY(file.open(QIODevice::WriteOnly)); }();
+            return file.fileName();
+        };
+        const auto image = [](const QStringList &urls) {
+            return NotificationWatcher::describe(QStringLiteral("x"), QString(), QStringLiteral("t"), QString(), {{QStringLiteral("x-kde-urls"), urls}}).value(QStringLiteral("image")).toString();
+        };
+        const QString shot = QUrl::fromLocalFile(make(QStringLiteral("a shot #1 100%.png"))).toString(QUrl::FullyEncoded);
+        QCOMPARE(image({shot}), shot);
+        QCOMPARE(ImageOpener::image(dir.filePath(QStringLiteral("a shot #1 100%.png"))), shot);
+        QCOMPARE(image({shot, shot}), QString()); // which one?
+        QCOMPARE(image({}), QString());
+        QCOMPARE(image({QUrl::fromLocalFile(make(QStringLiteral("run.desktop"))).toString()}), QString());
+        QCOMPARE(image({QUrl::fromLocalFile(make(QStringLiteral("page.html"))).toString()}), QString());
+        QCOMPARE(image({QStringLiteral("file:///nowhere/a.png")}), QString());
+        QCOMPARE(image({QStringLiteral("https://example.org/a.png")}), QString());
+        QCOMPARE(image({QStringLiteral("file://server/share/a.png")}), QString());
+        QVERIFY(QDir(dir.path()).mkdir(QStringLiteral("folder.png")));
+        QCOMPARE(image({QUrl::fromLocalFile(dir.filePath(QStringLiteral("folder.png"))).toString()}), QString());
+        QVERIFY(!ImageOpener::open(dir.filePath(QStringLiteral("page.html"))));
     }
 
     // A Notify call as Telegram would send it, with the given actions list.

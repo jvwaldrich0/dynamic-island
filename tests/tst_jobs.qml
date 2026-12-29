@@ -53,6 +53,16 @@ TestCase {
         compare(m.summary.count, 0)
     }
 
+    function test_the_file_it_made() {
+        const m = make()
+        compare(m.fileOf({ title: "Downloading", descriptionValue2: "/home/ana/a.png" }), "/home/ana/a.png")
+        compare(m.fileOf({ title: "Copying", descriptionValue2: "/home/ana/a.png", totalFiles: 1 }), "/home/ana/a.png")
+        compare(m.fileOf({ title: "Copying", descriptionValue2: "/home/ana/a.png", totalFiles: 12 }), "")
+        compare(m.fileOf({ title: "Extracting Files", descriptionValue2: "/home/ana/a.png" }), "")
+        compare(m.fileOf({ title: "Downloading", descriptionValue2: "https://example.org/a.png" }), "")
+        compare(m.fileOf({ title: "Downloading" }), "")
+    }
+
     function test_failed_job() {
         const m = make()
         m.update(":1.131 /jobs/2", { title: "Copying", descriptionValue2: "/run/media/ana/Backup/Photos 2026" })

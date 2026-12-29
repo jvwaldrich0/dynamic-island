@@ -2419,6 +2419,27 @@ Item {
             compare(island.open, false)
         }
 
+        function test_an_alert_about_an_image_opens_it() {
+            const { island } = make(null)
+            const opened = []
+            island.imageRequested.connect(u => opened.push(u))
+            island.linkRequested.connect(u => opened.push("link " + u))
+            island.notificationClicked.connect(e => opened.push("app " + e))
+            island.notificationAction.connect((id, key) => opened.push(id + ":" + key))
+            const image = "file:///home/ana/Pictures/shot.png"
+            for (const alert of [{ kind: "job", ok: true, title: "Downloaded", body: "shot.png", folder: "file:///home/ana/Pictures", image: image },
+                                 { kind: "job", ok: false, title: "Download failed", body: "shot.png", folder: "file:///home/ana/Pictures", image: image },
+                                 { kind: "notification", title: "Screenshot saved", body: "shot.png", icon: "", desktopEntry: "shot", image: image },
+                                 // The app's own action knows better.
+                                 { kind: "notification", title: "Screenshot saved", body: "shot.png", icon: "", desktopEntry: "shot", image: image, serverId: 7, hasDefault: true, buttons: [] }]) {
+                island.showAlert(alert, 4000)
+                tryCompare(island, "height", 64)
+                mouseClick(island, 40, 30)
+                compare(island.mode, "idle")
+            }
+            compare(opened, [image, image, "7:default"])
+        }
+
         function test_device_alert() {
             const { island } = make(null)
             island.showAlert({ kind: "device", name: "Galaxy Buds2", icon: "audio-headset", connected: true, battery: 82 }, 5000)

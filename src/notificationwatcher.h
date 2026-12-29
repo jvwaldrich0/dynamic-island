@@ -21,7 +21,7 @@ public:
     explicit NotificationWatcher(QObject *parent = nullptr);
     ~NotificationWatcher() override;
 
-    // {app, desktopEntry, icon, title, body, urgency, silent, origin}; empty when there's nothing worth showing.
+    // {app, desktopEntry, icon, title, body, urgency, silent, origin, image}; empty when there's nothing worth showing.
     static QVariantMap describe(const QString &appName, const QString &appIcon, const QString &summary, const QString &body, const QVariantMap &hints);
 
     // Buttons from a Notify actions list ([key, label, key, label, ...]): at most 3 {key, label},

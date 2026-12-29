@@ -1,4 +1,5 @@
 #include "notificationwatcher.h"
+#include "imageopener.h"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -21,7 +22,21 @@ QString readString(DBusMessageIter *it)
     return QString::fromUtf8(s ? s : "");
 }
 
-// String hints (desktop-entry, image-path) byte ones (urgency) and yes-or-no ones (suppress-sound) are kept; image-data is skipped.
+QStringList readStringList(DBusMessageIter *it)
+{
+    QStringList list;
+    if (dbus_message_iter_get_arg_type(it) == DBUS_TYPE_ARRAY) {
+        DBusMessageIter items;
+        dbus_message_iter_recurse(it, &items);
+        while (dbus_message_iter_get_arg_type(&items) == DBUS_TYPE_STRING)
+            list << readString(&items);
+    }
+    dbus_message_iter_next(it);
+    return list;
+}
+
+// String hints (desktop-entry, image-path) byte ones (urgency), yes-or-no ones (suppress-sound) and lists of
+// strings (x-kde-urls) are kept; image-data is skipped.
 QVariantMap readHints(DBusMessageIter *it)
 {
     QVariantMap hints;
@@ -46,23 +61,12 @@ QVariantMap readHints(DBusMessageIter *it)
             dbus_bool_t v = FALSE;
             dbus_message_iter_get_basic(&variant, &v);
             hints.insert(key, bool(v));
+        } else if (dbus_message_iter_get_arg_type(&variant) == DBUS_TYPE_ARRAY && dbus_message_iter_get_element_type(&variant) == DBUS_TYPE_STRING) {
+            hints.insert(key, readStringList(&variant));
         }
         dbus_message_iter_next(&dict);
     }
     return hints;
-}
-
-QStringList readStringList(DBusMessageIter *it)
-{
-    QStringList list;
-    if (dbus_message_iter_get_arg_type(it) == DBUS_TYPE_ARRAY) {
-        DBusMessageIter items;
-        dbus_message_iter_recurse(it, &items);
-        while (dbus_message_iter_get_arg_type(&items) == DBUS_TYPE_STRING)
-            list << readString(&items);
-    }
-    dbus_message_iter_next(it);
-    return list;
 }
 
 // How long a notification with actions waits for Plasma's reply before it shows without buttons.
@@ -225,6 +229,7 @@ QVariantMap NotificationWatcher::describe(const QString &appName, const QString 
     if (title.isEmpty() && text.isEmpty())
         return {};
     const QString entry = hints.value(QStringLiteral("desktop-entry")).toString();
+    const QStringList files = hints.value(QStringLiteral("x-kde-urls")).toStringList();
     const QString imagePath = hints.value(QStringLiteral("image-path")).toString();
     QString icon = !appIcon.isEmpty() ? appIcon : !entry.isEmpty() ? entry : imagePath;
     if (icon.startsWith(QLatin1Char('/')))
@@ -240,6 +245,8 @@ QVariantMap NotificationWatcher::describe(const QString &appName, const QString 
         {QStringLiteral("silent"), hints.value(QStringLiteral("suppress-sound")).toBool()},
         // The website a browser notification came from (web.whatsapp.com).
         {QStringLiteral("origin"), hints.value(QStringLiteral("x-kde-origin-name")).toString()},
+        // The one image it is about (a screenshot that was saved), for a click to open.
+        {QStringLiteral("image"), files.size() == 1 ? ImageOpener::image(files.first()) : QString()},
     };
 }
 

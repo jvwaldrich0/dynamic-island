@@ -242,7 +242,7 @@ Window {
         id: jobsModel
         onFinished: job => {
             if (!SystemStatus.dndActive(fullScreen.active))
-                root.queueAlert({ kind: "job", ok: true, title: L.jobDoneTitle(job), body: job.name, folder: job.folder }, 4000)
+                root.queueAlert({ kind: "job", ok: true, title: L.jobDoneTitle(job), body: job.name, folder: job.folder, image: ImageOpener.image(job.file) }, 4000)
         }
         onFailed: (job, error) => root.queueAlert({ kind: "job", ok: false, title: L.jobFailTitle(job), body: job.name + (error ? " · " + error : ""), folder: job.folder }, 4000)
     }
@@ -930,6 +930,7 @@ Window {
                         Qt.callLater(() => activateLater.activateSoon(entry, origin))
                 }
                 onLinkRequested: url => Qt.openUrlExternally(url)
+                onImageRequested: url => ImageOpener.open(url)
                 onDiskUsageRequested: SystemStatus.openDiskUsage()
                 clipboard: clipboardHistory
                 notes: notesStore
