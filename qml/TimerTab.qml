@@ -8,11 +8,68 @@ Item {
 
     property var timer
     property int setMinutes: 25
+    // What rings in Vitro Clock, and its timers when there are several.
+    readonly property var rings: timer.rings || []
+    readonly property var several: timer.timers && timer.timers.length > 1 ? timer.timers : []
     readonly property bool active: timer.running || timer.paused
     readonly property real leftMs: timer.paused ? timer.pausedRemainingMs : timer.remainingMs
     readonly property string clock: active ? L.countdownText(leftMs) : setMinutes + ":00"
 
     Column {
+        visible: tab.rings.length > 0
+        anchors.centerIn: parent
+        spacing: 22
+        Text {
+            objectName: "ringTitle"
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(implicitWidth, tab.width - 60)
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+            text: tab.rings.map(r => L.ringTitle(r, tab.hour12)).join(", ")
+            color: palette.windowText
+            font.pixelSize: 40
+            font.weight: Font.Light
+        }
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 10
+            Pill {
+                objectName: "ringSnooze"
+                text: L.snoozeLabel(tab.rings, tab.timer.link ? tab.timer.link.snoozeMinutes : 10)
+                onClicked: tab.timer.snooze()
+            }
+            Pill {
+                objectName: "ringStop"
+                primary: true
+                text: tab.rings.length > 1 ? "Stop all" : "Stop"
+                onClicked: tab.timer.stopRinging()
+            }
+        }
+    }
+
+    Row {
+        visible: tab.several.length > 0 && !tab.rings.length
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 10 }
+        spacing: 6
+        Repeater {
+            // As many as fit; the one that ends first is on show anyway.
+            model: tab.several.slice(0, 5)
+            delegate: Pill {
+                required property var modelData
+                required property int index
+                objectName: "timer-" + index
+                readonly property string name: modelData.label || (modelData.pomodoro ? (modelData.pomodoro.phase === "work" ? "Focus" : "Break") + " " + modelData.pomodoro.round : Math.round(modelData.total / 60000) + " min")
+                height: 26
+                text: name.length > 14 ? name.slice(0, 13) + "…" : name
+                toolTip: name
+                selected: tab.timer.shownId === modelData.id
+                onClicked: tab.timer.pick(modelData.id)
+            }
+        }
+    }
+
+    Column {
+        visible: !tab.rings.length
         anchors.horizontalCenter: parent.horizontalCenter
         y: 14
         spacing: 0
@@ -41,8 +98,8 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: !tab.active ? "Drag the tape or scroll to set"
-                : tab.timer.paused ? "Paused"
-                : "Ends at " + L.clockTime(new Date(tab.timer.endMs), tab.hour12)
+                : (tab.timer.label ? tab.timer.label + " · " : "") + (tab.timer.paused ? "Paused" : "Ends at " + L.clockTime(new Date(tab.timer.endMs), tab.hour12))
+            textFormat: Text.PlainText
             color: palette.placeholderText
             font.pixelSize: 12
         }
@@ -95,7 +152,7 @@ Item {
 
         Text {
             objectName: "pomodoroPhase"
-            visible: tab.active && tab.timer.pomodoro === true
+            visible: tab.active && tab.timer.pomodoro === true && !tab.several.length // no room, and the names below say it
             anchors.horizontalCenter: parent.horizontalCenter
             bottomPadding: 10
             text: !tab.timer.pomodoro ? "" : (tab.timer.phase === "work" ? "Focus" : tab.timer.phase === "longBreak" ? "Long break" : "Break") + " · round " + tab.timer.round

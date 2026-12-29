@@ -1034,4 +1034,16 @@ TestCase {
         compare(L.batteryLine(60, false, -1, -1), "60%")
         compare(L.gb(11.2e9), "11.2"); compare(L.gb(473e9), "473"); compare(L.gb(54.0e9), "54"); compare(L.gb(15.62e9), "15.6")
     }
+
+    function test_ringAlert() {
+        const due = new Date(2026, 11, 24, 7, 30).getTime()
+        const wake = { id: "a", kind: "alarm", label: "Wake up", due: due }, eggs = { id: "b", kind: "timer", label: "", due: due }
+        const one = L.ringAlert([wake], 5, true)
+        compare([one.kind, one.ring, one.title, one.body, one.buttons[0].label, one.buttons[1].label], ["notification", true, "Wake up", "7:30 AM", "Snooze 5 min", "Stop"])
+        verify(L.fullScreenAllowed(one, {}))
+        const timer = L.ringAlert([eggs], 5, false)
+        compare([timer.title, timer.body, timer.buttons[0].label], ["Timer", "The time is up", "1 more minute"])
+        const both = L.ringAlert([Object.assign({}, wake, { label: "" }), eggs], 5, false)
+        compare([both.title, both.body, both.buttons[0].label, both.buttons[1].label], ["Alarm 07:30", "And also: Timer", "Snooze 5 min", "Stop all"])
+    }
 }

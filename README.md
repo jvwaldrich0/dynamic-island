@@ -134,7 +134,7 @@ The panel opens on Home. The other tabs are one click, or one number key, away.
 
 - **Home:** today's Liturgy of the Hours (if turned on), music, the month calendar, weather for the next few hours, upcoming events and the timer. Click a day in the calendar to see its events; public holidays are orange and festivals have an orange dot. Click the weather for the full forecast on weather.com. Events with a Meet, Zoom or Teams link get a Join button.
 - **Music:** the cover with a soft colour glow, seeking, shuffle, repeat and player volume. With more than one player open, pick which one the island follows. The lyrics button shows synced lyrics; click a line to jump to it. The level bars, seek bars and a thin edge on the pill can take the cover's main colour (Settings → Look).
-- **Timer:** drag the minute tape or pick a preset, or start a Pomodoro (25 minutes of focus, 5 minute breaks, a long break every fourth). The pill's countdown is red while you focus and green on a break.
+- **Timer:** drag the minute tape or pick a preset, or start a Pomodoro (25 minutes of focus, 5 minute breaks, a long break every fourth). The pill's countdown is red while you focus and green on a break. With [Vitro Clock](https://github.com/jvwaldrich0/vitro-clock) installed these are its timers, several at once, and they go on without the island. What rings there, alarms too, stays on the pill and in the timer addon with *Snooze* and *Stop* until you answer.
 - **Sound mixer:** output and input devices, mic level, and volume for each app.
 - **Notifications:** the saved ones from the last 7 days, grouped by app, with new ones marked. Click one to open its app. In Settings you choose how long they're kept and which kinds and apps are saved.
 - **To-Do:** add tasks, tick them off and clear the done ones.
@@ -483,6 +483,7 @@ Lyrics, each lyrics source and cover lookups can be turned off in Settings → B
 | Clipboard history | `~/.local/share/dynamic-island/clipboard` |
 | Notes | `~/.local/share/dynamic-island/notes`, one text file per note |
 | To-Do list | `~/.local/share/dynamic-island/todo.json`, or in [Vitro Tasks](https://github.com/jvwaldrich0/vitro-tasks) when it is installed: the island then shows what is due today or overdue there |
+| Timers | Nowhere, or in [Vitro Clock](https://github.com/jvwaldrich0/vitro-clock) when it is installed |
 | Passwords | Nothing is kept here. They stay in [Vitro KeePass](https://github.com/jvwaldrich0/vitro-keepass) |
 | Saved notifications | `~/.local/share/dynamic-island/notifications.json` (only you can read it, since it holds message text) |
 

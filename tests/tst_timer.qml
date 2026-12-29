@@ -158,4 +158,91 @@ TestCase {
         timer.skipPhase()
         compare(phaseSpy.count, 1)
     }
+
+    // Like ClockLink: the clock's timers, and what it was asked.
+    Component {
+        id: linkComp
+        QtObject {
+            property bool linked: true
+            property var timers: []
+            property var rings: []
+            property var log: []
+            function start(ms) { log.push("start " + ms) }
+            function startPomodoro(w, b, l, e) { log.push(["pomodoro", w, b, l, e].join(" ")) }
+            function act(method, id) { log.push(method + " " + (id || "")) }
+            function addTime(id, ms) { log.push("add " + id + " " + ms) }
+        }
+    }
+    function running(id, end, extra) { return Object.assign({ id: id, state: "running", label: "", total: 600000, left: 0, endMs: end }, extra) }
+
+    function test_shows_the_timers_of_the_clock() {
+        const link = createTemporaryObject(linkComp, tc)
+        const timer = createTemporaryObject(timerComp, tc, { link: link })
+        doneSpy.target = timer
+        doneSpy.clear()
+        compare(timer.running || timer.paused, false)
+        link.timers = [running("a", 500000, { label: "Eggs" }), running("b", 300000), { id: "c", state: "idle", total: 1000 }]
+        compare(timer.shownId, "b")
+        compare(timer.remainingMs, 300000)
+        compare(timer.timers.length, 2)
+        timer.pick("a")
+        compare(timer.label, "Eggs")
+        compare(timer.durationMs, 600000)
+        link.timers = [{ id: "a", state: "paused", label: "Eggs", total: 600000, left: 1000, endMs: 0 }, running("b", 300000)]
+        compare(timer.paused, true)
+        compare(timer.pausedRemainingMs, 1000)
+        // The picked one is gone: the other is on show, and its end is for the clock to tell.
+        link.timers = [running("b", 300000, { pomodoro: { phase: "break", round: 2 } })]
+        compare([timer.shownId, timer.pomodoro, timer.phase, timer.round], ["b", true, "break", 2])
+        t = 400000
+        timer.tick()
+        compare(timer.remainingMs, 0)
+        compare(doneSpy.count, 0)
+        link.timers = []
+        compare(timer.running || timer.paused || timer.pomodoro, false)
+    }
+
+    function test_asks_the_clock() {
+        const link = createTemporaryObject(linkComp, tc)
+        const timer = createTemporaryObject(timerComp, tc, { link: link })
+        timer.addMinutes(1)
+        timer.start(5)
+        timer.startPomodoro()
+        compare(timer.running, false)
+        link.timers = [running("a", 500000, { pomodoro: { phase: "work", round: 1 } })]
+        timer.pause()
+        timer.addMinutes(-2)
+        timer.skipPhase()
+        timer.reset()
+        compare(timer.running, true) // until the clock says so
+        link.timers = [{ id: "a", state: "paused", label: "", total: 1000, left: 500, endMs: 0 }]
+        timer.resume()
+        timer.snooze()
+        timer.stopRinging()
+        compare(link.log, ["start 300000", "pomodoro 25 5 15 4", "PauseTimer a", "add a -120000", "SkipPhase a", "ResetTimer a", "StartTimer a", "Snooze ", "Stop "])
+    }
+
+    // The clock is installed while a timer of the island runs: it ends here, and then the clock's are on show.
+    function test_a_timer_of_its_own_ends_here() {
+        const link = createTemporaryObject(linkComp, tc, { linked: false })
+        const timer = createTemporaryObject(timerComp, tc, { link: link })
+        doneSpy.target = timer
+        doneSpy.clear()
+        timer.start(1)
+        link.timers = [running("a", 500000)]
+        link.linked = true
+        compare([timer.linked, timer.remainingMs], [false, 60000])
+        t = 60000
+        timer.tick()
+        compare(doneSpy.count, 1)
+        compare([timer.linked, timer.shownId], [true, "a"])
+        compare(link.log.length, 0)
+        // And without the clock again, the island's own works as before.
+        link.linked = false
+        compare(timer.running, false)
+        timer.start(2)
+        compare(timer.remainingMs, 120000)
+        timer.reset()
+        compare(link.log.length, 0)
+    }
 }

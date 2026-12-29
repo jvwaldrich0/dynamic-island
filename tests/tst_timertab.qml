@@ -97,5 +97,43 @@ Item {
             mouseClick(findChild(h.tab, "timerReset"))
             compare(h.model.running || h.model.paused, false)
         }
+
+        Component {
+            id: linkComp
+            QtObject {
+                property bool linked: true
+                property int snoozeMinutes: 5
+                property var timers: []
+                property var rings: []
+                property var log: []
+                function act(method, id) { log.push(method) }
+            }
+        }
+
+        function test_rings_and_several_timers() {
+            const h = make()
+            const link = createTemporaryObject(linkComp, stage)
+            h.model.link = link
+            link.timers = [1, 2, 3].map(i => ({ id: "t" + i, state: "running", label: i === 2 ? "Eggs" : "", total: i * 60000, left: 0, endMs: i * 60000 }))
+            waitForItemPolished(findChild(h.tab, "timer-1").parent)
+            compare(findChild(h.tab, "timer-1").text, "Eggs")
+            verify(findChild(h.tab, "timer-0").selected)
+            mouseClick(findChild(h.tab, "timer-1"))
+            compare(h.model.shownId, "t2")
+            link.rings = [{ id: "x", kind: "alarm", label: "Wake up", due: 0 }]
+            const stop = findChild(h.tab, "ringStop")
+            verify(stop.visible)
+            verify(!findChild(h.tab, "timerToggle").visible)
+            compare(findChild(h.tab, "ringTitle").text, "Wake up")
+            compare(findChild(h.tab, "ringSnooze").text, "Snooze 5 min")
+            waitForItemPolished(stop.parent)
+            wait(Qt.styleHints.mouseDoubleClickInterval + 50)
+            mouseClick(stop)
+            wait(Qt.styleHints.mouseDoubleClickInterval + 50)
+            mouseClick(findChild(h.tab, "ringSnooze"))
+            compare(link.log, ["Stop", "Snooze"])
+            link.rings = []
+            verify(!stop.visible)
+        }
     }
 }

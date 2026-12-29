@@ -181,6 +181,12 @@ Window {
         onNotified: n => {
             // Saved before the pop-up switch: history keeps notifications even with island pop-ups off.
             history.add(n)
+            // What rings has an alert of its own, that stays.
+            const ringing = clockLink.linked && n.desktopEntry === "io.github.jvwaldrich0.VitroClock" && n.urgency === 2
+            if (ringing && prefs.show.notifications)
+                PlasmaSettings.hidePopupsFor(n.desktopEntry)
+            if (ringing)
+                return
             if (!prefs.show.notifications)
                 return
             PlasmaSettings.hidePopupsFor(n.desktopEntry)
@@ -373,6 +379,10 @@ Window {
         flushAlerts()
     }
     function flushAlerts() {
+        if (ringKey && !answered && !island.open && !island.searching && island.alert === null) {
+            island.showAlert(L.ringAlert(timerModel.rings, clockLink.snoozeMinutes, island.hour12), 11 * 60000)
+            return
+        }
         if (!queuedAlerts.length || island.open || island.searching || island.alert !== null)
             return
         const next = queuedAlerts[0]
@@ -604,8 +614,34 @@ Window {
         function onMutedChanged() { root.showLevel("volume", soundSource.defaultOutput.volume / 65536 * 100, soundSource.defaultOutput.muted) }
     }
 
+    ClockLink { id: clockLink }
+    // What rings in Vitro Clock stays on show until it is answered, there or here: with Do Not Disturb
+    // too, and in place of the open panel. Another alert only covers it for its moment.
+    readonly property string ringKey: timerModel.rings.map(r => r.id).join()
+    onRingKeyChanged: {
+        answered = false
+        if (ringKey) {
+            island.open = false
+            addonBar.closePopup()
+        }
+        if (island.alert !== null && island.alert.ring)
+            island.alert = null
+        else
+            flushAlerts()
+    }
+    // Clicked, and the clock hasn't said yet that it's silent.
+    property bool answered: false
+    Timer {
+        interval: 2000
+        running: root.answered
+        onTriggered: {
+            root.answered = false
+            root.flushAlerts()
+        }
+    }
     TimerModel {
         id: timerModel
+        link: clockLink
         onFinished: Notifier.timerDone()
         onPhaseFinished: (ended, next) => {
             const m = L.pomodoroMessage(ended, next, next === "work" ? workMinutes : next === "longBreak" ? longBreakMinutes : breakMinutes)
@@ -934,6 +970,10 @@ Window {
                     // once it has switched to the right tab or chat.
                     if (key === "default" && entry)
                         Qt.callLater(() => activateLater.activateSoon(entry, origin))
+                }
+                onRingAnswered: key => {
+                    root.answered = true
+                    key === "snooze" ? timerModel.snooze() : timerModel.stopRinging()
                 }
                 onLinkRequested: url => Qt.openUrlExternally(url)
                 onImageRequested: url => ImageOpener.open(url)
