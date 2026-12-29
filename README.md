@@ -23,7 +23,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 - **One place for alerts.** Volume, brightness, notifications, downloads, meetings about to start.
 - **Music at a glance.** Cover, level meter and synced lyrics, with a seek bar when you point at it.
-- **Your own bar around it.** Thirty-eight addons, from the system tray to your graphics card, most with a popup of their own.
+- **Your own bar around it.** Thirty-nine addons, from the system tray to your graphics card, most with a popup of their own.
 - **Your day in one click.** Calendar, weather, next events, timer and to-dos.
 - **Works where you are.** The same build runs on Wayland and on X11.
 - **Yours to shape.** Notch or floating pill, any colour, any size, and every alert can be turned off.
@@ -39,7 +39,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 | | |
 |---|---|
-| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, network, Bluetooth, screen brightness, Night Light, market prices, running downloads and copies, failed services, free space, updates, the last backup, games, date, and every tab of the panel. See [Addons](#addons). |
+| **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, network, Bluetooth, screen brightness, Night Light, market prices, running downloads and copies, failed services, free space, updates, the last backup, games, the firewall, date, and every tab of the panel. See [Addons](#addons). |
 | **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
 | **Search and ask** | One box for apps, files, settings and sums. Turn on [Ask Claude](#ask-claude) and it answers your questions in a floating window. See [Search](#search). |
 | **Top bar** | Maximize a window and the island and the addons join into one bar above it, then come apart when you restore it. See [Top bar](#top-bar). |
@@ -160,6 +160,7 @@ With [Vitro Notepad](https://github.com/jvwaldrich0/vitro-notepad) installed, a 
 - **Timer:** the countdown. When music plays too, the pill takes turns between them.
 - **Downloads and copies:** while a download, copy, extraction, conversion, a backup of [Vitro Backup](https://github.com/jvwaldrich0/vitro-backup) or a change of [Vitro Store](https://github.com/jvwaldrich0/vitro-store) runs, the pill shows the file name (or "3 jobs"), the total percent and a thin line filling along the bottom. Point at it to see each job and its time left, with a button to stop the ones of [Vitro Archive](https://github.com/jvwaldrich0/vitro-archive) and [Vitro Convert](https://github.com/jvwaldrich0/vitro-convert). On the music and timer turns, a small blue chip shows jobs are still running.
 - **Games:** with [Vitro Games](https://github.com/jvwaldrich0/vitro-games), the game that is open and for how long, taking turns with the rest. Pointing at it shows a button to hold notices while games run and one that opens the game's page. When Vitro Games holds them, the island is quiet too, also over a full-screen game: only critical ones and the alarms of Vitro Clock show. The rest is in the history afterwards. The [search](#search) finds the last games by name and starts them.
+- **Firewall:** a change in [Vitro Firewall](https://github.com/jvwaldrich0/vitro-firewall) is only on trial for 20 seconds. The question whether everything still works stays on show for all of that time, with *Keep it* and *Go back*, also with Do Not Disturb and over a full-screen app. Who was kept out comes as a notification, if you asked Vitro Firewall for it, with a button to let it in
 - **When nothing is going on:** either a glance or an animation. A glance shows the next thing worth knowing: an event starting soon, low battery on the laptop or a Bluetooth device, your next To-Do task (with a circle to tick it off), the time, the weather, or how many system updates are waiting. The updates count is off by default; click it to see the packages and update them in a terminal. The animations are aurora, wave, fireflies, a pixel cat, or your own GIF or WebP.
 - **Battery:** point at the battery ring to see the charge, whether it's charging, and the time until full or empty.
 - **Missed notifications:** an amber bell counts the ones you haven't looked at yet. Click it to open them.
@@ -242,6 +243,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 | **Failed services** | How many failed, until you look at them. Needs [Vitro Logs](https://github.com/jvwaldrich0/vitro-logs) | Each one with the reason; a click opens its log. *Clear* empties the list |
 | **Updates** | How many updates wait, how far an installation is, or that the computer has to restart. There only when there is something to say. Needs [Vitro Store](https://github.com/jvwaldrich0/vitro-store) | What waits, and the way to its window, which shows everything that will change before it starts |
 | **Last backup** | How long ago the last complete backup was, orange when it is late or failed, or how far the one that runs is. Needs [Vitro Backup](https://github.com/jvwaldrich0/vitro-backup) | When it was, what is wrong, *Back up now* or *Stop*, and the way to its window to get files back |
+| **Firewall** | A shield, "Off" while nothing is closed, orange when it is on and doesn't protect, and the seconds that are left of a change on trial. Needs [Vitro Firewall](https://github.com/jvwaldrich0/vitro-firewall) | Whether it protects, the switch (it asks for the password of an administrator), *It works, keep it* and *Go back* for a change on trial, who was kept out last, and the way to its rules and to the programs that listen |
 | **Games** | How long the game that is open has been played; a controller otherwise. Needs [Vitro Games](https://github.com/jvwaldrich0/vitro-games) | The game and its time, the switch that holds notices while a game runs, and the ones played last, to start again |
 | **Free space** | What is left on the fullest disk, orange or red when it is little. Needs [Vitro Cleaner](https://github.com/jvwaldrich0/vitro-cleaner) | Every disk; a click shows what takes the room there. *Clean up…* opens its cleaning, which deletes nothing before you choose |
 | **Search** | A magnifying glass | The island's [search](#search), without its key |

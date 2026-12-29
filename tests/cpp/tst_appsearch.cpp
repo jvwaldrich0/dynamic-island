@@ -34,6 +34,8 @@ private Q_SLOTS:
         qputenv("XDG_CONFIG_HOME", m_home.filePath(QStringLiteral("config")).toUtf8());
         qputenv("XDG_CACHE_HOME", m_home.filePath(QStringLiteral("cache")).toUtf8());
         qputenv("XDG_STATE_HOME", m_home.filePath(QStringLiteral("state")).toUtf8());
+        // A session can add the home folder to these too (a plugin in ~/.local does), and with it the apps there.
+        qputenv("XDG_DATA_DIRS", "/usr/local/share:/usr/share");
         app(QStringLiteral("one.desktop"));
         app(QStringLiteral("two.desktop"));
         app(QStringLiteral("hidden.desktop"), "NoDisplay=true\n");

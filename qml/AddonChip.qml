@@ -80,7 +80,7 @@ Item {
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
                              gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices, bluetooth: bluetooth, network: network,
-                             brightness: brightness, nightlight: nightlight, jobs: jobs, failures: failures, disks: disks, store: store, backup: backup, games: games })[chip.addon.id] || tab
+                             brightness: brightness, nightlight: nightlight, jobs: jobs, failures: failures, disks: disks, store: store, backup: backup, games: games, firewall: firewall })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -175,13 +175,12 @@ Item {
             Repeater {
                 model: [
                     { on: chip.options.cpu, name: "CPU", text: chip.unit(numbers.cpu, "%"), hot: numbers.cpu >= 90 },
-                    { on: chip.options.clock, name: "", text: numbers.more.clock > 0 ? numbers.more.clock.toFixed(1) + " GHz" : "–" },
-                    { on: chip.options.heat, name: "", text: chip.unit(numbers.heat, "°"), hot: numbers.heat >= 90 },
+                    { on: chip.options.clock, name: "", text: numbers.more.clock > 0 ? numbers.more.clock.toFixed(1) + " GHz" : "–", widest: "8.8 GHz" },
+                    { on: chip.options.heat, name: "", text: chip.unit(numbers.heat, "°"), hot: numbers.heat >= 90, widest: "88°" },
                     { on: chip.options.memory, name: "RAM", text: chip.unit(numbers.memory, "%"), hot: numbers.memory >= 90 },
                     { on: chip.options.disk, name: "DISK", text: chip.unit(numbers.more.disk, "%"), hot: numbers.more.disk >= 90 },
-                    // Room for the longest, so the block stays still while the speed changes.
-                    { on: chip.options.network, name: "↓", text: L.rateText(numbers.more.rx), room: 62 },
-                    { on: chip.options.network, name: "↑", text: L.rateText(numbers.more.tx), room: 62 },
+                    { on: chip.options.network, name: "↓", text: L.rateText(numbers.more.rx), widest: "88.8 MB/s" },
+                    { on: chip.options.network, name: "↑", text: L.rateText(numbers.more.tx), widest: "88.8 MB/s" },
                     { on: chip.options.uptime, name: "UP", text: L.uptimeText(numbers.more.uptime) }
                 ]
                 delegate: Number { height: numbers.height }
@@ -191,7 +190,7 @@ Item {
     function unit(value, sign) { return value < 0 ? "–" : value + sign }
     component Number: Row {
         id: number
-        // { on, name, text, hot, room }
+        // { on, name, text, hot, widest }
         required property var modelData
         visible: modelData.on
         spacing: 4
@@ -202,10 +201,17 @@ Item {
             font.pixelSize: 10
         }
         Label {
-            // Room for two digits, so the block doesn't twitch with every reading.
-            width: Math.max(implicitWidth, number.modelData.room || 24)
+            id: value
+            // Room for the widest reading in this font, so the block doesn't twitch with every one:
+            // an alert is as wide as what's between the blocks, and a block that grows folds the next.
+            width: Math.max(implicitWidth, Math.ceil(widest.advanceWidth))
             text: number.modelData.text
             color: number.modelData.hot === true ? "#ff6b6b" : palette.windowText
+            TextMetrics {
+                id: widest
+                font: value.font
+                text: number.modelData.widest || "88%"
+            }
         }
     }
     Component {
@@ -224,10 +230,10 @@ Item {
             Repeater {
                 model: !card.told || card.source.asleep ? [] : [
                     { on: chip.options.use, name: "GPU", text: chip.unit(card.read.use, "%"), hot: card.read.use >= 95 },
-                    { on: chip.options.heat, name: "", text: chip.unit(card.read.heat, "°"), hot: card.read.heat >= 85 },
+                    { on: chip.options.heat, name: "", text: chip.unit(card.read.heat, "°"), hot: card.read.heat >= 85, widest: "88°" },
                     { on: chip.options.memory, name: "VRAM", text: chip.unit(A.share(card.read.memoryUsed, card.read.memoryTotal), "%") },
-                    { on: chip.options.power, name: "", text: chip.unit(card.read.power, " W"), room: 34 },
-                    { on: chip.options.clock, name: "", text: chip.unit(card.read.clock, " MHz"), room: 58 }
+                    { on: chip.options.power, name: "", text: chip.unit(card.read.power, " W"), widest: "888 W" },
+                    { on: chip.options.clock, name: "", text: chip.unit(card.read.clock, " MHz"), widest: "8888 MHz" }
                 ]
                 delegate: Number { height: card.height }
             }
@@ -518,6 +524,35 @@ Item {
             Label {
                 objectName: "addonBackup"
                 text: safe.now.kind ? (safe.now.percent >= 0 ? safe.now.percent + "%" : "…") : safe.now.good > 0 ? L.ago(safe.now.good, chip.bar.now.getTime()) : "Never"
+            }
+        }
+    }
+    Component {
+        id: firewall
+        Row {
+            id: wall
+            spacing: 6
+            readonly property var now: chip.bar.firewall ? chip.bar.firewall.state : ({})
+            readonly property bool empty: now.installed === undefined
+            readonly property string kind: L.firewallKind(now)
+            Timer {
+                running: !!wall.now.until
+                interval: 250
+                repeat: true
+                triggeredOnStart: true
+                onTriggered: left.seconds = L.secondsTo(wall.now.until, Date.now())
+            }
+            Glyph {
+                objectName: "addonFirewallIcon"
+                source: wall.kind === "on" || wall.kind === "trial" ? "security-high-symbolic" : "security-low-symbolic"
+                color: wall.kind === "trouble" ? "#ff9f0a" : palette.windowText
+            }
+            Label {
+                id: left
+                objectName: "addonFirewall"
+                property int seconds: 0
+                visible: text !== ""
+                text: wall.now.until ? seconds + " s" : wall.kind === "off" ? "Off" : ""
             }
         }
     }

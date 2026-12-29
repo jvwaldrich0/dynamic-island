@@ -1682,6 +1682,71 @@ TestCase {
         tryCompare(popup, "visible", false)
     }
     Component {
+        id: firewallMock
+        QtObject {
+            property var state: ({})
+            property bool asking: false
+            property var log: []
+            function open(page) { log.push("open " + page) }
+            function turn(on) { log.push("turn " + on) }
+            function keep() { log.push("keep") }
+            function undo() { log.push("undo") }
+        }
+    }
+    function test_firewall() {
+        const link = createTemporaryObject(firewallMock, tc)
+        const now = props => Object.assign({ installed: true, answers: true, set: true, on: true, works: true, said: "", until: 0, mine: false }, props)
+        const bar = make(["firewall"], { island: playing({}), firewall: link })
+        compare(bar.shapes.length, 0) // without the app
+        link.state = now({ installed: false, answers: false, set: false, on: false, works: false })
+        tryVerify(() => bar.shapes.length === 1)
+        const block = settled(pod(bar, "right0"))
+        const icon = findChild(block, "addonFirewallIcon"), label = findChild(block, "addonFirewall")
+        compare(String(icon.source), "security-low-symbolic")
+        press(block)
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        const at = name => findChild(popup, name)
+        compare(at("firewallSaid").text, "Its engine isn't installed")
+        verify(!at("firewallSwitch").visible) // it could turn nothing on
+        compare(at("firewallOpen").text, "Set it up…")
+        link.state = now({ on: false, works: false })
+        compare(label.text, "Off")
+        compare(at("firewallSaid").text, "Off: it closes nothing")
+        press(at("firewallSwitch"))
+        compare(link.log, ["turn true"])
+        link.asking = true
+        compare(at("firewallSaid").text, "Waiting for the password…")
+        link.asking = false
+        link.state = now({ until: Date.now() + 20000, mine: true })
+        tryVerify(() => /^(19|20) s$/.test(label.text))
+        verify(at("firewallTrial").visible && /^It goes back by itself in (19|20) s\.$/.test(at("firewallTrial").text))
+        verify(!at("firewallSwitch").visible)
+        wait(50)
+        press(at("firewallKeep"))
+        press(at("firewallUndo"))
+        compare(link.log.slice(1), ["keep", "undo"])
+        link.state = now({ until: Date.now() + 20000 }) // begun in the window, that answers it
+        verify(!at("firewallKeep").visible)
+        link.state = now({ blocked: { port: 22, service: "SSH", from: "<b>192.0.2.7", at: Date.now() - 300000 } })
+        compare(label.visible, false) // just the icon
+        compare(String(icon.source), "security-high-symbolic")
+        verify(!at("firewallTrial").visible && !at("firewallWrong").visible)
+        bar.now = new Date()
+        compare(at("firewallBlocked").text, "Kept out: SSH, from <b>192.0.2.7 · 5 min ago")
+        press(at("firewallSwitch"))
+        compare(link.log[3], "turn false")
+        link.state = now({ works: false, said: "Somebody removed its rules." })
+        compare(String(icon.source), "security-low-symbolic")
+        compare(String(icon.color), "#ff9f0a")
+        compare(at("firewallSaid").text, "On, but it doesn't protect")
+        verify(at("firewallWrong").visible)
+        wait(50)
+        press(at("firewallPrograms"))
+        compare(link.log[4], "open programs")
+        tryCompare(popup, "visible", false)
+    }
+    Component {
         id: gamesMock
         QtObject {
             property var state: ({})
