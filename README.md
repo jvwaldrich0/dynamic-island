@@ -79,7 +79,7 @@ cmake --build build
 cmake --install build
 ```
 
-Then open **Waldrich Island** from the app menu. To start it at login, turn on Settings → General → Start at login.
+Then open **Island** from the app menu. To start it at login, turn on Settings → General → Start at login.
 
 `cmake --install` also sets up [Speak to it](#speak-to-it): faster-whisper in its own Python environment and its model, about 1.6 GB, downloaded once. Add `-DWHISPER=OFF` to the first `cmake` line to leave it out; `waldrich-island-whisper` sets it up later, and `waldrich-island-whisper --remove` takes it away.
 
@@ -114,7 +114,7 @@ Then open **Waldrich Island** from the app menu. To start it at login, turn on S
 
 When you open the panel with <kbd>Meta</kbd>+<kbd>N</kbd>, the keyboard works too: <kbd>1</kbd> to <kbd>9</kbd> or <kbd>Tab</kbd> switch tabs, <kbd>Space</kbd> plays or pauses, and <kbd>←</kbd> and <kbd>→</kbd> seek 5 seconds.
 
-You can change the shortcuts in System Settings → Shortcuts → Waldrich Island. To use Meta+V for clipboard history, first take Meta+V off Plasma's own clipboard popup there.
+You can change the shortcuts in System Settings → Shortcuts → Island. To use Meta+V for clipboard history, first take Meta+V off Plasma's own clipboard popup there.
 
 ## What it does
 
