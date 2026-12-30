@@ -28,7 +28,7 @@ cmake --build build
 cd build && ctest
 ```
 
-Close the island you normally run before starting one from the source folder, or you'll get two islands drawn on top of each other.
+Close the island you normally run before starting one from the source folder: only one can be open at a time, and the second leaves right away.
 
 The interface tests are in `tests/`. To run one file while you work on it:
 
