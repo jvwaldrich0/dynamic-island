@@ -19,7 +19,7 @@
 #include <QUuid>
 
 TodoStore::TodoStore(QObject *parent)
-    : TodoStore(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/dynamic-island/todo.json"), parent, QStringLiteral("io.github.jvwaldrich0.VitroTasks"))
+    : TodoStore(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/waldrich-island/todo.json"), parent, QStringLiteral("lu.waldrich.Tasks"))
 {
 }
 
@@ -263,7 +263,7 @@ void TodoStore::save()
 
 QString TodoStore::legacyPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/Unknown Organization/dynamic-island.conf");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/Unknown Organization/waldrich-island.conf");
 }
 
 int TodoStore::importLegacy(const QString &path)

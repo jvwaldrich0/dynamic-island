@@ -2,7 +2,7 @@ import QtQuick
 import "addons.js" as A
 import "logic.js" as L
 
-// The Free space addon's popup: every disk, and a click shows what takes the room there in Vitro Cleaner.
+// The Free space addon's popup: every disk, and a click shows what takes the room there in Waldrich Cleaner.
 Column {
     id: card
     // DisksLink.disks.

@@ -8,14 +8,14 @@
 #include <QTemporaryDir>
 #include <QTest>
 
-static const QString Name = QStringLiteral("test.VitroContacts");
+static const QString Name = QStringLiteral("test.WaldrichContacts");
 static QString s(const char *text) { return QString::fromUtf8(text); }
 
-// Answers like Vitro Contacts.
+// Answers like Waldrich Contacts.
 class FakeApp : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "test.VitroContacts")
+    Q_CLASSINFO("D-Bus Interface", "test.WaldrichContacts")
 
 public:
     QString birthdays = s("[]"), people = s("[]");
@@ -120,7 +120,7 @@ private Q_SLOTS:
         const QVariantList all = ContactsLink::results(R"([{"id":7,"name":"Ana <b>Reis</b>","company":"Vão","phones":[{"value":"+55 11 5550","kind":"mobile"},{"value":"2"}],"emails":[{"value":"ana@example.org"}]},{"id":8,"name":"Bo","phones":[]},3])");
         QCOMPARE(all.size(), 3);
         const QVariantMap ana = all[0].toMap(), bo = all[1].toMap();
-        QCOMPARE(ana[s("key")].toString(), s("vitro-contacts:7"));
+        QCOMPARE(ana[s("key")].toString(), s("waldrich-contacts:7"));
         QCOMPARE(ana[s("subtitle")].toString(), s("Vão · +55 11 5550 · ana@example.org"));
         QCOMPARE(ana[s("actions")].toList().size(), 2);
         QVERIFY(bo[s("actions")].toList().isEmpty());
@@ -137,13 +137,13 @@ private Q_SLOTS:
         QSignalSpy copied(&search, &AppSearch::copyRequested);
         const auto key = [&search] {
             for (const auto &one : search.results())
-                if (one.toMap().value(s("runner")).toString() == s("vitro-contacts"))
+                if (one.toMap().value(s("runner")).toString() == s("waldrich-contacts"))
                     return one.toMap().value(s("key")).toString();
             return QString();
         };
         search.prepare();
         search.setQuery(s("ana"));
-        QTRY_COMPARE_WITH_TIMEOUT(key(), s("vitro-contacts:7"), 10000);
+        QTRY_COMPARE_WITH_TIMEOUT(key(), s("waldrich-contacts:7"), 10000);
         search.run(key(), 0);
         search.run(key(), 1);
         QCOMPARE(copied.size(), 2);

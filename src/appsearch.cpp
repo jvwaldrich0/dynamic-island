@@ -27,16 +27,16 @@ constexpr int kMostResults = 60;
 constexpr int kMostDocuments = 5;
 constexpr int kMostPeople = 5;
 const QLatin1String kScheme("applications:");
-// Vitro Markdown's results, whose key is this and the document's path.
-const QLatin1String kDocument("vitro-markdown:");
-// The same of Vitro Contacts, with the number that the person has there.
-const QLatin1String kPerson("vitro-contacts:");
-// Vitro Games', this and its key.
-const QLatin1String kGame("vitro-games:");
+// Waldrich Markdown's results, whose key is this and the document's path.
+const QLatin1String kDocument("waldrich-markdown:");
+// The same of Waldrich Contacts, with the number that the person has there.
+const QLatin1String kPerson("waldrich-contacts:");
+// Waldrich Games', this and its key.
+const QLatin1String kGame("waldrich-games:");
 
 KService::Ptr markdown()
 {
-    return KService::serviceByDesktopName(QStringLiteral("io.github.jvwaldrich0.VitroMarkdown"));
+    return KService::serviceByDesktopName(QStringLiteral("lu.waldrich.Markdown"));
 }
 }
 
@@ -92,7 +92,7 @@ void AppSearch::prepare()
 
     m_documents.clear();
     if (markdown())
-        m_documents = QSettings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/vitro-markdown/vitro-markdown.conf"), QSettings::IniFormat)
+        m_documents = QSettings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/waldrich-markdown/waldrich-markdown.conf"), QSettings::IniFormat)
                           .value(QStringLiteral("recent"))
                           .toStringList();
 }
@@ -110,11 +110,11 @@ QVariantList AppSearch::games(const QVariantList &recent, const QString &query)
             continue;
         list << QVariantMap{
             {QStringLiteral("key"), QString(kGame + game.value(QStringLiteral("key")).toString())},
-            {QStringLiteral("runner"), QStringLiteral("vitro-games")},
+            {QStringLiteral("runner"), QStringLiteral("waldrich-games")},
             {QStringLiteral("title"), name},
             {QStringLiteral("subtitle"), QStringLiteral("Play")},
-            {QStringLiteral("category"), QStringLiteral("Vitro Games")},
-            {QStringLiteral("icon"), QStringLiteral("io.github.jvwaldrich0.VitroGames")},
+            {QStringLiteral("category"), QStringLiteral("Waldrich Games")},
+            {QStringLiteral("icon"), QStringLiteral("lu.waldrich.Games")},
             {QStringLiteral("actions"), QVariantList()},
         };
     }
@@ -137,11 +137,11 @@ QVariantList AppSearch::documents(const QStringList &paths, const QString &query
         const QString home = QDir::homePath();
         list << QVariantMap{
             {QStringLiteral("key"), QString(kDocument + path)},
-            {QStringLiteral("runner"), QStringLiteral("vitro-markdown")},
+            {QStringLiteral("runner"), QStringLiteral("waldrich-markdown")},
             {QStringLiteral("title"), file.fileName()},
             {QStringLiteral("subtitle"), folder == home || folder.startsWith(home + QLatin1Char('/')) ? QLatin1Char('~') + folder.mid(home.size()) : folder},
-            {QStringLiteral("category"), QStringLiteral("Vitro Markdown")},
-            {QStringLiteral("icon"), QStringLiteral("io.github.jvwaldrich0.VitroMarkdown")},
+            {QStringLiteral("category"), QStringLiteral("Waldrich Markdown")},
+            {QStringLiteral("icon"), QStringLiteral("lu.waldrich.Markdown")},
             {QStringLiteral("actions"), QVariantList()},
         };
         if (list.size() == most)

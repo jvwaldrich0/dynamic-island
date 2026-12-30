@@ -11,7 +11,7 @@
 static QString app()
 {
     // It installs in ~/.local/bin, which isn't always in the PATH of the session.
-    const QString name = QStringLiteral("vitro-convert");
+    const QString name = QStringLiteral("waldrich-convert");
     const QString found = QStandardPaths::findExecutable(name);
     return found.isEmpty() ? QStandardPaths::findExecutable(name, {QDir::homePath() + QStringLiteral("/.local/bin")}) : found;
 }
@@ -19,7 +19,7 @@ static QString app()
 static QStringList types()
 {
     QStringList all;
-    for (const QString &name : {QStringLiteral("vitro-convert"), QStringLiteral("vitro-convert-documents")}) { // the second only with an engine for them
+    for (const QString &name : {QStringLiteral("waldrich-convert"), QStringLiteral("waldrich-convert-documents")}) { // the second only with an engine for them
         QFile file(QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("kio/servicemenus/%1.desktop").arg(name)));
         if (!file.open(QIODevice::ReadOnly))
             continue;

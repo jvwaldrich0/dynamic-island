@@ -166,7 +166,7 @@ void JobWatcher::cancel(const QString &key, const QString &path)
     // Only ever sent to the app that owns the job.
     const QString owner = key.section(QLatin1Char(' '), 0, 0);
     if (owner.startsWith(QLatin1Char(':')))
-        QDBusConnection::sessionBus().call(QDBusMessage::createMethodCall(owner, path, QStringLiteral("io.github.jvwaldrich0.Vitro.Job"), QStringLiteral("Cancel")), QDBus::NoBlock);
+        QDBusConnection::sessionBus().call(QDBusMessage::createMethodCall(owner, path, QStringLiteral("lu.waldrich.Job"), QStringLiteral("Cancel")), QDBus::NoBlock);
 }
 
 void JobWatcher::handle(DBusMessage *message)

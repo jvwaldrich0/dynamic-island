@@ -1,9 +1,9 @@
 // Loaded into KWin by the island (src/fullscreenwatcher.cpp). Reports the active window's
 // screen and full-screen state, so the island knows when a game or film covers it, and the screens
 // whose top is filled with windows, for its top bar. It also keeps the island above Plasma's panels.
-const SERVICE = "io.github.jvwaldrich0.DynamicIsland";
+const SERVICE = "lu.waldrich.Island";
 const PATH = "/FullScreen";
-const IFACE = "io.github.jvwaldrich0.DynamicIsland.FullScreen";
+const IFACE = "lu.waldrich.Island.FullScreen";
 
 let watched = null;
 
@@ -49,14 +49,14 @@ function keepIslandOnTop() {
     const order = workspace.stackingOrder;
     let at = -1;
     for (let i = 0; i < order.length; ++i) {
-        if (order[i].resourceClass === "dynamic-island")
+        if (order[i].resourceClass === "waldrich-island")
             at = i;
     }
     if (at < 0)
         return;
     const island = order[at];
     for (let i = at + 1; i < order.length; ++i) {
-        if (order[i].dock && order[i].resourceClass !== "dynamic-island" && order[i].layer === island.layer) {
+        if (order[i].dock && order[i].resourceClass !== "waldrich-island" && order[i].layer === island.layer) {
             workspace.raiseWindow(island);
             return;
         }
@@ -64,7 +64,7 @@ function keepIslandOnTop() {
 }
 
 function watchStacking(w) {
-    if (!w || !(w.dock || w.resourceClass === "dynamic-island"))
+    if (!w || !(w.dock || w.resourceClass === "waldrich-island"))
         return;
     w.stackingOrderChanged.connect(keepIslandOnTop);
     w.hiddenChanged.connect(keepIslandOnTop);

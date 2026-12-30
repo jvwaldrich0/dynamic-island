@@ -9,9 +9,9 @@
 
 namespace
 {
-const QString kService = QStringLiteral("io.github.jvwaldrich0.DynamicIsland");
+const QString kService = QStringLiteral("lu.waldrich.Island");
 const QString kPath = QStringLiteral("/FullScreen");
-const QString kScriptName = QStringLiteral("dynamic-island-fullscreen");
+const QString kScriptName = QStringLiteral("waldrich-island-fullscreen");
 }
 
 FullScreenWatcher::FullScreenWatcher(QObject *parent)
@@ -47,7 +47,7 @@ void FullScreenWatcher::setScreenName(const QString &name)
 
 void FullScreenWatcher::reportActivated(const QString &output, bool fullScreen, const QString &resourceClass)
 {
-    if (resourceClass.isEmpty() || resourceClass == QLatin1String("dynamic-island"))
+    if (resourceClass.isEmpty() || resourceClass == QLatin1String("waldrich-island"))
         return;
     m_output = output;
     m_fullScreen = fullScreen;

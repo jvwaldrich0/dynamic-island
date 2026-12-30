@@ -240,8 +240,8 @@ bool SystemStatus::pluggedIn(const QList<std::pair<QString, bool>> &supplies, co
 
 void SystemStatus::readBattery()
 {
-    // DYNAMIC_ISLAND_BATTERY=12 pretends the battery is at 12% and unplugged, to preview the low-battery glance.
-    const QString fake = qEnvironmentVariable("DYNAMIC_ISLAND_BATTERY");
+    // WALDRICH_ISLAND_BATTERY=12 pretends the battery is at 12% and unplugged, to preview the low-battery glance.
+    const QString fake = qEnvironmentVariable("WALDRICH_ISLAND_BATTERY");
     const auto [capacity, charging] = !fake.isEmpty() ? parseBattery(fake, QStringLiteral("Discharging"))
                                                       : parseBattery(readFile(kBattery + QStringLiteral("capacity")), readFile(kBattery + QStringLiteral("status")));
     // No battery (a desktop): -1 keeps it out of the pill instead of reading as 0%.
@@ -364,7 +364,7 @@ void SystemStatus::setBluetooth(bool on)
 void SystemStatus::setDnd(bool on)
 {
     if (on && !m_dndCookie) {
-        m_dndCookie = callForCookie(notifyCall(QStringLiteral("Inhibit")) << QStringLiteral("dynamic-island") << QStringLiteral("Do not disturb")
+        m_dndCookie = callForCookie(notifyCall(QStringLiteral("Inhibit")) << QStringLiteral("waldrich-island") << QStringLiteral("Do not disturb")
                                                                        << QVariantMap());
     } else if (!on) {
         if (m_dndCookie) {
@@ -382,7 +382,7 @@ void SystemStatus::setDnd(bool on)
 void SystemStatus::setKeepAwake(bool on)
 {
     if (on && !m_awakeCookie) {
-        m_awakeCookie = callForCookie(screenSaverCall(QStringLiteral("Inhibit")) << QStringLiteral("dynamic-island") << QStringLiteral("Keep screen awake"));
+        m_awakeCookie = callForCookie(screenSaverCall(QStringLiteral("Inhibit")) << QStringLiteral("waldrich-island") << QStringLiteral("Keep screen awake"));
     } else if (!on && m_awakeCookie) {
         QDBusConnection::sessionBus().send(screenSaverCall(QStringLiteral("UnInhibit")) << m_awakeCookie);
         m_awakeCookie = 0;

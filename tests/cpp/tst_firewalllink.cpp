@@ -6,13 +6,13 @@
 #include <QSignalSpy>
 #include <QTest>
 
-static const QString Name = QStringLiteral("test.VitroFirewall");
+static const QString Name = QStringLiteral("test.WaldrichFirewall");
 
-// Answers like the service of Vitro Firewall.
+// Answers like the service of Waldrich Firewall.
 class FakeFirewall : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "test.VitroFirewall")
+    Q_CLASSINFO("D-Bus Interface", "test.WaldrichFirewall")
 
 public:
     QByteArray state = "{}";
@@ -52,7 +52,7 @@ public Q_SLOTS:
 class FakeWindow : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "test.VitroFirewall.Window")
+    Q_CLASSINFO("D-Bus Interface", "test.WaldrichFirewall.Window")
 
 public:
     QStringList log;

@@ -68,7 +68,7 @@ public:
     // the same order and as in results.
     static QVariantList documents(const QStringList &paths, const QString &query, int most);
 
-    // The same for the games Vitro Games says were played last, by name.
+    // The same for the games Waldrich Games says were played last, by name.
     static QVariantList games(const QVariantList &recent, const QString &query);
 
     // The apps with these ids ("org.kde.dolphin.desktop") that still exist and belong in a menu.
@@ -92,7 +92,7 @@ private:
     QString m_query;
     QVariantList m_results;
     QVariantList m_frequent;
-    // What Vitro Markdown opened last, newest first; none without it.
+    // What Waldrich Markdown opened last, newest first; none without it.
     QStringList m_documents;
     QPointer<ContactsLink> m_contacts;
     QPointer<GamesLink> m_games;

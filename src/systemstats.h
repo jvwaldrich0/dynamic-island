@@ -43,7 +43,7 @@ class SystemStats : public QObject
     Q_PROPERTY(QString networkName MEMBER m_networkName NOTIFY changed)
     // Up to 3 of { key, name, icon, cpu (-1 until two samples), memory (bytes, resident minus shared), quittable }, busiest first.
     Q_PROPERTY(QVariantList topApps MEMBER m_topApps NOTIFY changed)
-    // What openMonitor() opens: Vitro Monitor, else Plasma's System Monitor; "" without either.
+    // What openMonitor() opens: Waldrich Monitor, else Plasma's System Monitor; "" without either.
     Q_PROPERTY(QString monitorName READ monitorName CONSTANT)
 
 public:

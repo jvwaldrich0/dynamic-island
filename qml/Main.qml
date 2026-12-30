@@ -44,7 +44,7 @@ Window {
     color: "transparent"
     flags: Qt.FramelessWindowHint
 
-    // `dynamic-island --trace` logs how long opening the panel takes, step by step.
+    // `waldrich-island --trace` logs how long opening the panel takes, step by step.
     readonly property bool trace: Qt.application.arguments.indexOf("--trace") >= 0
     property real traceStart: 0
     function traceStep(what) {
@@ -157,7 +157,7 @@ Window {
         // With its tab on show, the tab says so.
         onCleared: {
             if (allowed && !island.open && !addonBar.popupOpen && !root.silent())
-                root.queueAlert({ kind: "job", ok: true, title: "Clipboard cleared", body: "What Vitro KeePass copied is gone from it" }, 3000)
+                root.queueAlert({ kind: "job", ok: true, title: "Clipboard cleared", body: "What Waldrich KeePass copied is gone from it" }, 3000)
         }
     }
 
@@ -190,7 +190,7 @@ Window {
                 return
             }
             // What rings has an alert of its own, that stays.
-            const ringing = clockLink.linked && n.desktopEntry === "io.github.jvwaldrich0.VitroClock" && n.urgency === 2
+            const ringing = clockLink.linked && n.desktopEntry === "lu.waldrich.Clock" && n.urgency === 2
             if (ringing && prefs.show.notifications)
                 PlasmaSettings.hidePopupsFor(n.desktopEntry)
             if (ringing)
@@ -228,7 +228,7 @@ Window {
         }
         // The section the Network tab opens on next, when not its usual one.
         property string wanted: ""
-        // Who is new in the network, and the window that says more, told by Vitro Network.
+        // Who is new in the network, and the window that says more, told by Waldrich Network.
         readonly property NetworkLink neighbours: NetworkLink {}
         // Back to the list the window to choose the file took the place of: the VPN is in it, or why it isn't.
         onImported: {
@@ -547,7 +547,7 @@ Window {
         interval: 10 * 60000
         repeat: true
         triggeredOnStart: true
-        // Vitro Cleaner tells the same, for every disk.
+        // Waldrich Cleaner tells the same, for every disk.
         running: prefs.show.disk && !disksLink.notices
         onTriggered: {
             const used = SystemStatus.diskUsedPercent()
@@ -670,7 +670,7 @@ Window {
     }
 
     ClockLink { id: clockLink }
-    // What rings in Vitro Clock stays on show until it is answered, there or here: with Do Not Disturb
+    // What rings in Waldrich Clock stays on show until it is answered, there or here: with Do Not Disturb
     // too, and in place of the open panel. Another alert only covers it for its moment.
     readonly property string ringKey: timerModel.rings.map(r => r.id).join()
     onRingKeyChanged: {
@@ -1025,7 +1025,7 @@ Window {
                 micApps: prefs.show.privacy ? soundSource.recorders : []
                 jobs: jobsModel.summary
                 games: gamesLink
-                onJobCancelRequested: job => job.key === "backup" ? backupLink.stop() : jobWatcher.cancel(job.key, job.vitroCancel)
+                onJobCancelRequested: job => job.key === "backup" ? backupLink.stop() : jobWatcher.cancel(job.key, job.waldrichCancel)
                 cameraApps: cameraWatcher.apps
                 onNotificationClicked: (entry, origin) => WindowActivator.activate(entry, WindowActivator.originHint(origin), true)
                 onNotificationAction: (serverId, key, entry, origin) => {

@@ -48,7 +48,7 @@ Item {
 
         function test_says_what_is_missing() {
             const t = make({ running: false, open: false, allowed: false })
-            compare(findChild(t, "vaultWhy").text, "Vitro KeePass isn't open.")
+            compare(findChild(t, "vaultWhy").text, "Waldrich KeePass isn't open.")
             verify(!findChild(t, "vaultList").visible)
             mouseClick(findChild(t, "vaultOpen"))
             compare(stage.log, ["show:", "close"])
@@ -108,7 +108,7 @@ Item {
             t.source.copies = false
             mouseClick(findChild(t, "vaultRow2"), 40, 20)
             compare(stage.log[1], "copy:c:password")
-            compare(said.text, "Vitro KeePass didn't copy it")
+            compare(said.text, "Waldrich KeePass didn't copy it")
         }
 
         function test_nothing_stays_after_a_lock() {

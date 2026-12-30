@@ -4,7 +4,7 @@
 #include <QVariantMap>
 #include <qqmlintegration.h>
 
-// The last backup and the one that is being made, told by Vitro Backup over D-Bus. Its service says when something changed:
+// The last backup and the one that is being made, told by Waldrich Backup over D-Bus. Its service says when something changed:
 // nothing is asked in between. It also sends the notices, one for each trouble; the island only shows how things are.
 class BackupLink : public QObject
 {
@@ -17,7 +17,7 @@ class BackupLink : public QObject
 
 public:
     // app: the D-Bus name of the service, another one in tests.
-    explicit BackupLink(QObject *parent = nullptr, const QString &app = QStringLiteral("io.github.jvwaldrich0.VitroBackup"));
+    explicit BackupLink(QObject *parent = nullptr, const QString &app = QStringLiteral("lu.waldrich.Backup"));
 
     QVariantMap state() const { return m_state; }
 

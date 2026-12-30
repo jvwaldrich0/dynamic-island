@@ -1,7 +1,7 @@
 import QtQuick
 import "logic.js" as L
 
-// The Failed services addon's popup: what failed, and a click opens its log in Vitro Logs.
+// The Failed services addon's popup: what failed, and a click opens its log in Waldrich Logs.
 Column {
     id: card
     // LogsLink.failures.

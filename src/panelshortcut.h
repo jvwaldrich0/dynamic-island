@@ -7,8 +7,8 @@ class QAction;
 
 // The global shortcuts, registered with Plasma so they can be changed in System Settings →
 // Shortcuts: open or close the panel (Meta+N), and open clipboard history (Meta+Shift+V; Meta+V
-// is Plasma's own clipboard popup unless the user moves it), and search (Alt+Space, and Meta on
-// its own if asked for; both are Plasma's until the user hands them over), and speaking to Claude
+// is Plasma's own clipboard popup unless the user moves it), and search (Meta on its own, and
+// Alt+Space; both are Plasma's until the user hands them over), and speaking to Claude
 // (Meta+Space).
 class PanelShortcut : public QObject
 {

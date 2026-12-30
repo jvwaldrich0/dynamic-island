@@ -10,7 +10,7 @@
 #include <QTest>
 #include <ctime>
 
-static const QString Name = QStringLiteral("test.VitroClock");
+static const QString Name = QStringLiteral("test.WaldrichClock");
 
 static double bootNow()
 {
@@ -19,11 +19,11 @@ static double bootNow()
     return double(t.tv_sec) * 1000 + double(t.tv_nsec / 1000000);
 }
 
-// Answers like Vitro Clock.
+// Answers like Waldrich Clock.
 class FakeClock : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "test.VitroClock")
+    Q_CLASSINFO("D-Bus Interface", "test.WaldrichClock")
 
 public:
     QJsonObject state;

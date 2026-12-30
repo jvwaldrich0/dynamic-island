@@ -1,10 +1,10 @@
 # Arch package
 
-`PKGBUILD` builds `dynamic-island-git`: the latest commit on `main`, installed to `/usr`.
+`PKGBUILD` builds `waldrich-island-git`: the latest commit on `main`, installed to `/usr`.
 
 ```sh
-git clone https://github.com/jvwaldrich0/dynamic-island
-cd dynamic-island/packaging/aur
+git clone https://github.com/jvwaldrich0/waldrich-island
+cd waldrich-island/packaging/aur
 makepkg -si
 ```
 
@@ -13,7 +13,7 @@ makepkg -si
 Speak to it (Meta+Space) needs faster-whisper in your home, which a package can't put there. After installing, run this once as yourself:
 
 ```sh
-dynamic-island-whisper
+waldrich-island-whisper
 ```
 
 namcap may say `plasma-pa` isn't needed. Keep it: the island loads its volume module at runtime, which namcap can't see.

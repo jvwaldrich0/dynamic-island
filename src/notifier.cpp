@@ -13,9 +13,9 @@ void Notifier::timerDone(const QString &title, const QString &body)
     const QVariantMap hints{
         {QStringLiteral("urgency"), QVariant::fromValue<uchar>(2)},
         {QStringLiteral("sound-name"), QStringLiteral("alarm-clock-elapsed")},
-        {QStringLiteral("desktop-entry"), QStringLiteral("dynamic-island")},
+        {QStringLiteral("desktop-entry"), QStringLiteral("waldrich-island")},
     };
-    msg << QStringLiteral("Dynamic Island") << 0u << QStringLiteral("chronometer") << title
+    msg << QStringLiteral("Island") << 0u << QStringLiteral("chronometer") << title
         << body << QStringList() << hints << -1;
     QDBusConnection::sessionBus().send(msg);
 }

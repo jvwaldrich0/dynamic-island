@@ -14,7 +14,7 @@ Item {
     property var newId: () => ""
     // Deleting a note: the panel removes it and offers undo with the text given here.
     signal deleteRequested(string id, string text)
-    // Vitro Notepad is there to open the note in.
+    // Waldrich Notepad is there to open the note in.
     property bool canOpen: false
     signal openRequested(string id)
     property var now: () => Date.now()
@@ -193,7 +193,7 @@ Item {
                 visible: tab.canOpen && editor.text.trim() !== ""
                 anchors.right: noteDelete.left
                 anchors.rightMargin: 14
-                text: "Open in Vitro Notepad"
+                text: "Open in Waldrich Notepad"
                 color: openArea.containsMouse ? palette.windowText : palette.placeholderText
                 font.pixelSize: 12
                 MouseArea {

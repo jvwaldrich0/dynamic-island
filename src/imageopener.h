@@ -18,6 +18,6 @@ public:
     // The kind comes from the name: nothing of the file is read here.
     Q_INVOKABLE static QString image(const QString &file);
 
-    // In Vitro Images when it is installed, else in the app that opens images. False when it isn't an image.
+    // In Waldrich Images when it is installed, else in the app that opens images. False when it isn't an image.
     Q_INVOKABLE static bool open(const QString &file);
 };

@@ -8,7 +8,7 @@ Item {
 
     property var timer
     property int setMinutes: 25
-    // What rings in Vitro Clock, and its timers when there are several.
+    // What rings in Waldrich Clock, and its timers when there are several.
     readonly property var rings: timer.rings || []
     readonly property var several: timer.timers && timer.timers.length > 1 ? timer.timers : []
     readonly property bool active: timer.running || timer.paused

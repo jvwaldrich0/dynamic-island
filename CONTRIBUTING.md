@@ -24,7 +24,7 @@ The packages and build steps are in the [README](README.md#requirements). In sho
 ```sh
 cmake -S . -B build -G Ninja
 cmake --build build
-./build/dynamic-island
+./build/waldrich-island
 cd build && ctest
 ```
 
@@ -51,7 +51,7 @@ All tests must pass before a pull request is merged. A change to how something b
 ## Things to keep in mind
 
 - **Privacy.** Anything that sends data off the computer must send as little as possible, have a switch in Settings and be described in the README's Settings section: what is sent, to whom, and how to turn it off.
-- **Light on the system.** The island runs all day. Decorative extras, like the level bars and the idle animations, should not keep it redrawing when nothing changes. If your change animates something, check the island's CPU use before and after (`top -p $(pgrep -x dynamic-island)`).
+- **Light on the system.** The island runs all day. Decorative extras, like the level bars and the idle animations, should not keep it redrawing when nothing changes. If your change animates something, check the island's CPU use before and after (`top -p $(pgrep -x waldrich-island)`).
 - **Plain comments.** Comments say why something is done, in plain words. Match the style of the code around your change.
 
 ## Commits and pull requests

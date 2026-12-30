@@ -4,7 +4,7 @@
 #include <QVariantList>
 #include <qqmlintegration.h>
 
-// The services that failed, told by Vitro Logs over D-Bus. It listens to systemd and says when: nothing is asked in between.
+// The services that failed, told by Waldrich Logs over D-Bus. It listens to systemd and says when: nothing is asked in between.
 class LogsLink : public QObject
 {
     Q_OBJECT
@@ -17,7 +17,7 @@ class LogsLink : public QObject
 
 public:
     // app: the D-Bus name of the service, another one in tests.
-    explicit LogsLink(QObject *parent = nullptr, const QString &app = QStringLiteral("io.github.jvwaldrich0.VitroLogs"));
+    explicit LogsLink(QObject *parent = nullptr, const QString &app = QStringLiteral("lu.waldrich.Logs"));
 
     QVariantList failures() const { return m_failures; }
     int fresh() const;

@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Dynamic Island
+Name=Island
 Comment=Music, alerts and quick tools in a notch at the top of the screen
-Exec=@CMAKE_INSTALL_FULL_BINDIR@/dynamic-island
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/waldrich-island
 Icon=media-playback-start
 Terminal=false
 X-KDE-autostart-after=panel

@@ -12,13 +12,13 @@
 // It installs in ~/.local/bin, which isn't always in the PATH of the session.
 static QString notepad()
 {
-    const QString name = QStringLiteral("vitro-notepad");
+    const QString name = QStringLiteral("waldrich-notepad");
     const QString found = QStandardPaths::findExecutable(name);
     return found.isEmpty() ? QStandardPaths::findExecutable(name, {QDir::homePath() + QStringLiteral("/.local/bin")}) : found;
 }
 
 NotesStore::NotesStore(QObject *parent)
-    : NotesStore(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/dynamic-island/notes"), parent)
+    : NotesStore(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/waldrich-island/notes"), parent)
 {
 }
 

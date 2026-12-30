@@ -4,7 +4,7 @@
 #include <QStringList>
 #include <qqmlintegration.h>
 
-// Hands files of the shelf over to Vitro Convert, when it is installed.
+// Hands files of the shelf over to Waldrich Convert, when it is installed.
 class Converter : public QObject
 {
     Q_OBJECT

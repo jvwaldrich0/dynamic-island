@@ -4,7 +4,7 @@
 #include <QVariantList>
 #include <qqmlintegration.h>
 
-// The timers of Vitro Clock and what rings there, over D-Bus. It alone keeps them and makes the sound:
+// The timers of Waldrich Clock and what rings there, over D-Bus. It alone keeps them and makes the sound:
 // the island shows them and passes on what is clicked.
 class ClockLink : public QObject
 {
@@ -21,7 +21,7 @@ class ClockLink : public QObject
 
 public:
     // app: the D-Bus name of the clock, another one in tests.
-    explicit ClockLink(QObject *parent = nullptr, const QString &app = QStringLiteral("io.github.jvwaldrich0.VitroClock"));
+    explicit ClockLink(QObject *parent = nullptr, const QString &app = QStringLiteral("lu.waldrich.Clock"));
 
     bool linked() const { return m_linked; }
     QVariantList timers() const { return m_timers; }

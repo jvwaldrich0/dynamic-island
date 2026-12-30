@@ -57,7 +57,7 @@ QQC.ApplicationWindow {
     signal notificationRequested()
     signal tourRequested()
 
-    title: "Dynamic Island settings"
+    title: "Island settings"
     width: 760
     height: 600
     minimumWidth: 620

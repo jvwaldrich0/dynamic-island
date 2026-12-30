@@ -65,7 +65,7 @@ Item {
     ControlButton {
         id: stop
         objectName: "jobCancel"
-        visible: !!row.job.vitroCancel
+        visible: !!row.job.waldrichCancel
         anchors.right: parent.right
         anchors.rightMargin: -6
         iconName: "dialog-close-symbolic"

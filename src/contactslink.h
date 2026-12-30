@@ -6,7 +6,7 @@
 #include <QVariantList>
 #include <qqmlintegration.h>
 
-// The people of Vitro Contacts, over D-Bus: found by the search, and their birthdays among the events.
+// The people of Waldrich Contacts, over D-Bus: found by the search, and their birthdays among the events.
 // It keeps them; the island only shows them and changes nothing.
 class ContactsLink : public QObject
 {
@@ -20,7 +20,7 @@ public:
     };
 
     // app: the D-Bus name of the address book, another one in tests.
-    explicit ContactsLink(QObject *parent = nullptr, const QString &app = QStringLiteral("io.github.jvwaldrich0.VitroContacts"));
+    explicit ContactsLink(QObject *parent = nullptr, const QString &app = QStringLiteral("lu.waldrich.Contacts"));
 
     // Asks who matches the query; the answer comes with found().
     void find(const QString &query, int most);

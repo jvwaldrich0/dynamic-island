@@ -1,7 +1,7 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
 
-// The Passwords tab: finds an entry of Vitro KeePass and has the app copy its password, name or code.
+// The Passwords tab: finds an entry of Waldrich KeePass and has the app copy its password, name or code.
 // source is a VaultLink; only names come through it, never a password.
 Item {
     id: tab
@@ -52,7 +52,7 @@ Item {
         function onLookingChanged() { if (tab.waiting && !tab.source.looking) tab.enter() }
         function onEntriesChanged() { tab.selected = 0 }
         function onCopied(what, ok) {
-            tab.said = ok ? tab.names(what) + " copied" : "Vitro KeePass didn't copy it"
+            tab.said = ok ? tab.names(what) + " copied" : "Waldrich KeePass didn't copy it"
             if (ok && tab.leaving)
                 tab.closeRequested()
             tab.leaving = false
@@ -90,16 +90,16 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             font.pixelSize: 13
-            text: parent.closed ? "Vitro KeePass isn't open."
+            text: parent.closed ? "Waldrich KeePass isn't open."
                 : parent.locked ? "The vault is locked."
-                : "Vitro KeePass doesn't let the island look for entries yet. It is a choice in its preferences."
+                : "Waldrich KeePass doesn't let the island look for entries yet. It is a choice in its preferences."
         }
         Pill {
             objectName: "vaultOpen"
             anchors.horizontalCenter: parent.horizontalCenter
             height: 32
             primary: true
-            text: parent.closed ? "Open Vitro KeePass" : parent.locked ? "Unlock" : "Open preferences"
+            text: parent.closed ? "Open Waldrich KeePass" : parent.locked ? "Unlock" : "Open preferences"
             onClicked: {
                 tab.source.show(parent.closed || parent.locked ? "" : "island")
                 tab.closeRequested()

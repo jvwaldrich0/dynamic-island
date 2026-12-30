@@ -99,7 +99,7 @@ Item {
     property var notes: null
     // TodoStore for the To-Do tab.
     property var todos: null
-    // VaultLink; its tab is shown only with Vitro KeePass installed.
+    // VaultLink; its tab is shown only with Waldrich KeePass installed.
     property var vault: null
     // NvidiaStats for the System tab.
     property var graphics: null

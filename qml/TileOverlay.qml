@@ -23,7 +23,7 @@ Window {
 
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus
-    title: "Dynamic Island layouts"
+    title: "Island layouts"
     // The island's screen unless the pointer is on another.
     screen: qtScreen || Qt.application.screens[0]
     x: qtScreen ? qtScreen.virtualX : 0

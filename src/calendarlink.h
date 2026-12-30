@@ -8,7 +8,7 @@
 #include <QVariantList>
 #include <qqmlintegration.h>
 
-// The calendars of Vitro Calendar, over D-Bus. It keeps them and reminds of them; the island only shows them.
+// The calendars of Waldrich Calendar, over D-Bus. It keeps them and reminds of them; the island only shows them.
 class CalendarLink : public QObject
 {
     Q_OBJECT
@@ -26,7 +26,7 @@ public:
     };
 
     // app: the D-Bus name of the calendar, another one in tests.
-    explicit CalendarLink(QObject *parent = nullptr, const QString &app = QStringLiteral("io.github.jvwaldrich0.VitroCalendar"));
+    explicit CalendarLink(QObject *parent = nullptr, const QString &app = QStringLiteral("lu.waldrich.Calendar"));
 
     bool linked() const { return m_linked; }
     // On these days. Months that weren't asked before come a moment later, with changed().

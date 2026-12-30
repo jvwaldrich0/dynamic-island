@@ -30,7 +30,7 @@ Item {
             property real rxRate: 1.4e6
             property real txRate: 86e3
             property string networkName: "MyRepublic-5G"
-            property string monitorName: "Vitro Monitor"
+            property string monitorName: "Waldrich Monitor"
             property var topApps: [
                 { key: "app:brave", name: "Brave", icon: "brave", cpu: 18, memory: 3.1e9, quittable: true },
                 { key: "app:spotify", name: "Spotify", icon: "spotify", cpu: 4, memory: 5e8, quittable: true },

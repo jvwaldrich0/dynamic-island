@@ -58,10 +58,10 @@ DBusMessage *ownerChanged(const char *name, const char *newOwner)
 }
 }
 
-class VitroJob : public QObject
+class WaldrichJob : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "io.github.jvwaldrich0.Vitro.Job")
+    Q_CLASSINFO("D-Bus Interface", "lu.waldrich.Job")
 public:
     int asked = 0;
 public Q_SLOTS:
@@ -129,16 +129,16 @@ private Q_SLOTS:
         const QStringList all{url(image), url(text), url(script), url(dir.path()), url(dir.filePath(QStringLiteral("gone.png"))), QStringLiteral("https://example.org/a.png"), QStringLiteral("file://server/a.png")};
         qputenv("XDG_DATA_DIRS", QFile::encodeName(dir.filePath(QStringLiteral("share"))) + ':' + (data.isEmpty() ? QByteArray("/usr/local/share:/usr/share") : data));
         qputenv("PATH", QFile::encodeName(dir.filePath(QStringLiteral("bin"))));
-        make(QStringLiteral("share/kio/servicemenus/vitro-convert.desktop"), "[Desktop Entry]\nMimeType=image/jpeg;image/png;\n");
-        const QString app = make(QStringLiteral("bin/vitro-convert"), "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"${0%/*}/../asked~\"; /bin/mv \"${0%/*}/../asked~\" \"${0%/*}/../asked\"\n");
-        if (!QFile::exists(QDir::homePath() + QStringLiteral("/.local/bin/vitro-convert"))) { // not a program yet
+        make(QStringLiteral("share/kio/servicemenus/waldrich-convert.desktop"), "[Desktop Entry]\nMimeType=image/jpeg;image/png;\n");
+        const QString app = make(QStringLiteral("bin/waldrich-convert"), "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"${0%/*}/../asked~\"; /bin/mv \"${0%/*}/../asked~\" \"${0%/*}/../asked\"\n");
+        if (!QFile::exists(QDir::homePath() + QStringLiteral("/.local/bin/waldrich-convert"))) { // not a program yet
             QCOMPARE(Converter::convertible(all), QStringList());
             QVERIFY(!Converter::open(all));
         }
         QVERIFY(QFile::setPermissions(app, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
         QCOMPARE(Converter::convertible(all), QStringList{image});
         QVERIFY(!Converter::open({url(script)}));
-        make(QStringLiteral("share/kio/servicemenus/vitro-convert-documents.desktop"), "[Desktop Entry]\nMimeType=text/markdown\n");
+        make(QStringLiteral("share/kio/servicemenus/waldrich-convert-documents.desktop"), "[Desktop Entry]\nMimeType=text/markdown\n");
         QCOMPARE(Converter::convertible(all), (QStringList{image, text}));
         QVERIFY(Converter::open(all));
         QFile asked(dir.filePath(QStringLiteral("asked")));
@@ -294,7 +294,7 @@ private Q_SLOTS:
         QCOMPARE(switched.count(), 1);
         w.reportActivated(QString(), false, QString());
         QVERIFY(w.active());
-        w.reportActivated(QStringLiteral("eDP-1"), false, QStringLiteral("dynamic-island"));
+        w.reportActivated(QStringLiteral("eDP-1"), false, QStringLiteral("waldrich-island"));
         QVERIFY(w.active());
         QCOMPARE(switched.count(), 1);
         w.reportFullScreen(QStringLiteral("eDP-1"), false);
@@ -430,14 +430,14 @@ private Q_SLOTS:
         // If a real island is running it already owns the name, which tests the same thing.
         auto other = QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("tst_watchers_other"));
         QVERIFY(other.isConnected());
-        const bool mine = other.registerService(QStringLiteral("io.github.jvwaldrich0.DynamicIsland"));
+        const bool mine = other.registerService(QStringLiteral("lu.waldrich.Island"));
         {
             FullScreenWatcher w;
             w.setEnabled(true);
             QVERIFY(!w.loaded());
         }
         if (mine)
-            other.unregisterService(QStringLiteral("io.github.jvwaldrich0.DynamicIsland"));
+            other.unregisterService(QStringLiteral("lu.waldrich.Island"));
         QDBusConnection::disconnectFromBus(QStringLiteral("tst_watchers_other"));
     }
 
@@ -508,7 +508,7 @@ private Q_SLOTS:
         QDBusConnection bus = QDBusConnection::sessionBus();
         if (!bus.isConnected())
             QSKIP("no session bus");
-        VitroJob job;
+        WaldrichJob job;
         QVERIFY(bus.registerObject(QStringLiteral("/a/Job1"), &job, QDBusConnection::ExportScriptableSlots));
         JobWatcher::cancel(bus.baseService() + QStringLiteral(" /jobs/1"), QStringLiteral("/a/Job1"));
         QTRY_COMPARE(job.asked, 1);

@@ -1,12 +1,12 @@
 # Maintainer: Joao V. Waldrich <https://github.com/jvwaldrich0>
 
-pkgname=dynamic-island-git
-_pkgname=dynamic-island
+pkgname=waldrich-island-git
+_pkgname=waldrich-island
 pkgver=r118.5d38570
 pkgrel=1
 pkgdesc='Music, alerts and quick tools in a notch at the top of the screen, for KDE Plasma 6 on Wayland and X11'
 arch=('x86_64' 'aarch64')
-url='https://github.com/jvwaldrich0/dynamic-island'
+url='https://github.com/jvwaldrich0/waldrich-island'
 license=('MIT')
 depends=(
   'dbus'
@@ -28,7 +28,7 @@ depends=(
   'qt6-declarative'
   'qtkeychain-qt6'    # the Google sign-in, in the wallet
   'pipewire'          # pw-record, for Speak to it
-  'python'            # Speak to it: dynamic-island-whisper sets up faster-whisper
+  'python'            # Speak to it: waldrich-island-whisper sets up faster-whisper
   'uv'                # the Python environment faster-whisper runs in
 )
 makedepends=(
@@ -46,7 +46,7 @@ optdepends=(
 )
 provides=("$_pkgname")
 conflicts=("$_pkgname")
-install=dynamic-island.install
+install=waldrich-island.install
 source=("git+$url.git")
 sha256sums=('SKIP')
 

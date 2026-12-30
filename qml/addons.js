@@ -23,7 +23,7 @@ const CATALOG = [
     { id: "mixer", name: "Sound mixer", icon: "audio-volume-high-symbolic", side: "right", options: { info: true } },
     { id: "notifications", name: "Notifications", icon: "notifications", side: "right", options: { info: true } },
     { id: "todo", name: "To-Do", icon: "view-list-symbolic", side: "right", options: { info: true } },
-    { id: "vault", name: "Passwords: Vitro KeePass", icon: "password-copy-symbolic", side: "right", options: {} },
+    { id: "vault", name: "Passwords: Waldrich KeePass", icon: "password-copy-symbolic", side: "right", options: {} },
     { id: "clipboard", name: "Clipboard history", icon: "edit-paste-symbolic", side: "right", options: {} },
     { id: "notes", name: "Notes", icon: "document-edit-symbolic", side: "right", options: {} },
     { id: "shelf", name: "Shelf", icon: "folder-download-symbolic", side: "right", options: { info: true } },
@@ -31,12 +31,12 @@ const CATALOG = [
     // What the island shows on its pill too; there while something runs.
     { id: "jobs", name: "Downloads, copies and archives", icon: "download-symbolic", side: "right", options: {} },
     // There while something that failed wasn't looked at yet.
-    { id: "failures", name: "Failed services: Vitro Logs", icon: "script-error-symbolic", side: "right", options: {} },
-    { id: "store", name: "Updates: Vitro Store", icon: "system-software-update-symbolic", side: "right", options: {} },
-    { id: "backup", name: "Last backup: Vitro Backup", icon: "backup-symbolic", side: "right", options: {} },
-    { id: "firewall", name: "Firewall: Vitro Firewall", icon: "security-high-symbolic", side: "right", options: {} },
-    { id: "games", name: "Games: Vitro Games", icon: "input-gamepad-symbolic", side: "right", options: {} },
-    { id: "disks", name: "Free space: Vitro Cleaner", icon: "drive-harddisk-symbolic", side: "right", options: {} },
+    { id: "failures", name: "Failed services: Waldrich Logs", icon: "script-error-symbolic", side: "right", options: {} },
+    { id: "store", name: "Updates: Waldrich Store", icon: "system-software-update-symbolic", side: "right", options: {} },
+    { id: "backup", name: "Last backup: Waldrich Backup", icon: "backup-symbolic", side: "right", options: {} },
+    { id: "firewall", name: "Firewall: Waldrich Firewall", icon: "security-high-symbolic", side: "right", options: {} },
+    { id: "games", name: "Games: Waldrich Games", icon: "input-gamepad-symbolic", side: "right", options: {} },
+    { id: "disks", name: "Free space: Waldrich Cleaner", icon: "drive-harddisk-symbolic", side: "right", options: {} },
     // The island's own search box.
     { id: "search", name: "Search", icon: "search-symbolic", side: "right", options: {} },
     { id: "color", name: "Colour picker", icon: "color-picker-symbolic", side: "right", options: {} },
@@ -495,7 +495,7 @@ function networkShown(source) {
         return { icon: signalIcon(net.strength), name: net.name, vpn: vpn, dim: false }
     return { icon: networkIcon(source.hasWifi ? "wifi-off" : "cable-off"), name: "", vpn: vpn, dim: true }
 }
-// How many devices of the network weren't looked at yet, told by Vitro Network. 0 without it.
+// How many devices of the network weren't looked at yet, told by Waldrich Network. 0 without it.
 function newDevices(source) { return source && source.neighbours ? source.neighbours.fresh.length : 0 }
 // The panel's one button for it all: { icon, on, label, hint }. Without NetworkManager's word, only Wi-Fi on or off is known.
 function networkButton(source, wifiOn) {

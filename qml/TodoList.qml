@@ -2,18 +2,18 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import "logic.js" as L
 
-// The To-Do tab, laid out like My day in Vitro Tasks: the day, its tasks as cards, and the add bar
+// The To-Do tab, laid out like My day in Waldrich Tasks: the day, its tasks as cards, and the add bar
 // below. The list and its changes come from outside (TodoStore in the app).
 Item {
     id: todo
 
-    // [{id, text, done}]; with Vitro Tasks also time, overdue, place, priority, repeats, noted, labels, subs, subsDone.
+    // [{id, text, done}]; with Waldrich Tasks also time, overdue, place, priority, repeats, noted, labels, subs, subsDone.
     property var items: []
     property var addItem: text => {}
     property var setDone: (id, done) => {}
     property var removeItem: id => {}
     property var clearDone: () => {}
-    // Opens a task in Vitro Tasks; null without it.
+    // Opens a task in Waldrich Tasks; null without it.
     property var openItem: null
     property bool hour12: false
     property date now: new Date()

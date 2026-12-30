@@ -259,7 +259,7 @@ Item {
                 }
             }
         }
-        // The way to Vitro Network, that shows who uses the network and who else is in it.
+        // The way to Waldrich Network, that shows who uses the network and who else is in it.
         Rectangle {
             id: more
             objectName: "networkMore"

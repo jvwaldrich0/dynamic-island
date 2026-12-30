@@ -4,7 +4,7 @@
 #include <QVariantMap>
 #include <qqmlintegration.h>
 
-// The game that runs, the ones played last and the quiet around them, told by Vitro Games over D-Bus. Its service says when
+// The game that runs, the ones played last and the quiet around them, told by Waldrich Games over D-Bus. Its service says when
 // something changed: nothing is asked in between. It starts the games and holds Plasma's notices; the island shows and asks.
 class GamesLink : public QObject
 {
@@ -17,7 +17,7 @@ class GamesLink : public QObject
 
 public:
     // app: the D-Bus name of the service, another one in tests.
-    explicit GamesLink(QObject *parent = nullptr, const QString &app = QStringLiteral("io.github.jvwaldrich0.VitroGames"));
+    explicit GamesLink(QObject *parent = nullptr, const QString &app = QStringLiteral("lu.waldrich.Games"));
 
     QVariantMap state() const { return m_state; }
 

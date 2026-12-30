@@ -9,9 +9,9 @@
 
 namespace
 {
-const QString kService = QStringLiteral("io.github.jvwaldrich0.DynamicIsland.Tiling");
+const QString kService = QStringLiteral("lu.waldrich.Island.Tiling");
 const QString kPath = QStringLiteral("/Tiling");
-const QString kScriptName = QStringLiteral("dynamic-island-tiling");
+const QString kScriptName = QStringLiteral("waldrich-island-tiling");
 }
 
 WindowTiler::WindowTiler(QObject *parent)

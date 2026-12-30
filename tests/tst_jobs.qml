@@ -110,7 +110,7 @@ TestCase {
     // The alert opens what was made, not the original.
     function test_conversion_says_what_it_made() {
         const m = make()
-        m.update(":1.7 /jobs/1", { title: "Convertendo", vitroJob: "convert", descriptionValue1: "/home/ana/a.png" })
+        m.update(":1.7 /jobs/1", { title: "Convertendo", waldrichJob: "convert", descriptionValue1: "/home/ana/a.png" })
         m.update(":1.7 /jobs/1", { destUrl: "file:///home/ana/a%20b.webp" })
         t = 3000
         m.end(":1.7 /jobs/1", 0, "")
@@ -123,12 +123,12 @@ TestCase {
     // What a cancel needs to find its app again.
     function test_key_stays_with_the_job() {
         const m = make()
-        m.update(":1.65 /jobs/1", { title: "Extracting Files", vitroCancel: "/a/Job1" })
+        m.update(":1.65 /jobs/1", { title: "Extracting Files", waldrichCancel: "/a/Job1" })
         m.update(":1.65 /jobs/1", { percent: 40 })
         t = 3000
         m.tick()
         compare(m.summary.shown[0].key, ":1.65 /jobs/1")
-        compare(m.summary.shown[0].vitroCancel, "/a/Job1")
+        compare(m.summary.shown[0].waldrichCancel, "/a/Job1")
     }
 
     function test_clear() {

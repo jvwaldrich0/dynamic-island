@@ -8,7 +8,7 @@
 
 class QDBusPendingCallWatcher;
 
-// The passwords kept in Vitro KeePass, over D-Bus. The app finds the entries and copies by itself: a
+// The passwords kept in Waldrich KeePass, over D-Bus. The app finds the entries and copies by itself: a
 // password never comes here, only the names of the entries.
 class VaultLink : public QObject
 {
