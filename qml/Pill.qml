@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as QQC
 import org.kde.kirigami as Kirigami
+import "logic.js" as L
 
 Rectangle {
     id: pill
@@ -12,7 +13,8 @@ Rectangle {
     property bool selected: false
     signal clicked()
 
-    readonly property color ink: selected ? palette.window : palette.windowText
+    readonly property color ink: selected ? palette.window
+        : primary && L.contrastRatio(palette.windowText, palette.accent) < 3 ? palette.highlightedText : palette.windowText
 
     height: 40
     width: text === "" ? height : content.implicitWidth + (height > 32 ? 36 : 26)
@@ -20,14 +22,14 @@ Rectangle {
     color: primary ? (area.containsMouse ? Qt.lighter(palette.accent, 1.15) : palette.accent)
          : selected ? palette.windowText
          : area.containsMouse ? palette.button : (height > 32 ? palette.alternateBase : palette.base)
-    Behavior on color { ColorAnimation { duration: 150 } }
+    Behavior on color { ColorAnimation { duration: Motion.ms(150) } }
 
     Row {
         id: content
         anchors.centerIn: parent
         spacing: 8
         scale: area.pressed ? 0.88 : 1
-        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
+        Behavior on scale { NumberAnimation { duration: Motion.ms(120); easing.type: Easing.InOutQuad } }
         Kirigami.Icon {
             visible: pill.iconName !== ""
             anchors.verticalCenter: parent.verticalCenter

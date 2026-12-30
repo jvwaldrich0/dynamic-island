@@ -31,7 +31,7 @@ Row {
                 radius: 6
                 color: palette.windowText
                 opacity: area.pressed ? 0.2 : area.containsMouse ? 0.12 : 0
-                Behavior on opacity { NumberAnimation { duration: 120 } }
+                Behavior on opacity { NumberAnimation { duration: Motion.ms(120) } }
             }
             Kirigami.Icon {
                 anchors.centerIn: parent

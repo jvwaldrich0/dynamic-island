@@ -286,7 +286,7 @@ Item {
         height: 38
         radius: 12
         color: deviceArea.containsMouse ? palette.alternateBase : "transparent"
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { ColorAnimation { duration: Motion.ms(150) } }
         Rectangle {
             id: disc
             x: 4
@@ -295,13 +295,13 @@ Item {
             height: 28
             radius: 14
             color: deviceRow.selected ? palette.accent : palette.button
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on color { ColorAnimation { duration: Motion.ms(150) } }
             Kirigami.Icon {
                 anchors.centerIn: parent
                 width: 15
                 height: 15
                 source: deviceRow.iconName
-                color: deviceRow.selected ? "#ffffff" : palette.windowText
+                color: deviceRow.selected ? palette.highlightedText : palette.windowText
                 isMask: true
             }
         }

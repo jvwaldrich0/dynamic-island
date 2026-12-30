@@ -337,7 +337,7 @@ Item {
         height: 26
         radius: 13
         color: palette.windowText
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.ms(200) } }
         Text {
             id: toastText
             anchors.centerIn: parent

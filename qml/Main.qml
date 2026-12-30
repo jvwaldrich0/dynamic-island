@@ -92,6 +92,13 @@ Window {
     Prefs {
         id: prefs
         location: "file://" + AppConfig.path
+        look: waldrichLook.look
+    }
+    WaldrichLook { id: waldrichLook }
+    Binding {
+        target: Motion
+        property: "asked"
+        value: prefs.look.reducedMotion === true
     }
 
     Connections {
@@ -315,8 +322,8 @@ Window {
     }
     TileOverlay {
         tiling: tiles
-        speed: prefs.tiling.speed
-        accent: prefs.style.accent
+        speed: Motion.ms(prefs.tiling.speed)
+        accent: prefs.accent
         Component.onCompleted: InputRegion.setOverlay(this)
     }
     ContactsLink { id: contactsLink }
@@ -378,7 +385,8 @@ Window {
         screen: root.screen
         zoom: root.zoom
         theme: island.theme
-        accent: prefs.style.accent
+        accent: prefs.accent
+        accentInk: prefs.accentInk
         fillOpacity: island.fillOpacity
         // The island's window is in the middle of the screen, and may be narrower.
         readonly property real side: (width - root.width) / 2 / root.zoom
@@ -949,7 +957,8 @@ Window {
             weather: weatherSource
             stats: SystemStats
             status: SystemStatus
-            accent: prefs.style.accent
+            accent: prefs.accent
+            accentInk: prefs.accentInk
             calendar: calendarSource
             holidays: holidaySource
             observances: prefs.calendar.observances
@@ -990,7 +999,8 @@ Window {
                 alertWidest: prefs.notification.width
                 alertRoom: addonBar.alertRoom
                 detachAlerts: prefs.notification.detach
-                palette.accent: prefs.style.accent
+                palette.accent: prefs.accent
+                palette.highlightedText: prefs.accentInk
                 player: source.player
                 playerChoices: source.choices
                 onPlayerPicked: p => source.pin(p)
@@ -1005,9 +1015,10 @@ Window {
                         out.muted = muted
                 }
                 artUrl: source.artUrl
-                lightTheme: prefs.style.theme === "light" || (prefs.style.theme === "system" && Kirigami.Theme.backgroundColor.hslLightness > 0.5)
+                highContrast: prefs.look.highContrast === true
+                lightTheme: prefs.theme === "light" || (prefs.theme === "system" && Kirigami.Theme.backgroundColor.hslLightness > 0.5)
                 customColor: prefs.style.color || "transparent"
-                fillOpacity: L.islandOpacity(prefs.style.opacity, prefs.style.translucent) / 100
+                fillOpacity: highContrast ? 1 : L.islandOpacity(prefs.style.opacity, prefs.style.translucent) / 100
                 blurBehind: prefs.style.translucent
                 onBlurRadiusChanged: root.updateBlur()
                 onBlurTopRadiusChanged: root.updateBlur()

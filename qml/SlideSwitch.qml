@@ -10,7 +10,7 @@ Rectangle {
     height: 22
     radius: 11
     color: on ? accent : palette.mid
-    Behavior on color { ColorAnimation { duration: 160 } }
+    Behavior on color { ColorAnimation { duration: Motion.ms(160) } }
     Rectangle {
         x: slide.on ? parent.width - width - 2 : 2
         y: 2
@@ -18,7 +18,7 @@ Rectangle {
         height: 18
         radius: 9
         color: "#ffffff"
-        Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: Motion.ms(160); easing.type: Easing.OutCubic } }
     }
     MouseArea {
         anchors.fill: parent

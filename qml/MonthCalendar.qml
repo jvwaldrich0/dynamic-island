@@ -154,10 +154,9 @@ Column {
                 Text {
                     anchors.centerIn: parent
                     text: modelData.d
-                    // White on the accent circle in either theme.
                     readonly property string holiday: cal.holidayDays[cal.key(modelData.y, modelData.m, modelData.d)] || ""
-                    // Public holidays in orange; white on the accent circle in either theme.
-                    color: isToday ? "#ffffff" : holiday === "public" ? (modelData.inMonth ? "#ff9f0a" : Qt.darker("#ff9f0a", 1.6))
+                    // Public holidays in orange; on the accent circle the same as any day, in either theme.
+                    color: isToday ? palette.highlightedText : holiday === "public" ? (modelData.inMonth ? "#ff9f0a" : Qt.darker("#ff9f0a", 1.6))
                          : modelData.inMonth ? palette.windowText : palette.mid
                     font.pixelSize: 12
                     font.weight: isToday ? Font.Bold : Font.Normal

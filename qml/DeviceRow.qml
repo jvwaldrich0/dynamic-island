@@ -42,9 +42,9 @@ Rectangle {
         height: 28
         radius: 14
         color: row.of.connected ? row.accent : Qt.alpha(palette.windowText, 0.14)
-        Behavior on color { ColorAnimation { duration: 160 } }
+        Behavior on color { ColorAnimation { duration: Motion.ms(160) } }
         SequentialAnimation on opacity {
-            running: row.of.busy
+            running: row.of.busy && !Motion.reduced
             loops: Animation.Infinite
             alwaysRunToEnd: true
             NumberAnimation { to: 0.35; duration: 500 }

@@ -35,7 +35,7 @@ Row {
             height: bars.live ? L.barHeight(bars.level, bar.index, bars.phase) : (bars.running, 3)
 
             SequentialAnimation on height {
-                running: bars.running && !bars.live
+                running: bars.running && !bars.live && !Motion.reduced
                 loops: Animation.Infinite
 
                 NumberAnimation {

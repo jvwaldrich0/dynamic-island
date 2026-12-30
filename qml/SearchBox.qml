@@ -220,7 +220,7 @@ FocusScope {
             height: width
             radius: width / 2
             color: Qt.alpha(palette.accent, 0.25)
-            Behavior on width { NumberAnimation { duration: 100 } }
+            Behavior on width { NumberAnimation { duration: Motion.ms(100) } }
         }
         Kirigami.Icon {
             id: glass
@@ -246,7 +246,7 @@ FocusScope {
             clip: true
             color: palette.windowText
             selectionColor: palette.accent
-            selectedTextColor: "#ffffff"
+            selectedTextColor: palette.highlightedText
             font.pixelSize: 20
             onTextChanged: {
                 // Typing over it takes the keyboard's side.
@@ -336,8 +336,8 @@ FocusScope {
                 transform: Translate { y: -10 * (1 - cell.arrived) }
                 SequentialAnimation {
                     running: true
-                    PauseAnimation { duration: 70 + 14 * cell.index }
-                    NumberAnimation { target: cell; property: "arrived"; to: 1; duration: 220; easing.type: Easing.OutCubic }
+                    PauseAnimation { duration: Motion.ms(70 + 14 * cell.index) }
+                    NumberAnimation { target: cell; property: "arrived"; to: 1; duration: Motion.ms(220); easing.type: Easing.OutCubic }
                 }
 
                 Rectangle {
@@ -345,7 +345,7 @@ FocusScope {
                     anchors.margins: 3
                     radius: 14
                     color: Qt.alpha(palette.windowText, cell.current ? 0.12 : 0)
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Motion.ms(120) } }
                 }
                 Kirigami.Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -357,7 +357,7 @@ FocusScope {
                     color: palette.windowText
                     fallback: "application-x-executable"
                     scale: cell.current ? 1.08 : 1
-                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                    Behavior on scale { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutBack } }
                 }
                 Text {
                     x: 8
@@ -435,8 +435,8 @@ FocusScope {
                 width: 26
                 height: 26
                 // Once, as it's offered.
-                NumberAnimation on scale { running: row.ask; from: 0.3; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2.4 }
-                NumberAnimation on rotation { running: row.ask; from: -90; to: 0; duration: 420; easing.type: Easing.OutCubic }
+                NumberAnimation on scale { running: row.ask; from: 0.3; to: 1; duration: Motion.ms(420); easing.type: Easing.OutBack; easing.overshoot: 2.4 }
+                NumberAnimation on rotation { running: row.ask; from: -90; to: 0; duration: Motion.ms(420); easing.type: Easing.OutCubic }
             }
             MouseArea {
                 anchors.fill: parent
@@ -515,7 +515,7 @@ FocusScope {
                             width: 16
                             height: 16
                             source: button.modelData.icon
-                            color: box.action === button.index ? "#ffffff" : palette.windowText
+                            color: box.action === button.index ? palette.highlightedText : palette.windowText
                             isMask: true
                         }
                         QQC.ToolTip.visible: on

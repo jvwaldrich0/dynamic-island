@@ -146,7 +146,7 @@ Item {
                             move.stop()
                             row.offset = px === 0 ? 0 : row.offset + px
                             if (px !== 0) {
-                                wait.duration = L.chainDelayMs(row.index, prev, now)
+                                wait.duration = Motion.ms(L.chainDelayMs(row.index, prev, now))
                                 move.start()
                             }
                         }
@@ -158,7 +158,7 @@ Item {
                             target: row
                             property: "offset"
                             to: 0
-                            duration: L.LYRIC_TRAVEL_MS
+                            duration: Motion.ms(L.LYRIC_TRAVEL_MS)
                             easing.type: Easing.InOutQuad
                         }
                     }

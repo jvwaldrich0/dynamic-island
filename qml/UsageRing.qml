@@ -30,7 +30,7 @@ Shape {
             centerX: ring.width / 2; centerY: ring.height / 2; radiusX: ring.radius; radiusY: ring.radius
             startAngle: -90
             sweepAngle: 360 * Math.max(0, Math.min(100, ring.percent)) / 100
-            Behavior on sweepAngle { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+            Behavior on sweepAngle { NumberAnimation { duration: Motion.ms(400); easing.type: Easing.OutCubic } }
         }
     }
     Text {

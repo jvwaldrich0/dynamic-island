@@ -28,7 +28,7 @@ Column {
             height: asks ? 76 : 36
             radius: 10
             color: asks || area.containsMouse ? palette.button : "transparent"
-            Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Motion.ms(160); easing.type: Easing.OutCubic } }
             clip: true
 
             Row {

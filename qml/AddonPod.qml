@@ -39,7 +39,7 @@ Item {
     height: folded || empty ? 0 : bar.blockHeight + (expanded ? detail.implicitHeight + 20 : 0)
     // Opens out with the island's spring; the rest, like a longer number, settles quietly.
     component Move: NumberAnimation {
-        duration: pod.expanded ? 420 : 260
+        duration: Motion.ms(pod.expanded ? 420 : 260)
         easing.type: pod.expanded ? Easing.OutBack : pod.folded ? Easing.InCubic : Easing.OutCubic
         easing.overshoot: 1.2
     }
@@ -102,12 +102,12 @@ Item {
             objectName: "addonRow"
             x: pod.alignRight ? parent.width - width - pod.padding : pod.padding
             height: pod.bar.blockHeight
-            Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutCubic } }
             spacing: 18
             // Gone before the block has folded: Qt's software renderer can leave the last bit drawn.
             opacity: pod.folded ? 0 : 1
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 110 } }
+            Behavior on opacity { NumberAnimation { duration: Motion.ms(110) } }
             Repeater {
                 id: repeater
                 // As text, so only a change of addons rebuilds them, not one of their options.
@@ -139,7 +139,7 @@ Item {
             now: pod.bar.now.getTime()
             opacity: pod.expanded ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 180 } }
+            Behavior on opacity { NumberAnimation { duration: Motion.ms(180) } }
         }
     }
 }

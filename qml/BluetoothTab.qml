@@ -169,7 +169,7 @@ Item {
                 radius: 1
                 color: tab.accent
                 NumberAnimation on x {
-                    running: tab.source.scanning
+                    running: tab.source.scanning && !Motion.reduced
                     loops: Animation.Infinite
                     from: -around.width / 4
                     to: around.width

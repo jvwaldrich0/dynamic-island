@@ -58,7 +58,7 @@ Slide {
                 height: 6
                 radius: 3
                 color: index === island.tourStep ? palette.windowText : Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.3)
-                Behavior on width { NumberAnimation { duration: 150 } }
+                Behavior on width { NumberAnimation { duration: Motion.ms(150) } }
             }
         }
     }
@@ -88,7 +88,7 @@ Slide {
                 id: nextText
                 anchors.centerIn: parent
                 text: island.tourStep + 1 < L.TOUR.length ? "Next" : "Got it"
-                color: "#ffffff"
+                color: palette.highlightedText
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
             }

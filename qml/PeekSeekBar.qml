@@ -16,7 +16,7 @@ Item {
         height: seekArea.pressed ? 9 : seekArea.containsMouse ? 7 : 5
         radius: height / 2
         color: Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.18)
-        Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+        Behavior on height { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.OutBack } }
         Rectangle {
             objectName: "peekSeekFill"
             width: parent.width * peekSeek.fraction
@@ -26,7 +26,7 @@ Item {
             // The song clock ticks five times a second; glide from one tick to the next.
             Behavior on width {
                 enabled: peekSeek.visible && peekSeek.dragFraction < 0
-                NumberAnimation { duration: 200 }
+                NumberAnimation { duration: Motion.ms(200) }
             }
         }
     }

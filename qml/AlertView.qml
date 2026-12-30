@@ -18,8 +18,8 @@ Item {
         id: popping
         PropertyAction { target: view; property: "pop"; value: 0.3 }
         // Not before it can be seen.
-        PauseAnimation { duration: 130 }
-        NumberAnimation { target: view; property: "pop"; to: 1; duration: 560; easing.type: Easing.OutBack; easing.overshoot: 2.8 }
+        PauseAnimation { duration: Motion.ms(130) }
+        NumberAnimation { target: view; property: "pop"; to: 1; duration: Motion.ms(560); easing.type: Easing.OutBack; easing.overshoot: 2.8 }
     }
     // A notification's action button, by its key.
     signal buttonClicked(string key)
@@ -61,11 +61,11 @@ Item {
     }
     SequentialAnimation {
         id: coming
-        PauseAnimation { duration: 90 }
-        NumberAnimation { target: view; property: "opacity"; to: 1; duration: 180 }
+        PauseAnimation { duration: Motion.ms(90) }
+        NumberAnimation { target: view; property: "opacity"; to: 1; duration: Motion.ms(180) }
     }
     // Gone before the pill's own content is back in the same place.
-    NumberAnimation { id: going; target: view; property: "opacity"; to: 0; duration: 70 }
+    NumberAnimation { id: going; target: view; property: "opacity"; to: 0; duration: Motion.ms(70) }
 
     Row {
         visible: view.a.kind === "volume" || view.a.kind === "brightness"
@@ -93,7 +93,7 @@ Item {
                 height: parent.height
                 radius: 3
                 color: view.a.muted ? palette.mid : palette.windowText
-                Behavior on width { NumberAnimation { duration: 120 } }
+                Behavior on width { NumberAnimation { duration: Motion.ms(120) } }
             }
         }
         Text {

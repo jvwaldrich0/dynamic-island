@@ -1,0 +1,2 @@
+# For the tests, which load this folder without the module.
+singleton Motion Motion.qml

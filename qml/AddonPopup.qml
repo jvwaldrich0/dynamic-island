@@ -45,7 +45,7 @@ Item {
     property real stepped: dodge
     Behavior on stepped { Glide {} }
     readonly property real cardY: cardTop + stepped
-    component Glide: NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+    component Glide: NumberAnimation { duration: Motion.ms(420); easing.type: Easing.OutBack; easing.overshoot: 1.2 }
     Behavior on cardW { enabled: popup.switching; Glide {} }
     Behavior on cardH { enabled: popup.switching; Glide {} }
     Behavior on cardX { enabled: popup.switching; Glide {} }
@@ -68,7 +68,7 @@ Item {
         switching = false
         grow.stop()
         grow.to = open ? 1 : 0
-        grow.duration = open ? 420 : 260
+        grow.duration = Motion.ms(open ? 420 : 260)
         grow.easing.type = open ? Easing.OutBack : Easing.InCubic
         grow.start()
         if (open)
@@ -122,7 +122,7 @@ Item {
             // On the way out it's gone before the popup has folded.
             opacity: popup.open ? shown : Math.max(0, 2 * popup.grown - 1)
             property real shown: 1
-            NumberAnimation { id: fade; target: content; property: "shown"; from: 0; to: 1; duration: 260; easing.type: Easing.OutQuad }
+            NumberAnimation { id: fade; target: content; property: "shown"; from: 0; to: 1; duration: Motion.ms(260); easing.type: Easing.OutQuad }
             // Built for each opening, so it starts on this month with no day picked.
             active: popup.visible
             focus: true

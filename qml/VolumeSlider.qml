@@ -25,7 +25,7 @@ Item {
         height: area.pressed ? 11 : area.containsMouse ? 9 : 7
         radius: height / 2
         color: slider.trackColor
-        Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+        Behavior on height { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.OutBack } }
         Rectangle {
             width: track.width * Math.max(0, Math.min(1, slider.value))
             height: parent.height

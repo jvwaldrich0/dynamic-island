@@ -43,7 +43,7 @@ Column {
         wrapMode: TextEdit.Wrap
         color: palette.windowText
         selectionColor: palette.accent
-        selectedTextColor: "#ffffff"
+        selectedTextColor: palette.highlightedText
         font.pixelSize: 14
         Keys.onPressed: event => {
             if (event.text.trim() === "" || event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier) || event.key === Qt.Key_Escape)
@@ -62,8 +62,8 @@ Column {
         color: palette.accent
         // Comes up from where it was typed.
         transformOrigin: Item.BottomRight
-        NumberAnimation on scale { from: 0.7; to: 1; duration: 320; easing.type: Easing.OutBack }
-        NumberAnimation on opacity { from: 0; to: 1; duration: 180 }
+        NumberAnimation on scale { from: 0.7; to: 1; duration: Motion.ms(320); easing.type: Easing.OutBack }
+        NumberAnimation on opacity { from: 0; to: 1; duration: Motion.ms(180) }
         Text {
             id: asked
             x: 14
@@ -72,7 +72,7 @@ Column {
             text: turn.question
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
-            color: "#ffffff"
+            color: palette.highlightedText
             font.pixelSize: 14
         }
     }
@@ -93,8 +93,8 @@ Column {
             color: palette.alternateBase
             border.width: asks ? 1.5 : 0
             border.color: "#ff9f0a"
-            NumberAnimation on opacity { from: 0; to: 1; duration: 240; easing.type: Easing.OutQuad }
-            NumberAnimation on scale { from: 0.96; to: 1; duration: 320; easing.type: Easing.OutBack }
+            NumberAnimation on opacity { from: 0; to: 1; duration: Motion.ms(240); easing.type: Easing.OutQuad }
+            NumberAnimation on scale { from: 0.96; to: 1; duration: Motion.ms(320); easing.type: Easing.OutBack }
             Column {
                 id: inside
                 x: 14
@@ -172,7 +172,7 @@ Column {
             required property string language
             width: turn.width
             sourceComponent: code ? codePart : textPart
-            NumberAnimation on opacity { from: 0; to: 1; duration: 260; easing.type: Easing.OutQuad }
+            NumberAnimation on opacity { from: 0; to: 1; duration: Motion.ms(260); easing.type: Easing.OutQuad }
             Component {
                 id: textPart
                 Words {
@@ -238,7 +238,7 @@ Column {
             color: palette.placeholderText
             font.pixelSize: 13
             SequentialAnimation on opacity {
-                running: turn.busy
+                running: turn.busy && !Motion.reduced
                 loops: Animation.Infinite
                 NumberAnimation { from: 1; to: 0.45; duration: 700; easing.type: Easing.InOutSine }
                 NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
@@ -261,7 +261,7 @@ Column {
         visible: !turn.busy
         spacing: 2
         x: -6
-        NumberAnimation on opacity { running: !turn.busy; from: 0; to: 1; duration: 300 }
+        NumberAnimation on opacity { running: !turn.busy; from: 0; to: 1; duration: Motion.ms(300) }
         CopyButton {
             objectName: "chatCopy"
             visible: turn.answer !== ""
@@ -287,12 +287,12 @@ Column {
         radius: 15
         color: main ? palette.accent : Qt.alpha(palette.windowText, choiceArea.containsMouse ? 0.18 : 0.1)
         scale: choiceArea.pressed ? 0.94 : 1
-        Behavior on color { ColorAnimation { duration: 140 } }
-        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+        Behavior on color { ColorAnimation { duration: Motion.ms(140) } }
+        Behavior on scale { NumberAnimation { duration: Motion.ms(160); easing.type: Easing.OutBack } }
         Text {
             id: label
             anchors.centerIn: parent
-            color: choice.main ? "#ffffff" : palette.windowText
+            color: choice.main ? palette.highlightedText : palette.windowText
             font.pixelSize: 13
             font.weight: Font.Medium
         }

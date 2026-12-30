@@ -68,7 +68,7 @@ Column {
                         radius: 14
                         color: area.containsMouse ? palette.mid : palette.button
                         scale: area.pressed ? 0.95 : 1
-                        Behavior on scale { NumberAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: Motion.ms(120) } }
                         Text {
                             id: words
                             anchors.centerIn: parent

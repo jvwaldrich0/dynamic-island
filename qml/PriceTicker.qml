@@ -46,8 +46,8 @@ Item {
             x: (ticker.width - width) / 2
             spacing: 6
             opacity: current ? (of.old ? 0.55 : 1) : 0
-            Behavior on opacity { NumberAnimation { duration: 260 } }
-            Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Motion.ms(260) } }
+            Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutCubic } }
             component Word: Text {
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 color: palette.windowText

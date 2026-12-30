@@ -175,7 +175,7 @@ Row {
         property string name
         readonly property bool open: tab !== "" && quick.tab === tab
         property real grow: open ? 1 : 0
-        Behavior on grow { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+        Behavior on grow { NumberAnimation { duration: Motion.ms(280); easing.type: Easing.OutCubic } }
         signal toggled()
         signal clicked()
         signal rightClicked()
@@ -189,7 +189,7 @@ Row {
         height: 30
         radius: 15
         color: on ? palette.accent : open || area.containsMouse ? palette.button : palette.base
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { ColorAnimation { duration: Motion.ms(150) } }
 
         Kirigami.Icon {
             x: 7.5 + 2 * button.grow
@@ -198,8 +198,8 @@ Row {
             height: 15
             source: button.iconName
             scale: area.pressed ? 0.88 : 1
-            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
-            color: parent.on ? "#ffffff" : palette.windowText
+            Behavior on scale { NumberAnimation { duration: Motion.ms(120); easing.type: Easing.InOutQuad } }
+            color: parent.on ? palette.highlightedText : palette.windowText
             isMask: true
         }
         Text {
@@ -210,7 +210,7 @@ Row {
             clip: true
             opacity: button.grow
             text: button.name
-            color: button.on ? "#ffffff" : palette.windowText
+            color: button.on ? palette.highlightedText : palette.windowText
             font.pixelSize: 13
             font.weight: Font.DemiBold
         }

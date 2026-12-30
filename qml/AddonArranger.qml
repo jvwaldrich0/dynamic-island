@@ -65,7 +65,7 @@ Item {
         height: board.room
         visible: board.held === "" && board.room > 0
         opacity: visible ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 180 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.ms(180) } }
     }
     // Brings the options into view once they have their height.
     function reveal() {
@@ -78,7 +78,7 @@ Item {
         if (to !== flick.contentY)
             scroll.restart()
     }
-    NumberAnimation { id: scroll; target: board.flick; property: "contentY"; duration: 220; easing.type: Easing.OutCubic }
+    NumberAnimation { id: scroll; target: board.flick; property: "contentY"; duration: Motion.ms(220); easing.type: Easing.OutCubic }
     Timer { id: look; interval: 60; onTriggered: board.reveal() }
     onCurrentChanged: if (current) look.restart()
 
@@ -90,7 +90,7 @@ Item {
         radius: 10
         color: lit ? Qt.alpha(Kirigami.Theme.highlightColor, 0.12) : Qt.alpha(Kirigami.Theme.textColor, 0.03)
         border.color: lit ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.1)
-        Behavior on height { enabled: board.settled; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: board.settled; NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
         Text {
             y: 7
             anchors.horizontalCenter: parent.horizontalCenter
@@ -134,7 +134,7 @@ Item {
         hint: "All of them are in use"
         lit: board.target !== null && board.target.side === ""
         bare: board.preview.every(a => a.on)
-        Behavior on y { enabled: board.settled; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on y { enabled: board.settled; NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
     }
 
     Repeater {
@@ -158,8 +158,8 @@ Item {
             z: dragged ? 3 : glide.running ? 2 : 1
             width: spot.w
             height: A.CARD.h
-            Behavior on x { enabled: board.settled && !card.dragged; NumberAnimation { id: glide; duration: 180; easing.type: Easing.OutCubic } }
-            Behavior on y { enabled: board.settled && !card.dragged; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on x { enabled: board.settled && !card.dragged; NumberAnimation { id: glide; duration: Motion.ms(180); easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: board.settled && !card.dragged; NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
 
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
@@ -204,7 +204,7 @@ Item {
                 border.color: card.dragged || border.width > 1 ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.2)
                 scale: card.dragged ? 1.04 : 1
                 opacity: card.dragged ? 0.92 : 1
-                Behavior on scale { NumberAnimation { duration: 120 } }
+                Behavior on scale { NumberAnimation { duration: Motion.ms(120) } }
                 HoverHandler { id: hover }
                 QQC.ToolTip.text: A.name(card.addonId)
                 QQC.ToolTip.visible: hover.hovered && label.truncated && !card.dragged

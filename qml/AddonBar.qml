@@ -38,11 +38,11 @@ Item {
     property bool roundScreen: true
     // 0 apart, 1 joined.
     property real merge: topBar ? 1 : 0
-    Behavior on merge { NumberAnimation { duration: bar.topBar ? 460 : 380; easing.type: bar.topBar ? Easing.OutCubic : Easing.InOutCubic } }
+    Behavior on merge { NumberAnimation { duration: Motion.ms(bar.topBar ? 460 : 380); easing.type: bar.topBar ? Easing.OutCubic : Easing.InOutCubic } }
     readonly property bool joinedUp: merge === 1
     // Folded away with the rest behind a full-screen app.
     property real shown: folded ? 0 : 1
-    Behavior on shown { NumberAnimation { duration: 260; easing.type: bar.folded ? Easing.InCubic : Easing.OutCubic } }
+    Behavior on shown { NumberAnimation { duration: Motion.ms(260); easing.type: bar.folded ? Easing.InCubic : Easing.OutCubic } }
     readonly property real stripBottom: stripHeight * merge * shown
     readonly property int blockHeight: topBar ? stripHeight : barHeight
     readonly property string shownPlace: topBar ? "edges" : place
@@ -65,7 +65,9 @@ Item {
     palette.alternateBase: theme.alternateBase
     palette.button: theme.button
     palette.accent: accent
+    palette.highlightedText: accentInk
     property color accent: "#0a84ff"
+    property color accentInk: "#ffffff"
     property bool hour12: false
 
     // Where a notification on the island goes, at its full size; empty without one.

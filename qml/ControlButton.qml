@@ -21,7 +21,7 @@ Item {
         radius: height / 2
         color: button.iconColor
         opacity: area.containsMouse ? 0.12 : 0
-        Behavior on opacity { NumberAnimation { duration: 150 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.ms(150) } }
     }
     Rectangle {
         id: pulse
@@ -34,7 +34,7 @@ Item {
     Item {
         anchors.fill: parent
         scale: area.pressed ? 0.8 : 1
-        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
+        Behavior on scale { NumberAnimation { duration: Motion.ms(120); easing.type: Easing.InOutQuad } }
         Kirigami.Icon {
             id: glyph
             anchors.centerIn: parent
@@ -48,16 +48,16 @@ Item {
     }
     ParallelAnimation {
         id: feedback
-        NumberAnimation { target: pulse; property: "opacity"; from: 0.2; to: 0; duration: 260; easing.type: Easing.OutQuad }
-        NumberAnimation { target: pulse; property: "scale"; from: 0.75; to: 1.3; duration: 260; easing.type: Easing.OutQuad }
+        NumberAnimation { target: pulse; property: "opacity"; from: 0.2; to: 0; duration: Motion.ms(260); easing.type: Easing.OutQuad }
+        NumberAnimation { target: pulse; property: "scale"; from: 0.75; to: 1.3; duration: Motion.ms(260); easing.type: Easing.OutQuad }
         SequentialAnimation {
             ParallelAnimation {
-                NumberAnimation { target: glyph; property: "scale"; to: 1.14; duration: 110; easing.type: Easing.OutQuad }
-                NumberAnimation { target: shift; property: "x"; to: 3 * button.lean; duration: 110; easing.type: Easing.OutQuad }
+                NumberAnimation { target: glyph; property: "scale"; to: 1.14; duration: Motion.ms(110); easing.type: Easing.OutQuad }
+                NumberAnimation { target: shift; property: "x"; to: 3 * button.lean; duration: Motion.ms(110); easing.type: Easing.OutQuad }
             }
             ParallelAnimation {
-                NumberAnimation { target: glyph; property: "scale"; to: 1; duration: 280; easing.type: Easing.OutBack }
-                NumberAnimation { target: shift; property: "x"; to: 0; duration: 280; easing.type: Easing.OutBack }
+                NumberAnimation { target: glyph; property: "scale"; to: 1; duration: Motion.ms(280); easing.type: Easing.OutBack }
+                NumberAnimation { target: shift; property: "x"; to: 0; duration: Motion.ms(280); easing.type: Easing.OutBack }
             }
         }
     }

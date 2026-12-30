@@ -209,7 +209,7 @@ Item {
                 height: 54
                 radius: 14
                 color: chosen ? palette.button : tileArea.containsMouse ? palette.alternateBase : "transparent"
-                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on color { ColorAnimation { duration: Motion.ms(150) } }
                 Rectangle {
                     id: tileBadge
                     x: 10
@@ -218,7 +218,7 @@ Item {
                     height: 32
                     radius: 16
                     color: tile.lit ? tab.accent : Qt.alpha(palette.windowText, 0.14)
-                    Behavior on color { ColorAnimation { duration: 160 } }
+                    Behavior on color { ColorAnimation { duration: Motion.ms(160) } }
                     Kirigami.Icon {
                         anchors.centerIn: parent
                         width: 16

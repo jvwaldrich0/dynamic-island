@@ -410,7 +410,7 @@ The gear button in the panel opens Settings.
 | | What you can change |
 |---|---|
 | **Style** | A notch joined to the top edge, or a floating pill. Switching between them animates. |
-| **Colours** | Dark, light, Plasma's colour scheme, or any colour you pick; text turns dark or light to stay readable. Any accent colour, and music controls can take the cover's. |
+| **Colours** | Dark, light, Plasma's colour scheme, or any colour you pick; text turns dark or light to stay readable. Any accent colour, and music controls can take the cover's. With a look applied by `waldrich-look`, from [Vitro](https://github.com/jvwaldrich0/vitro), the accent and dark or light follow it until you pick your own; reduced motion and high contrast too. |
 | **Opacity** | See-through, with KWin's blur behind it if you want. The blur strength slider changes KWin's own setting, so it affects every blurred window. |
 | **Size** | Everything together, the height, the corners, and the widths. See [Size](#size). |
 | **Clock** | 12-hour or 24-hour, and on the closed pill all the time if you like. |
