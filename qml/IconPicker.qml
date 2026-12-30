@@ -99,8 +99,8 @@ Item {
             x: dragged ? area.heldX : spot.x
             y: dragged ? area.heldY : spot.y
             z: dragged ? 2 : 0
-            Behavior on x { enabled: picker.settled && !card.dragged; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-            Behavior on y { enabled: picker.settled && !card.dragged; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on x { enabled: picker.settled && !card.dragged; NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: picker.settled && !card.dragged; NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 2
@@ -109,8 +109,8 @@ Item {
                 border.width: card.up ? 0 : 1
                 border.color: palette.button
                 scale: card.dragged ? 1.05 : 1
-                Behavior on color { ColorAnimation { duration: 150 } }
-                Behavior on scale { NumberAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Motion.ms(150) } }
+                Behavior on scale { NumberAnimation { duration: Motion.ms(120) } }
                 opacity: card.up || area.containsMouse || card.dragged ? 1 : 0.75
                 Kirigami.Icon {
                     anchors.horizontalCenter: parent.horizontalCenter

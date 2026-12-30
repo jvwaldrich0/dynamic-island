@@ -36,8 +36,8 @@ Item {
         height: marks.dots ? 8 : Math.min(20, marks.height - 4)
         radius: height / 2
         color: marks.dots ? palette.windowText : palette.accent
-        Behavior on x { enabled: marks.settled; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-        Behavior on width { enabled: marks.settled; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: marks.settled; NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: marks.settled; NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutCubic } }
     }
     Row {
         id: row

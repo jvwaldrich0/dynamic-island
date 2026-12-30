@@ -11,6 +11,7 @@ FocusScope {
     property var theme: null
     property string claudeIcon: ""
     property color accent: "#0a84ff"
+    property color accentInk: "#ffffff"
     property real fillOpacity: 1
     property real radius: 24
     property real topRadius: radius
@@ -39,6 +40,7 @@ FocusScope {
     palette.button: theme ? theme.button : "#262626"
     palette.dark: theme ? theme.dark : "#333333"
     palette.accent: accent
+    palette.highlightedText: accentInk
     palette.link: Qt.lighter(accent, theme && theme.light ? 1 : 1.3)
 
     function focusInput() { input.forceActiveFocus() }
@@ -124,7 +126,7 @@ FocusScope {
                         hint: card.talk.pinned ? "Unpin: it goes into the island when you pick another window" : "Pin: it stays in front of the other windows"
                         iconColor: card.talk.pinned ? palette.accent : palette.windowText
                         rotation: card.talk.pinned ? 0 : 35
-                        Behavior on rotation { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
+                        Behavior on rotation { NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                         onClicked: card.talk.pinned = !card.talk.pinned
                     }
                     BarButton {
@@ -203,7 +205,7 @@ FocusScope {
                 color: palette.alternateBase
                 border.width: 1
                 border.color: Qt.alpha(palette.accent, input.activeFocus ? 0.7 : 0)
-                Behavior on border.color { ColorAnimation { duration: 160 } }
+                Behavior on border.color { ColorAnimation { duration: Motion.ms(160) } }
                 TextInput {
                     id: input
                     objectName: "chatInput"
@@ -216,7 +218,7 @@ FocusScope {
                     clip: true
                     color: palette.windowText
                     selectionColor: palette.accent
-                    selectedTextColor: "#ffffff"
+                    selectedTextColor: palette.highlightedText
                     font.pixelSize: 14
                     onAccepted: card.send()
                     // Not Enter alone, which may be meant for what was being typed.
@@ -250,14 +252,14 @@ FocusScope {
                     radius: 15
                     color: ready ? palette.accent : palette.button
                     scale: goArea.pressed ? 0.86 : ready ? 1 : 0.9
-                    Behavior on color { ColorAnimation { duration: 180 } }
-                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                    Behavior on color { ColorAnimation { duration: Motion.ms(180) } }
+                    Behavior on scale { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutBack } }
                     Kirigami.Icon {
                         anchors.centerIn: parent
                         width: 16
                         height: 16
                         source: go.stops ? "media-playback-stop" : "go-up"
-                        color: go.ready ? "#ffffff" : palette.placeholderText
+                        color: go.ready ? palette.highlightedText : palette.placeholderText
                         isMask: true
                     }
                     MouseArea {

@@ -44,7 +44,7 @@ Item {
         height: 2
         opacity: on ? 0.8 : 0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 260 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.ms(260) } }
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: "transparent" }

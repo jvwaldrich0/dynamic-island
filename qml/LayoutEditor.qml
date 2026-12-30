@@ -66,9 +66,9 @@ Item {
 
     SequentialAnimation {
         id: shake
-        NumberAnimation { target: nudge; property: "x"; to: 6; duration: 50 }
-        NumberAnimation { target: nudge; property: "x"; to: -6; duration: 80 }
-        NumberAnimation { target: nudge; property: "x"; to: 0; duration: 60 }
+        NumberAnimation { target: nudge; property: "x"; to: 6; duration: Motion.ms(50) }
+        NumberAnimation { target: nudge; property: "x"; to: -6; duration: Motion.ms(80) }
+        NumberAnimation { target: nudge; property: "x"; to: 0; duration: Motion.ms(60) }
     }
     transform: Translate { id: nudge }
 
@@ -89,12 +89,12 @@ Item {
             color: Qt.alpha(editor.accent, current ? 0.34 : 0.2)
             border.color: Qt.alpha(editor.accent, current ? 1 : 0.6)
             border.width: current ? 2 : 1
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on color { ColorAnimation { duration: Motion.ms(120) } }
             // Not while an edge is pulled: the tiles stay with the pointer.
-            Behavior on x { enabled: !editor.pulled; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-            Behavior on y { enabled: !editor.pulled; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-            Behavior on width { enabled: !editor.pulled; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-            Behavior on height { enabled: !editor.pulled; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on x { enabled: !editor.pulled; NumberAnimation { duration: Motion.ms(200); easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: !editor.pulled; NumberAnimation { duration: Motion.ms(200); easing.type: Easing.OutCubic } }
+            Behavior on width { enabled: !editor.pulled; NumberAnimation { duration: Motion.ms(200); easing.type: Easing.OutCubic } }
+            Behavior on height { enabled: !editor.pulled; NumberAnimation { duration: Motion.ms(200); easing.type: Easing.OutCubic } }
             Column {
                 anchors.centerIn: parent
                 visible: slot.width > 46 && slot.height > 34

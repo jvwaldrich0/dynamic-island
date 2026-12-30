@@ -28,7 +28,8 @@ FocusScope {
     property real fillOpacity: 1
     property bool blurBehind: false
     readonly property bool translucent: fillOpacity < 0.999
-    readonly property var theme: L.themeColors(lightTheme, customColor.a > 0 ? customColor : "")
+    property bool highContrast: false
+    readonly property var theme: L.themeColors(lightTheme, customColor.a > 0 ? customColor : "", highContrast)
     // Dark text on a custom colour counts as the light look (it gets the faint edge too).
     readonly property bool lightLook: customColor.a > 0 ? theme.light === true : lightTheme
     palette.window: theme.window
@@ -41,6 +42,7 @@ FocusScope {
     palette.button: theme.button
     palette.dark: theme.dark
     palette.brightText: theme.brightText
+    palette.highlightedText: "#ffffff"
     // What the window's blur should cover: the island's shape while it's visible.
     readonly property real blurRadius: notch.r
     readonly property real blurTopRadius: notch.topR
@@ -82,7 +84,7 @@ FocusScope {
     property bool coverTinted: false
     property color coverTint: "transparent"
     readonly property color musicTint: coverTinted ? coverTint : palette.accent
-    Behavior on coverTint { ColorAnimation { duration: 400 } }
+    Behavior on coverTint { ColorAnimation { duration: Motion.ms(400) } }
     property var timer: null
     property var weather: null
     property var calendar: null
@@ -153,28 +155,28 @@ FocusScope {
     SequentialAnimation {
         id: letGo
         // It grows as a notch first.
-        PauseAnimation { duration: 160 }
+        PauseAnimation { duration: Motion.ms(160) }
         ParallelAnimation {
-            NumberAnimation { target: notch; property: "off"; to: 1; duration: 420; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: notch; property: "off"; to: 1; duration: Motion.ms(420); easing.type: Easing.InOutCubic }
             SequentialAnimation {
                 // Its curves at the top are gone by now.
-                PauseAnimation { duration: 200 }
+                PauseAnimation { duration: Motion.ms(200) }
                 ParallelAnimation {
-                    NumberAnimation { target: island; property: "lift"; to: 0.5; duration: 300; easing.type: Easing.InOutQuad }
-                    NumberAnimation { target: island; property: "stretch"; to: 1; duration: 300; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: island; property: "lift"; to: 0.5; duration: Motion.ms(300); easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: island; property: "stretch"; to: 1; duration: Motion.ms(300); easing.type: Easing.InOutQuad }
                 }
                 ParallelAnimation {
-                    NumberAnimation { target: island; property: "lift"; to: 1; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 3.2 }
-                    NumberAnimation { target: island; property: "stretch"; to: 0; duration: 520; easing.type: Easing.OutElastic; easing.period: 0.5 }
+                    NumberAnimation { target: island; property: "lift"; to: 1; duration: Motion.ms(380); easing.type: Easing.OutBack; easing.overshoot: 3.2 }
+                    NumberAnimation { target: island; property: "stretch"; to: 0; duration: Motion.ms(520); easing.type: Easing.OutElastic; easing.period: 0.5 }
                 }
             }
         }
     }
     ParallelAnimation {
         id: rejoin
-        NumberAnimation { target: island; property: "lift"; to: 0; duration: 230; easing.type: Easing.InCubic }
-        NumberAnimation { target: island; property: "stretch"; to: 0; duration: 120 }
-        NumberAnimation { target: notch; property: "off"; to: 0; duration: 480; easing.type: Easing.InOutCubic }
+        NumberAnimation { target: island; property: "lift"; to: 0; duration: Motion.ms(230); easing.type: Easing.InCubic }
+        NumberAnimation { target: island; property: "stretch"; to: 0; duration: Motion.ms(120) }
+        NumberAnimation { target: notch; property: "off"; to: 0; duration: Motion.ms(480); easing.type: Easing.InOutCubic }
     }
     transform: Scale {
         origin.x: island.width / 2
@@ -543,14 +545,14 @@ FocusScope {
     // shrinking for a lyric line settles quietly instead.
     Behavior on width {
         NumberAnimation {
-            duration: island.showsLyricLine ? 240 : (island.tucked ? 260 : 420)
+            duration: Motion.ms(island.showsLyricLine ? 240 : (island.tucked ? 260 : 420))
             easing.type: island.showsLyricLine ? Easing.OutCubic : (island.tucked ? Easing.InCubic : Easing.OutBack)
             easing.overshoot: 1.2
         }
     }
     // A list that changes with every letter shouldn't bounce each time.
     readonly property bool calmHeight: tucked || (searchLoader.item !== null && searchLoader.item.settled)
-    Behavior on height { NumberAnimation { duration: island.calmHeight ? 260 : 420; easing.type: island.tucked ? Easing.InCubic : island.calmHeight ? Easing.OutCubic : Easing.OutBack; easing.overshoot: 1.2 } }
+    Behavior on height { NumberAnimation { duration: Motion.ms(island.calmHeight ? 260 : 420); easing.type: island.tucked ? Easing.InCubic : island.calmHeight ? Easing.OutCubic : Easing.OutBack; easing.overshoot: 1.2 } }
 
     // The position timer only runs while playing, so fetch once on open.
     onModeChanged: {
@@ -671,11 +673,11 @@ FocusScope {
         // As chosen in Settings, and for a notification that came off the edge.
         property real look: island.pill ? 1 : 0
         property real off: 0
-        Behavior on look { NumberAnimation { duration: 450; easing.type: Easing.InOutCubic } }
+        Behavior on look { NumberAnimation { duration: Motion.ms(450); easing.type: Easing.InOutCubic } }
         property real notchR: island.size.r
         property real pillR: Math.min(island.size.h / 2, Math.max(island.size.r, island.barHeight / 2))
-        Behavior on notchR { NumberAnimation { duration: 350 } }
-        Behavior on pillR { NumberAnimation { duration: 350 } }
+        Behavior on notchR { NumberAnimation { duration: Motion.ms(350) } }
+        Behavior on pillR { NumberAnimation { duration: Motion.ms(350) } }
         r: Math.min(notchR + (pillR - notchR) * p, hanging ? height * 0.6 : Infinity)
         ear: Math.min(island.earSize * Math.max(0, 1 - 2 * p), hanging ? height * 0.4 : Infinity)
         topR: r * Math.max(0, 2 * p - 1)
@@ -874,7 +876,7 @@ FocusScope {
                     id: joinText
                     anchors.centerIn: parent
                     text: "Join"
-                    color: "#ffffff"
+                    color: palette.highlightedText
                     font.pixelSize: 12
                     font.weight: Font.DemiBold
                 }
@@ -1006,7 +1008,7 @@ FocusScope {
                     centerX: 7; centerY: 7; radiusX: 5.5; radiusY: 5.5
                     startAngle: -90
                     sweepAngle: 360 * Math.max(0, Math.min(100, island.battery)) / 100
-                    Behavior on sweepAngle { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+                    Behavior on sweepAngle { NumberAnimation { duration: Motion.ms(400); easing.type: Easing.OutCubic } }
                 }
             }
             // The mic dot, drawn by the ring itself so both share the exact centre.
@@ -1073,7 +1075,7 @@ FocusScope {
             anchors.leftMargin: 10
             anchors.rightMargin: 10
             name: visible ? island.idleAnimation.slice(8) : ""
-            playing: visible && !island.userIdle && (!island.animateOnHoverOnly || island.hovered)
+            playing: visible && !island.userIdle && (!island.animateOnHoverOnly || island.hovered) && !Motion.reduced
         }
 
         AnimatedImage {
@@ -1085,7 +1087,7 @@ FocusScope {
             fillMode: Image.PreserveAspectFit
             source: visible ? island.idleAnimation : ""
             // Playing all day keeps the GPU awake, so by default it only plays under the pointer.
-            playing: visible && !island.userIdle && (!island.animateOnHoverOnly || island.hovered)
+            playing: visible && !island.userIdle && (!island.animateOnHoverOnly || island.hovered) && !Motion.reduced
             asynchronous: true
         }
     }
@@ -1141,15 +1143,15 @@ FocusScope {
         CoverArt {
             id: art
             property real side: island.mode === "peek" ? 38 : 18
-            Behavior on side { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Behavior on side { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.OutCubic } }
             // Fades in what only the peek shows.
             property real peekFade: island.mode === "peek" ? 1 : 0
-            Behavior on peekFade { NumberAnimation { duration: 220; easing.type: Easing.OutQuad } }
+            Behavior on peekFade { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.OutQuad } }
             width: side
             height: side
             radius: Math.round(side * 0.36)
             x: island.mode === "peek" ? 16 : 8
-            Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.OutCubic } }
             y: (island.height - side - (island.mode === "peek" && island.peekHasBar ? 18 : 0) * peekFade) / 2
             source: island.player ? island.artUrl : ""
             fallbackIcon: island.player ? island.player.iconName || island.player.desktopEntry || "" : ""
@@ -1189,6 +1191,7 @@ FocusScope {
             // is already the end width, so words that fit never start scrolling.
             readonly property real room: Math.max(0, island.sizes.compact.w - island.indicatorWidth - island.timeInset - 70)
             readonly property bool scrolls: compactTitleText.implicitWidth > room
+            readonly property bool moves: scrolls && !Motion.reduced
             readonly property real distance: compactTitleText.implicitWidth + gap
             // 0 at the start of a pass; the marquee moves it left while a line scrolls.
             property real scrollX: 0
@@ -1196,13 +1199,13 @@ FocusScope {
                 restartScroll()
                 lineFade.restart()
             }
-            onScrollsChanged: restartScroll()
+            onMovesChanged: restartScroll()
             onVisibleChanged: restartScroll()
 
             function restartScroll() {
                 marqueeScroll.stop()
                 scrollX = 0
-                if (scrolls && visible)
+                if (moves && visible)
                     marqueeScroll.start()
             }
 
@@ -1234,7 +1237,7 @@ FocusScope {
                 property: "opacity"
                 from: 0
                 to: 1
-                duration: 180
+                duration: Motion.ms(180)
                 easing.type: Easing.OutQuad
             }
 
@@ -1555,7 +1558,7 @@ FocusScope {
                 height: parent.height
                 radius: 1
                 color: palette.accent
-                Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: Motion.ms(400); easing.type: Easing.OutCubic } }
             }
         }
 
@@ -1645,7 +1648,7 @@ FocusScope {
         objectName: "pinnedTime"
         opacity: island.showPinnedTime && !island.tucked ? 1 : 0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 150 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.ms(150) } }
         x: island.chatInset + (island.pinnedTimeAlone ? (island.width - island.chatInset - island.indicatorWidth - width) / 2 : 12)
         anchors.verticalCenter: parent.verticalCenter
         text: {
@@ -1670,8 +1673,8 @@ FocusScope {
         opacity: shown ? 1 : 0
         visible: opacity > 0
         scale: !shown ? 0.2 : chatArea.pressed ? 0.85 : chatArea.containsMouse ? 1.18 : 1
-        Behavior on opacity { NumberAnimation { duration: 180 } }
-        Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.ms(180) } }
+        Behavior on scale { NumberAnimation { duration: Motion.ms(320); easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
         Sparkle {
             anchors.fill: parent
             busy: island.chatMark === "busy"
@@ -1690,7 +1693,7 @@ FocusScope {
             border.width: 1.5
             border.color: palette.window
             scale: island.chatMark === "new" || island.chatMark === "asks" ? 1 : 0
-            Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+            Behavior on scale { NumberAnimation { duration: Motion.ms(320); easing.type: Easing.OutBack; easing.overshoot: 3 } }
         }
         MouseArea {
             id: chatArea
@@ -1808,7 +1811,7 @@ FocusScope {
         id: panelLoader
         readonly property var owner: island
         active: island.open
-        NumberAnimation { id: panelFade; target: panelLoader; property: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutQuad }
+        NumberAnimation { id: panelFade; target: panelLoader; property: "opacity"; from: 0; to: 1; duration: Motion.ms(260); easing.type: Easing.OutQuad }
         onLoaded: {
             island.panelReady()
             island.flyCoverIn()

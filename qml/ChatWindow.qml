@@ -11,6 +11,7 @@ Window {
     property alias claudeIcon: card.claudeIcon
     property alias fillOpacity: card.fillOpacity
     property color accent: "#0a84ff"
+    property color accentInk: "#ffffff"
     property real zoom: 1
     // The island as it is now, on this screen and before the zoom, and how round it is.
     property rect islandRect: Qt.rect(0, 0, 180, 32)
@@ -44,7 +45,7 @@ Window {
     readonly property real cardWidth: Math.min(600, room.width - 32)
     // Follows the answer as it grows.
     property real cardHeight: card.fitHeight
-    Behavior on cardHeight { enabled: win.t > 0.5; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    Behavior on cardHeight { enabled: win.t > 0.5; NumberAnimation { duration: Motion.ms(220); easing.type: Easing.OutCubic } }
     readonly property rect home: Qt.rect(spot.x, spot.y, cardWidth, cardHeight)
     readonly property rect now: C.between(from, home, t)
 
@@ -81,7 +82,7 @@ Window {
             card.scale = 1
             motion.to = 1
             motion.easing.type = Easing.OutBack
-            motion.duration = 520
+            motion.duration = Motion.ms(520)
             motion.start()
             // The search has to give the keyboard back to the window that had it first.
             keyboard.restart()
@@ -94,7 +95,7 @@ Window {
                 fromEdge = false
                 motion.to = 0
                 motion.easing.type = Easing.InOutCubic
-                motion.duration = 380
+                motion.duration = Motion.ms(380)
                 motion.start()
             } else {
                 fading.start()
@@ -138,8 +139,8 @@ Window {
     }
     ParallelAnimation {
         id: fading
-        NumberAnimation { target: card; property: "opacity"; to: 0; duration: 170; easing.type: Easing.OutQuad }
-        NumberAnimation { target: card; property: "scale"; to: 0.92; duration: 170; easing.type: Easing.InQuad }
+        NumberAnimation { target: card; property: "opacity"; to: 0; duration: Motion.ms(170); easing.type: Easing.OutQuad }
+        NumberAnimation { target: card; property: "scale"; to: 0.92; duration: Motion.ms(170); easing.type: Easing.InQuad }
         onFinished: {
             win.visible = false
             win.placed = false
@@ -163,6 +164,7 @@ Window {
             objectName: "chatCard"
             focus: true
             accent: win.accent
+            accentInk: win.accentInk
             talk: win.talk
             x: win.now.x
             y: win.now.y

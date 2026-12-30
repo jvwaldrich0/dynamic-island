@@ -27,7 +27,7 @@ Item {
             id: pillText
             anchors.centerIn: parent
             text: pill.text
-            color: pill.lit ? "#ffffff" : palette.windowText
+            color: pill.lit ? palette.highlightedText : palette.windowText
             font.pixelSize: 12
             font.weight: Font.DemiBold
         }

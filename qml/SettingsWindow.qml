@@ -4,9 +4,6 @@ import QtQuick.Layouts
 import QtQuick.Dialogs
 import QtCore
 import org.kde.kirigami as Kirigami
-import Island
-// By folder: the module only finds its own files inside the app, not when the tests load this window.
-import "." as Own
 import "logic.js" as L
 import "catholic.js" as C
 import "addons.js" as A
@@ -261,7 +258,7 @@ QQC.ApplicationWindow {
                             model: ["#0a84ff", "#5e5ce6", "#bf5af2", "#ff375f", "#ff453a", "#ff9f0a", "#ffd60a", "#30d158", "#64d2ff", "#8e8e93"]
                             delegate: Rectangle {
                                 required property string modelData
-                                readonly property bool current: win.prefs.style.accent.toLowerCase() === modelData
+                                readonly property bool current: !win.prefs.followsAccent && win.prefs.accent.toLowerCase() === modelData
                                 width: 26
                                 height: 26
                                 radius: 13
@@ -271,7 +268,7 @@ QQC.ApplicationWindow {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: win.prefs.style.accent = parent.modelData
+                                    onClicked: win.prefs.chooseAccent(parent.modelData)
                                 }
                             }
                         }
@@ -280,6 +277,13 @@ QQC.ApplicationWindow {
                             icon.name: "color-picker"
                             onClicked: accentDialog.open()
                         }
+                    }
+                    QQC.CheckBox {
+                        objectName: "followAccent"
+                        visible: win.prefs.hasLook
+                        text: "Follow Waldrich"
+                        checked: win.prefs.followsAccent
+                        onToggled: win.prefs.chooseAccent(checked ? "" : win.prefs.accent)
                     }
                     QQC.CheckBox {
                         objectName: "coverTint"
@@ -292,9 +296,10 @@ QQC.ApplicationWindow {
                         Kirigami.FormData.label: "Colours:"
                         textRole: "label"
                         valueRole: "key"
-                        model: [{ key: "dark", label: "Dark" }, { key: "light", label: "Light" }, { key: "system", label: "Follow Plasma" }]
-                        currentIndex: Math.max(0, model.findIndex(m => m.key === win.prefs.style.theme))
-                        onActivated: win.prefs.style.theme = currentValue
+                        model: (win.prefs.hasLook ? [{ key: "", label: "Follow Waldrich" }] : [])
+                            .concat([{ key: "dark", label: "Dark" }, { key: "light", label: "Light" }, { key: "system", label: "Follow Plasma" }])
+                        currentIndex: Math.max(0, model.findIndex(m => m.key === (win.prefs.followsTheme ? "" : win.prefs.style.theme)))
+                        onActivated: win.prefs.chooseTheme(currentValue)
                     }
                     RowLayout {
                         Kirigami.FormData.label: "Island colour:"
@@ -394,8 +399,8 @@ QQC.ApplicationWindow {
                     ColorDialog {
                         id: accentDialog
                         title: "Choose an accent colour"
-                        selectedColor: win.prefs.style.accent
-                        onAccepted: win.prefs.style.accent = selectedColor.toString()
+                        selectedColor: win.prefs.accent
+                        onAccepted: win.prefs.chooseAccent(selectedColor.toString())
                     }
                     Item { Kirigami.FormData.isSection: true }
                     QQC.CheckBox {
@@ -1318,7 +1323,7 @@ QQC.ApplicationWindow {
                         opacity: 0.7
                         text: "The pinned ones have an icon at the top of the open panel; the others are in its ⋯ menu. Click one to change that, or drag it. Tabs go in the order you want."
                     }
-                    Own.IconPicker {
+                    IconPicker {
                         objectName: "settingsTabPicker"
                         Layout.fillWidth: true
                         title: "Tabs"
@@ -1326,7 +1331,7 @@ QQC.ApplicationWindow {
                         pinned: iconsForm.pinned
                         onPicked: keys => win.prefs.panel.pinned = JSON.stringify(L.keepPinned(iconsForm.pinned, iconsForm.tabs, keys))
                     }
-                    Own.IconPicker {
+                    IconPicker {
                         objectName: "settingsButtonPicker"
                         Layout.fillWidth: true
                         title: "Quick buttons"
@@ -1416,7 +1421,7 @@ QQC.ApplicationWindow {
             }
             Page {
                 title: "Addons"
-                Own.AddonsSettings {
+                AddonsSettings {
                     Layout.fillWidth: true
                     Layout.leftMargin: Kirigami.Units.largeSpacing * 3
                     Layout.rightMargin: Kirigami.Units.largeSpacing * 2
@@ -1435,7 +1440,7 @@ QQC.ApplicationWindow {
             }
             Page {
                 title: "Window layouts"
-                Own.TilingSettings {
+                TilingSettings {
                     Layout.fillWidth: true
                     Layout.leftMargin: Kirigami.Units.largeSpacing * 3
                     Layout.rightMargin: Kirigami.Units.largeSpacing * 2
@@ -1525,9 +1530,9 @@ QQC.ApplicationWindow {
         opacity: 0
         SequentialAnimation {
             id: flashAnim
-            NumberAnimation { target: flash; property: "opacity"; to: 1; duration: 120 }
+            NumberAnimation { target: flash; property: "opacity"; to: 1; duration: Motion.ms(120) }
             PauseAnimation { duration: 900 }
-            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 400 }
+            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: Motion.ms(400) }
         }
     }
 

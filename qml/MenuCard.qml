@@ -154,8 +154,8 @@ Item {
     property real offset: 0
     ParallelAnimation {
         id: slide
-        NumberAnimation { target: card; property: "offset"; from: card.coming * 36; to: 0; duration: 320; easing.type: Easing.OutCubic }
-        NumberAnimation { target: body; property: "opacity"; from: 0; to: 1; duration: 200; easing.type: Easing.OutQuad }
+        NumberAnimation { target: card; property: "offset"; from: card.coming * 36; to: 0; duration: Motion.ms(320); easing.type: Easing.OutCubic }
+        NumberAnimation { target: body; property: "opacity"; from: 0; to: 1; duration: Motion.ms(200); easing.type: Easing.OutQuad }
     }
 
     Item {
@@ -175,7 +175,7 @@ Item {
                 radius: 8
                 color: palette.windowText
                 opacity: backArea.containsMouse ? 0.12 : 0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
+                Behavior on opacity { NumberAnimation { duration: Motion.ms(150) } }
             }
             Kirigami.Icon {
                 x: 8
@@ -241,8 +241,8 @@ Item {
                 radius: 8
                 color: palette.accent
                 opacity: at && !blink ? 1 : 0
-                Behavior on y { enabled: glow.placed; NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
-                Behavior on opacity { NumberAnimation { duration: 90 } }
+                Behavior on y { enabled: glow.placed; NumberAnimation { duration: Motion.ms(130); easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Motion.ms(90) } }
             }
             Column {
                 id: list
@@ -257,7 +257,7 @@ Item {
                         required property int index
                         readonly property bool usable: modelData.enabled !== false
                         readonly property bool on: card.lit === index
-                        readonly property color ink: on ? "#ffffff" : palette.windowText
+                        readonly property color ink: on ? palette.highlightedText : palette.windowText
                         objectName: "menuEntry-" + modelData.id
                         width: list.width
                         height: modelData.separator ? 11 : card.rowHeight
@@ -306,7 +306,7 @@ Item {
                             anchors.rightMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             text: row.modelData.shortcut || ""
-                            color: row.on ? "#ffffff" : palette.placeholderText
+                            color: row.on ? palette.highlightedText : palette.placeholderText
                             opacity: row.usable ? row.on ? 0.85 : 1 : 0.5
                             font.pixelSize: 12
                         }
@@ -318,7 +318,7 @@ Item {
                             width: 12
                             height: 12
                             source: "go-next-symbolic"
-                            color: row.on ? "#ffffff" : palette.placeholderText
+                            color: row.on ? palette.highlightedText : palette.placeholderText
                             isMask: true
                         }
                         MouseArea {
@@ -339,7 +339,7 @@ Item {
             width: parent.width
             height: 26
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on opacity { NumberAnimation { duration: Motion.ms(150) } }
             gradient: Gradient {
                 GradientStop { position: 0; color: up ? palette.window : "transparent" }
                 GradientStop { position: 1; color: up ? "transparent" : palette.window }

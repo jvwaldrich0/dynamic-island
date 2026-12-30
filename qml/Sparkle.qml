@@ -25,7 +25,7 @@ Item {
         roundToIconSize: false
     }
     SequentialAnimation {
-        running: sparkle.busy && sparkle.visible && sparkle.own
+        running: sparkle.busy && sparkle.visible && sparkle.own && !Motion.reduced
         loops: Animation.Infinite
         alwaysRunToEnd: true
         ParallelAnimation {
@@ -75,7 +75,7 @@ Item {
     }
     // Finishes the turn it's in instead of jumping back.
     SequentialAnimation {
-        running: sparkle.busy && sparkle.visible && !sparkle.own
+        running: sparkle.busy && sparkle.visible && !sparkle.own && !Motion.reduced
         loops: Animation.Infinite
         alwaysRunToEnd: true
         ParallelAnimation {

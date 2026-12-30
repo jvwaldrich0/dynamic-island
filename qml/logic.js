@@ -640,8 +640,13 @@ function wantsDarkText(background) {
 }
 
 // The island's colours for a theme, or built around a custom background colour: its surfaces are
-// shades of it, and its text is dark or light, whichever reads better on it.
-function themeColors(light, custom) {
+// shades of it, and its text is dark or light, whichever reads better on it. With high contrast the
+// text and the lines each take a stronger colour of the same theme.
+function themeColors(light, custom, highContrast) {
+    if (highContrast) {
+        const c = themeColors(light, custom)
+        return Object.assign(c, { text: c.windowText, placeholderText: c.text, dark: c.placeholderText })
+    }
     if (custom) {
         const bg = Qt.color(custom)
         const dark = wantsDarkText(bg)

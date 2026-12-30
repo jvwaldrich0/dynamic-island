@@ -64,7 +64,7 @@ Item {
         running: false
         from: 0
         to: 1
-        duration: 380
+        duration: Motion.ms(380)
         easing.type: Easing.OutCubic
     }
     FrameAnimation {

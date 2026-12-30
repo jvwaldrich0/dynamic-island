@@ -43,7 +43,7 @@ Item {
         radius: Math.min(thumb.radius, width / 3, height / 3)
         color: thumb.accent
         border.color: Qt.lighter(thumb.accent, 1.35)
-        Behavior on opacity { NumberAnimation { duration: 140 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.ms(140) } }
         // Where it was stays put while it fades, and it comes up in place rather than sliding in.
         property rect goal: Qt.rect(0, 0, 0, 0)
         property bool slides: false
@@ -62,9 +62,9 @@ Item {
         y: goal.y
         width: goal.width
         height: goal.height
-        Behavior on x { enabled: glow.slides; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on y { enabled: glow.slides; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on width { enabled: glow.slides; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on height { enabled: glow.slides; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: glow.slides; NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
+        Behavior on y { enabled: glow.slides; NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: glow.slides; NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: glow.slides; NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
     }
 }

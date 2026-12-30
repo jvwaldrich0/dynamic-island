@@ -13,12 +13,12 @@ Item {
     // Old content leaves fast and the new one fades in after it, so they never overlap visibly.
     Behavior on opacity {
         SequentialAnimation {
-            PauseAnimation { duration: slide.shown ? 90 : 0 }
-            NumberAnimation { duration: slide.shown ? 180 : 90 }
+            PauseAnimation { duration: Motion.ms(slide.shown ? 90 : 0) }
+            NumberAnimation { duration: Motion.ms(slide.shown ? 180 : 90) }
         }
     }
     transform: Translate {
         x: slide.shown ? 0 : 12
-        Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: Motion.ms(200); easing.type: Easing.OutCubic } }
     }
 }

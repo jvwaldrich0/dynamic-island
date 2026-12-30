@@ -296,7 +296,7 @@ Item {
         // One animated value drives the name, spacing, padding and background together,
         // so the pill never lags behind the name sliding out.
         property real grow: selected ? 1 : 0
-        Behavior on grow { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+        Behavior on grow { NumberAnimation { duration: Motion.ms(280); easing.type: Easing.OutCubic } }
         readonly property bool lit: modelData.key === "more" && panel.menuOpen
         objectName: modelData.divider ? "" : "tab-" + (modelData.key)
         // Icons only; the open tab slides out to show its name.
@@ -315,7 +315,7 @@ Item {
             anchors.centerIn: parent
             spacing: 7 * grow
             scale: tabArea.pressed ? 0.88 : 1
-            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
+            Behavior on scale { NumberAnimation { duration: Motion.ms(120); easing.type: Easing.InOutQuad } }
             Kirigami.Icon {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 15
@@ -416,7 +416,7 @@ Item {
             height: 15
             source: "configure"
             scale: settingsArea.pressed ? 0.88 : 1
-            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
+            Behavior on scale { NumberAnimation { duration: Motion.ms(120); easing.type: Easing.InOutQuad } }
             color: palette.windowText
             isMask: true
         }
@@ -431,7 +431,7 @@ Item {
     Item {
         id: tabContent
         objectName: "tabContent"
-        NumberAnimation { id: tabFade; target: tabContent; property: "opacity"; from: 0; to: 1; duration: 200; easing.type: Easing.OutQuad }
+        NumberAnimation { id: tabFade; target: tabContent; property: "opacity"; from: 0; to: 1; duration: Motion.ms(200); easing.type: Easing.OutQuad }
         Connections {
             target: panel
             function onTabChanged() { tabFade.restart() }
@@ -773,7 +773,7 @@ Item {
         objectName: "undoBar"
         visible: opacity > 0
         opacity: panel.pendingUndo ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 150 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.ms(150) } }
         z: 20
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
@@ -915,7 +915,7 @@ Item {
                     width: 14
                     height: 14
                     source: menuRow.icon
-                    color: menuRow.lit ? "#ffffff" : palette.windowText
+                    color: menuRow.lit ? palette.highlightedText : palette.windowText
                     isMask: true
                 }
             }

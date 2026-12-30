@@ -8,7 +8,7 @@ QtObject {
     required property string location
 
     readonly property var defaults: ({
-        style: { look: "notch", accent: "#0a84ff", coverTint: true, liveBars: true, theme: "dark", translucent: false, color: "", opacity: -1 },
+        style: { look: "notch", accent: "#0a84ff", coverTint: true, liveBars: true, theme: "dark", translucent: false, color: "", opacity: -1, ownAccent: false, ownTheme: false },
         shape: { alwaysTime: true, height: 32, idleWidth: 180, compactWidth: 260, radius: 12, ears: 8, scale: 100, followScreen: true, scaleScreen: "", addonHeight: -1 },
         behaviour: { cycleSeconds: 6, swipeHoldSeconds: 15, pausedMinutes: 5, openOnHover: false, coverLookup: true, lyrics: true, pillLyrics: true, lyricSourcesOff: [], pauseOnUnplug: true },
         weather: { city: "", latitude: 0, longitude: 0, fahrenheit: false, country: "" },
@@ -46,6 +46,29 @@ QtObject {
         property string color: prefs.defaults.style.color
         // Percent, 20..100; -1 until first set (see L.islandOpacity).
         property int opacity: prefs.defaults.style.opacity
+        // The default accent or theme was picked by hand over the shared look's: a stored default alone doesn't say so.
+        property bool ownAccent: prefs.defaults.style.ownAccent
+        property bool ownTheme: prefs.defaults.style.ownTheme
+    }
+
+    // The look shared by the Waldrich desktop (WaldrichLook), empty without one. The accent and the theme
+    // follow it unless they were chosen here.
+    property var look: ({})
+    readonly property bool hasLook: !!look.mode
+    readonly property bool followsAccent: hasLook && !style.ownAccent && style.accent.toLowerCase() === defaults.style.accent
+    readonly property bool followsTheme: hasLook && !style.ownTheme && style.theme === defaults.style.theme
+    // What the island uses. accentInk is for text and icons on the accent.
+    readonly property string accent: followsAccent ? look.colors.accent : style.accent
+    readonly property string accentInk: followsAccent ? look.colors.onAccent : "#ffffff"
+    readonly property string theme: followsTheme ? look.mode : style.theme
+    // "" to follow the look.
+    function chooseAccent(accent) {
+        style.ownAccent = hasLook && accent !== ""
+        style.accent = accent || defaults.style.accent
+    }
+    function chooseTheme(theme) {
+        style.ownTheme = hasLook && theme !== ""
+        style.theme = theme || defaults.style.theme
     }
 
     property Settings shape: Settings {

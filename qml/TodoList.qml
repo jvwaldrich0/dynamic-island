@@ -196,7 +196,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: "✓"
-                        color: row.task.done ? "#ffffff" : palette.windowText
+                        color: row.task.done ? palette.highlightedText : palette.windowText
                         font.pixelSize: 11
                         visible: row.task.done || checkArea.containsMouse
                     }
@@ -343,7 +343,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 text: "↵"
-                color: "#ffffff"
+                color: palette.highlightedText
                 font.pixelSize: 14
             }
             MouseArea {

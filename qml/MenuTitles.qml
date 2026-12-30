@@ -21,8 +21,8 @@ Item {
     property real shift: 0
     ParallelAnimation {
         id: arrive
-        NumberAnimation { target: row; property: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutQuad }
-        NumberAnimation { target: titles; property: "shift"; from: 10; to: 0; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+        NumberAnimation { target: row; property: "opacity"; from: 0; to: 1; duration: Motion.ms(260); easing.type: Easing.OutQuad }
+        NumberAnimation { target: titles; property: "shift"; from: 10; to: 0; duration: Motion.ms(420); easing.type: Easing.OutBack; easing.overshoot: 1.2 }
     }
     Connections {
         target: titles.app
@@ -50,9 +50,9 @@ Item {
         radius: 7
         color: palette.windowText
         opacity: !titles.marked ? 0 : titles.opened ? 0.2 : 0.12
-        Behavior on x { enabled: titles.marked !== null && slides.running; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-        Behavior on width { enabled: titles.marked !== null && slides.running; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 150 } }
+        Behavior on x { enabled: titles.marked !== null && slides.running; NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: titles.marked !== null && slides.running; NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Motion.ms(150) } }
     }
     // It slides only from a title it was already on, not from where it was last seen.
     Timer { id: slides; interval: 280 }
@@ -81,7 +81,7 @@ Item {
                     height: parent.height
                     spacing: 6
                     scale: area.pressed ? 0.94 : 1
-                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
+                    Behavior on scale { NumberAnimation { duration: Motion.ms(120); easing.type: Easing.InOutQuad } }
                     Kirigami.Icon {
                         visible: title.modelData.id === "app" && titles.owner.options.icon
                         anchors.verticalCenter: parent.verticalCenter
