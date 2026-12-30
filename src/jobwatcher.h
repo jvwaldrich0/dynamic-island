@@ -27,8 +27,8 @@ public:
     static QVariantMap readProps(DBusMessage *update);
     // Sender and object path: one job.
     static QString key(DBusMessage *message);
-    // Asks the app of this job to stop it. path is what it gave as "vitroCancel": Plasma's own tracker lets nobody
-    // else ask, so only Vitro's apps can be stopped from here.
+    // Asks the app of this job to stop it. path is what it gave as "waldrichCancel": Plasma's own tracker lets nobody
+    // else ask, so only Waldrich's apps can be stopped from here.
     Q_INVOKABLE static void cancel(const QString &key, const QString &path);
 
 Q_SIGNALS:

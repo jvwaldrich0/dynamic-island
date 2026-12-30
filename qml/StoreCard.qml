@@ -1,7 +1,7 @@
 import QtQuick
 import "addons.js" as A
 
-// The Updates addon's popup: what waits, what is being done, and the way to Vitro Store, which shows the list before anything changes.
+// The Updates addon's popup: what waits, what is being done, and the way to Waldrich Store, which shows the list before anything changes.
 Column {
     id: card
     // StoreLink.state.
@@ -106,6 +106,6 @@ Column {
     Action {
         objectName: "storeOpen"
         page: card.now.active ? "job" : "updates"
-        text: card.now.active ? "Show it in Vitro Store" : card.now.count > 0 ? "See the list…" : "Open Vitro Store"
+        text: card.now.active ? "Show it in Waldrich Store" : card.now.count > 0 ? "See the list…" : "Open Waldrich Store"
     }
 }

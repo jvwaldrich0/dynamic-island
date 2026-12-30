@@ -324,7 +324,7 @@ FocusScope {
     signal notificationAction(int serverId, string key, string desktopEntry, string origin)
     // Scrolling up or down over the closed pill: steps of 5% speaker volume, positive is louder.
     signal volumeStep(int steps)
-    // "snooze" or "stop", on the alert of what rings in Vitro Clock.
+    // "snooze" or "stop", on the alert of what rings in Waldrich Clock.
     signal ringAnswered(string key)
     signal linkRequested(string url)
     signal jobCancelRequested(var job)

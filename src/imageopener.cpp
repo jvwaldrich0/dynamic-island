@@ -24,7 +24,7 @@ bool ImageOpener::open(const QString &file)
     if (url.isEmpty())
         return false;
     // It installs in ~/.local/bin, which isn't always in the PATH of the session.
-    const QString name = QStringLiteral("vitro-images");
+    const QString name = QStringLiteral("waldrich-images");
     QString app = QStandardPaths::findExecutable(name);
     if (app.isEmpty())
         app = QStandardPaths::findExecutable(name, {QDir::homePath() + QStringLiteral("/.local/bin")});

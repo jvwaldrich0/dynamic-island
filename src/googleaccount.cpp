@@ -19,7 +19,7 @@ constexpr int kTransferTimeoutMs = 30 * 1000;
 constexpr int kBrowserTimeoutMs = 5 * 60 * 1000;
 constexpr int kMaxRequestLine = 8 * 1024;
 constexpr int kMaxPages = 20;
-const QString kService = QStringLiteral("dynamic-island");
+const QString kService = QStringLiteral("waldrich-island");
 const QString kKey = QStringLiteral("google-calendar");
 
 QString randomText()

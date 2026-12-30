@@ -87,7 +87,7 @@ private Q_SLOTS:
     void testMonitorAndReaders()
     {
         SystemStats s;
-        // Vitro Monitor goes first, also from ~/.local/bin; then Plasma's own; then nothing.
+        // Waldrich Monitor goes first, also from ~/.local/bin; then Plasma's own; then nothing.
         QTemporaryDir home;
         const QByteArray path = qgetenv("PATH"), before = qgetenv("HOME");
         const auto program = [&](const QString &file) {
@@ -101,8 +101,8 @@ private Q_SLOTS:
         QCOMPARE(SystemStats::monitorName(), QString());
         program(QStringLiteral("bin/plasma-systemmonitor"));
         QCOMPARE(SystemStats::monitorName(), QStringLiteral("System Monitor"));
-        program(QStringLiteral(".local/bin/vitro-monitor"));
-        QCOMPARE(SystemStats::monitorName(), QStringLiteral("Vitro Monitor"));
+        program(QStringLiteral(".local/bin/waldrich-monitor"));
+        QCOMPARE(SystemStats::monitorName(), QStringLiteral("Waldrich Monitor"));
         qputenv("PATH", path);
         qputenv("HOME", before);
         // Two readers don't shorten each other's time.

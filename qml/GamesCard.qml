@@ -144,7 +144,7 @@ Column {
     }
     Text {
         objectName: "gamesOpen"
-        text: "Open Vitro Games"
+        text: "Open Waldrich Games"
         color: open.containsMouse ? palette.windowText : palette.accent
         font.pixelSize: 12
         Accessible.name: text

@@ -68,8 +68,8 @@ private Q_SLOTS:
                 keys << one.toMap().value(QStringLiteral("key")).toString();
             return keys;
         };
-        QCOMPARE(found("doors"), QStringList({QStringLiteral("vitro-games:steam:620"), QStringLiteral("vitro-games:gog:9")}));
-        QCOMPARE(found(" doors  TWO "), QStringList(QStringLiteral("vitro-games:steam:620")));
+        QCOMPARE(found("doors"), QStringList({QStringLiteral("waldrich-games:steam:620"), QStringLiteral("waldrich-games:gog:9")}));
+        QCOMPARE(found(" doors  TWO "), QStringList(QStringLiteral("waldrich-games:steam:620")));
         QCOMPARE(found("two nine"), QStringList());
         QCOMPARE(found("d"), QStringList()); // too little to say
         QCOMPARE(found("  "), QStringList());
@@ -116,7 +116,7 @@ private Q_SLOTS:
             QCOMPARE(titles(query), QStringList());
         const QVariantMap first = AppSearch::documents(paths, QStringLiteral("notes"), 9).at(0).toMap();
         QCOMPARE(first.value(QStringLiteral("subtitle")).toString(), QStringLiteral("~/Trip"));
-        QCOMPARE(first.value(QStringLiteral("key")).toString(), QStringLiteral("vitro-markdown:") + paths.at(0));
+        QCOMPARE(first.value(QStringLiteral("key")).toString(), QStringLiteral("waldrich-markdown:") + paths.at(0));
         QCOMPARE(AppSearch::documents(paths, QStringLiteral("notes"), 9).at(1).toMap().value(QStringLiteral("subtitle")).toString(), home + QStringLiteral("er"));
     }
 
@@ -129,8 +129,8 @@ private Q_SLOTS:
         script.write("#!/bin/sh\nprintf '%s|%s' $# \"$1\" > '" + opened.toUtf8() + "'\n");
         script.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
         script.close();
-        QDir().mkpath(m_home.filePath(QStringLiteral("config/vitro-markdown")));
-        QSettings(m_home.filePath(QStringLiteral("config/vitro-markdown/vitro-markdown.conf")), QSettings::IniFormat).setValue(QStringLiteral("recent"), QStringList{path});
+        QDir().mkpath(m_home.filePath(QStringLiteral("config/waldrich-markdown")));
+        QSettings(m_home.filePath(QStringLiteral("config/waldrich-markdown/waldrich-markdown.conf")), QSettings::IniFormat).setValue(QStringLiteral("recent"), QStringList{path});
         const auto find = [](AppSearch &search) {
             search.prepare();
             search.clear();
@@ -138,15 +138,15 @@ private Q_SLOTS:
             for (int i = 0; i < 100 && (i < 5 || search.querying()); ++i)
                 QTest::qWait(50);
             for (const QVariant &result : search.results())
-                if (result.toMap().value(QStringLiteral("runner")).toString() == QLatin1String("vitro-markdown"))
+                if (result.toMap().value(QStringLiteral("runner")).toString() == QLatin1String("waldrich-markdown"))
                     return result.toMap().value(QStringLiteral("key")).toString();
             return QString();
         };
         AppSearch search;
         QCOMPARE(find(search), QString()); // The app isn't installed.
-        QFile file(m_home.filePath(QStringLiteral("data/applications/io.github.jvwaldrich0.VitroMarkdown.desktop")));
+        QFile file(m_home.filePath(QStringLiteral("data/applications/lu.waldrich.Markdown.desktop")));
         QVERIFY(file.open(QIODevice::WriteOnly));
-        file.write("[Desktop Entry]\nType=Application\nName=Vitro Markdown\nIcon=folder\nExec=" + app.toUtf8() + " %f\n");
+        file.write("[Desktop Entry]\nType=Application\nName=Waldrich Markdown\nIcon=folder\nExec=" + app.toUtf8() + " %f\n");
         file.close();
         QTRY_VERIFY_WITH_TIMEOUT(!find(search).isEmpty(), 10000);
         search.run(find(search));

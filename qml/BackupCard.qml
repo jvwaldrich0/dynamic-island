@@ -1,7 +1,7 @@
 import QtQuick
 import "logic.js" as L
 
-// The Last backup addon's popup: when it was, what is wrong, a backup now, and the way to Vitro Backup, where files are brought back.
+// The Last backup addon's popup: when it was, what is wrong, a backup now, and the way to Waldrich Backup, where files are brought back.
 Column {
     id: card
     // BackupLink.state.
@@ -104,7 +104,7 @@ Column {
         Action {
             objectName: "backupOpen"
             page: "overview"
-            text: card.now.made ? "Open Vitro Backup" : "Set it up…"
+            text: card.now.made ? "Open Waldrich Backup" : "Set it up…"
         }
         Action {
             objectName: "backupRestore"

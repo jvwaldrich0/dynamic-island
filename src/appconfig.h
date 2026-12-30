@@ -3,7 +3,7 @@
 #include <QObject>
 #include <qqmlintegration.h>
 
-// Owns ~/.config/dynamic-island.conf, which may hold secret calendar links, so it is kept private (0600).
+// Owns ~/.config/waldrich-island.conf, which may hold secret calendar links, so it is kept private (0600).
 class AppConfig : public QObject
 {
     Q_OBJECT

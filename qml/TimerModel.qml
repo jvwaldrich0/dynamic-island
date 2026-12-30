@@ -9,7 +9,7 @@ QtObject {
     readonly property bool paused: pausedRemainingMs > 0
     signal finished()
 
-    // ClockLink. With Vitro Clock installed the timers are the ones there: this shows the picked one, or
+    // ClockLink. With Waldrich Clock installed the timers are the ones there: this shows the picked one, or
     // the next to end, and the clock rings. One that was started here before that ends here.
     property var link: null
     property bool own: false

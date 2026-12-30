@@ -8,12 +8,12 @@
 
 QString AppConfig::defaultPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/dynamic-island.conf");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/waldrich-island.conf");
 }
 
 QString AppConfig::autostartPath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/autostart/dynamic-island.desktop");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/autostart/waldrich-island.desktop");
 }
 
 AppConfig::AppConfig(QObject *parent)
@@ -47,7 +47,7 @@ void AppConfig::setAutostart(bool on)
         QFile file(entry);
         if (!file.open(QIODevice::WriteOnly))
             return;
-        file.write("[Desktop Entry]\nType=Application\nName=Dynamic Island\nComment=Song and controls at the top of the screen\nExec=");
+        file.write("[Desktop Entry]\nType=Application\nName=Island\nComment=Song and controls at the top of the screen\nExec=");
         file.write(QCoreApplication::applicationFilePath().toUtf8());
         file.write("\nIcon=media-playback-start\nTerminal=false\nX-KDE-autostart-after=panel\n");
     } else {

@@ -260,8 +260,8 @@ private Q_SLOTS:
         tiler.setProperty("handler", QVariant::fromValue<QObject *>(&tiling));
         tiler.setEnabled(true);
         const auto call = [](const QString &method, const QString &text) {
-            auto m = QDBusMessage::createMethodCall(QStringLiteral("io.github.jvwaldrich0.DynamicIsland.Tiling"), QStringLiteral("/Tiling"),
-                                                    QStringLiteral("io.github.jvwaldrich0.DynamicIsland.Tiling"), method);
+            auto m = QDBusMessage::createMethodCall(QStringLiteral("lu.waldrich.Island.Tiling"), QStringLiteral("/Tiling"),
+                                                    QStringLiteral("lu.waldrich.Island.Tiling"), method);
             m << text;
             return QDBusConnection::sessionBus().call(m, QDBus::BlockWithGui, 2000);
         };

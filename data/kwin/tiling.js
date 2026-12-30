@@ -2,9 +2,9 @@
 // dragged only KWin gets the pointer, so this reports where it is, and puts the window where the
 // island says when it's let go. It also has the keyboard shortcuts, which move windows the same way.
 // Everything goes over D-Bus as JSON text; see qml/Tiling.qml for the other end.
-const SERVICE = "io.github.jvwaldrich0.DynamicIsland.Tiling";
+const SERVICE = "lu.waldrich.Island.Tiling";
 const PATH = "/Tiling";
-const IFACE = "io.github.jvwaldrich0.DynamicIsland.Tiling";
+const IFACE = "lu.waldrich.Island.Tiling";
 
 // The window being dragged, and where it was when that began.
 let dragged = null;
@@ -30,7 +30,7 @@ function topWithoutIsland(o, area) {
     let top = g.y;
     for (const w of workspace.windowList()) {
         const f = w.frameGeometry;
-        if (w.dock && !w.hidden && w.resourceClass !== "dynamic-island" && f.width > f.height && f.y <= top + 1 && f.y + f.height > top
+        if (w.dock && !w.hidden && w.resourceClass !== "waldrich-island" && f.width > f.height && f.y <= top + 1 && f.y + f.height > top
             && f.x < g.x + g.width && f.x + f.width > g.x)
             top = f.y + f.height;
     }
@@ -156,7 +156,7 @@ workspace.windowList().forEach(watch);
 // A shortcut: the island gets the windows on screen and answers with [{ id, x, y, w, h }].
 function ask(action) {
     const active = workspace.activeWindow;
-    const windows = workspace.stackingOrder.filter(w => usable(w) && !w.minimized && w.resourceClass !== "dynamic-island"
+    const windows = workspace.stackingOrder.filter(w => usable(w) && !w.minimized && w.resourceClass !== "waldrich-island"
         && (w.onAllDesktops || w.desktops.indexOf(workspace.currentDesktop) >= 0)).reverse();
     callDBus(SERVICE, PATH, IFACE, "act", JSON.stringify({
         action: action,

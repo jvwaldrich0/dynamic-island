@@ -1,4 +1,4 @@
 post_install() {
   echo ':: Speak to it (Meta+Space) needs faster-whisper and its model in your home.'
-  echo '   Run this once, as yourself, not with sudo (about 1.6 GB):  dynamic-island-whisper'
+  echo '   Run this once, as yourself, not with sudo (about 1.6 GB):  waldrich-island-whisper'
 }

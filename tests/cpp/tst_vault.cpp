@@ -11,11 +11,11 @@
 
 using namespace Qt::StringLiterals;
 
-// Vitro KeePass, with two entries.
+// Waldrich KeePass, with two entries.
 class FakeVault : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "io.github.jvwaldrich0.VitroKeepass")
+    Q_CLASSINFO("D-Bus Interface", "lu.waldrich.Keepass")
 public:
     bool open = true, allowed = true;
     int left = 0;
@@ -59,7 +59,7 @@ class TestVault : public QObject
 {
     Q_OBJECT
     FakeVault m_app;
-    const QString m_name = u"io.github.jvwaldrich0.VitroKeepass"_s;
+    const QString m_name = u"lu.waldrich.Keepass"_s;
     void start() { QVERIFY(QDBusConnection::sessionBus().registerService(m_name)); }
 
 private Q_SLOTS:

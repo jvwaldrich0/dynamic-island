@@ -472,10 +472,10 @@ void SystemStats::refreshNetworkName()
 
 namespace
 {
-// Vitro Monitor installs in ~/.local/bin, which isn't always in the PATH of the session.
-QString vitroMonitor()
+// Waldrich Monitor installs in ~/.local/bin, which isn't always in the PATH of the session.
+QString waldrichMonitor()
 {
-    const QString name = QStringLiteral("vitro-monitor");
+    const QString name = QStringLiteral("waldrich-monitor");
     const QString found = QStandardPaths::findExecutable(name);
     return found.isEmpty() ? QStandardPaths::findExecutable(name, {QDir::homePath() + QStringLiteral("/.local/bin")}) : found;
 }
@@ -483,15 +483,15 @@ QString vitroMonitor()
 
 QString SystemStats::monitorName()
 {
-    return !vitroMonitor().isEmpty()                                                          ? QStringLiteral("Vitro Monitor")
+    return !waldrichMonitor().isEmpty()                                                          ? QStringLiteral("Waldrich Monitor")
         : !QStandardPaths::findExecutable(QStringLiteral("plasma-systemmonitor")).isEmpty() ? QStringLiteral("System Monitor")
                                                                                               : QString();
 }
 
 void SystemStats::openMonitor()
 {
-    const QString vitro = vitroMonitor();
-    QProcess::startDetached(vitro.isEmpty() ? QStringLiteral("plasma-systemmonitor") : vitro, {});
+    const QString monitor = waldrichMonitor();
+    QProcess::startDetached(monitor.isEmpty() ? QStringLiteral("plasma-systemmonitor") : monitor, {});
 }
 
 void SystemStats::reset()

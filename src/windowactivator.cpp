@@ -28,7 +28,7 @@ QString quoted(const QString &s)
     return QString::fromUtf8(json.mid(1, json.size() - 2));
 }
 
-const QString kName = QStringLiteral("dynamic-island-activate");
+const QString kName = QStringLiteral("waldrich-island-activate");
 const QString kPath = QStringLiteral("/WindowActivator");
 
 bool isSafeEntry(const QString &desktopEntry)
@@ -101,7 +101,7 @@ QString WindowActivator::hintFromOrigin(const QString &origin)
 QString WindowActivator::script(const QString &desktopEntry, const QString &titleHint, const QString &replyTo)
 {
     const QString miss = replyTo.isEmpty() ? QString()
-        : QStringLiteral("else {\n    callDBus(%1, %2, \"io.github.jvwaldrich0.DynamicIsland.WindowActivator\", \"noWindow\", %3);\n}\n")
+        : QStringLiteral("else {\n    callDBus(%1, %2, \"lu.waldrich.Island.WindowActivator\", \"noWindow\", %3);\n}\n")
               .arg(quoted(replyTo), quoted(kPath), quoted(desktopEntry));
     return QStringLiteral(
                "const entry = %1.toLowerCase();\n"

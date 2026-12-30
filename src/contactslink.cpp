@@ -113,12 +113,12 @@ QVariantList ContactsLink::results(const QByteArray &answer)
         QStringList under{o.value(QStringLiteral("company")).toString(), phone, mail};
         under.removeAll(QString());
         list << QVariantMap{
-            {QStringLiteral("key"), QString(QStringLiteral("vitro-contacts:") + QString::number(o.value(QStringLiteral("id")).toInteger()))},
-            {QStringLiteral("runner"), QStringLiteral("vitro-contacts")},
+            {QStringLiteral("key"), QString(QStringLiteral("waldrich-contacts:") + QString::number(o.value(QStringLiteral("id")).toInteger()))},
+            {QStringLiteral("runner"), QStringLiteral("waldrich-contacts")},
             {QStringLiteral("title"), o.value(QStringLiteral("name")).toString()},
             {QStringLiteral("subtitle"), under.join(QStringLiteral(" · "))},
-            {QStringLiteral("category"), QStringLiteral("Vitro Contacts")},
-            {QStringLiteral("icon"), QStringLiteral("io.github.jvwaldrich0.VitroContacts")},
+            {QStringLiteral("category"), QStringLiteral("Waldrich Contacts")},
+            {QStringLiteral("icon"), QStringLiteral("lu.waldrich.Contacts")},
             {QStringLiteral("actions"), actions},
         };
     }

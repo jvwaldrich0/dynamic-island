@@ -10,7 +10,7 @@ QString SoundPlayer::find(const QString &file)
 {
     const QString path = file.startsWith(QLatin1String("file:"))
         ? QUrl(file).toLocalFile()
-        : QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("dynamic-island/") + file);
+        : QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("waldrich-island/") + file);
     return QFileInfo(path).isFile() ? path : QString();
 }
 

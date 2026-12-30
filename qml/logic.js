@@ -356,13 +356,13 @@ function countdownText(ms) {
     return formatTime(Math.ceil(ms / 1000) * 1000000)
 }
 
-// What rings in Vitro Clock (ClockLink.rings), as a notification that stays until it is answered.
+// What rings in Waldrich Clock (ClockLink.rings), as a notification that stays until it is answered.
 function ringAlert(rings, snoozeMinutes, hour12) {
     const first = rings[0]
     const title = ringTitle(first, hour12)
     const others = rings.slice(1).map(r => ringTitle(r, hour12))
     return {
-        kind: "notification", ring: true, urgency: 2, app: "Vitro Clock", desktopEntry: "io.github.jvwaldrich0.VitroClock", icon: "io.github.jvwaldrich0.VitroClock",
+        kind: "notification", ring: true, urgency: 2, app: "Waldrich Clock", desktopEntry: "lu.waldrich.Clock", icon: "lu.waldrich.Clock",
         title: title,
         body: others.length ? "And also: " + others.join(", ") : first.kind === "timer" ? "The time is up" : first.label ? clockTime(new Date(first.due), hour12) : "It's time",
         buttons: [{ key: "snooze", label: snoozeLabel(rings, snoozeMinutes) }, { key: "stop", label: rings.length > 1 ? "Stop all" : "Stop" }]
@@ -423,7 +423,7 @@ function activities(hasPlayer, timerActive, hasJobs, hasGame) {
     return list
 }
 
-// Vitro Games holds the notices because somebody asked for it, so also over a full-screen game: only critical ones come through.
+// Waldrich Games holds the notices because somebody asked for it, so also over a full-screen game: only critical ones come through.
 function gameHolds(state, critical) {
     return !!state.holding && !critical
 }
@@ -432,11 +432,11 @@ function playTime(ms) {
     const mins = Math.max(0, Math.floor(ms / 60000))
     return mins < 60 ? mins + " min" : Math.floor(mins / 60) + " h " + String(mins % 60).padStart(2, "0") + " min"
 }
-// One that is hidden in Vitro Games has no name here.
+// One that is hidden in Waldrich Games has no name here.
 function gameName(game) {
     return game && game.name || "A game"
 }
-// The firewall, as Vitro Firewall tells it. "none": without the part that protects. "trouble": it is on and doesn't do what it says.
+// The firewall, as Waldrich Firewall tells it. "none": without the part that protects. "trouble": it is on and doesn't do what it says.
 function firewallKind(state) {
     return !state.installed || !state.answers ? "none" : state.on && !state.works ? "trouble" : state.until ? "trial" : state.on ? "on" : "off"
 }
@@ -445,12 +445,12 @@ function firewallSaid(state) { return FIREWALL_SAID[firewallKind(state)] }
 function secondsTo(until, nowMs) { return Math.max(0, Math.ceil((until - nowMs) / 1000)) }
 // The question whether everything still works after a change. It has seconds to be answered.
 function firewallAsks(n) {
-    return n.desktopEntry === "io.github.jvwaldrich0.VitroFirewall" && (n.buttons || []).some(b => b.key === "keep")
+    return n.desktopEntry === "lu.waldrich.Firewall" && (n.buttons || []).some(b => b.key === "keep")
 }
 
 const GAME_TROUBLE = { "unknown": "It isn't installed any more", "away": "Its disk isn't there", "launcher": "Its launcher isn't installed any more" }
 function gameTrouble(why) {
-    return Object.keys(GAME_TROUBLE).includes(why) ? GAME_TROUBLE[why] : "Vitro Games says it couldn't be started"
+    return Object.keys(GAME_TROUBLE).includes(why) ? GAME_TROUBLE[why] : "Waldrich Games says it couldn't be started"
 }
 
 // A name for a calendar link that leaves out its secret part.
@@ -1112,7 +1112,7 @@ function privateOutput(name, port, formFactor) {
 // events: CalendarSource.upNext() maps; fired: ids already shown. Returns { id, title, link, minutes } or null.
 function eventReminder(events, now, fired) {
     for (const e of events || []) {
-        // Vitro Calendar reminds of its own, when the person asked for it.
+        // Waldrich Calendar reminds of its own, when the person asked for it.
         if (e.allDay || e.reminds)
             continue
         const start = new Date(e.start).getTime()
@@ -1183,7 +1183,7 @@ function recordingApps(streams) {
         if (s.virtualStream)
             continue
         const name = streamAppName(s)
-        if (name && name !== "dynamic-island" && name !== "plasmashell" && !names.includes(name))
+        if (name && name !== "waldrich-island" && name !== "plasmashell" && !names.includes(name))
             names.push(name)
     }
     return names
@@ -1198,26 +1198,26 @@ function privacyText(mic, camera) {
     return parts.join(" · ")
 }
 
-var VITRO_JOBS = { "extract": "Extracting Files", "compress": "Compressing", "convert": "Converting", "install": "Installing", "update": "Updating", "remove": "Removing" }
+var WALDRICH_JOBS = { "extract": "Extracting Files", "compress": "Compressing", "convert": "Converting", "install": "Installing", "update": "Updating", "remove": "Removing" }
 
 // Jobs are the progress reports apps send to Plasma's job tracker; each update carries only what changed.
 function jobMerge(job, props, nowMs) {
     const next = Object.assign({ startMs: nowMs }, job, props)
-    // Vitro's apps title theirs in the system's language, and tell apart what they do here.
-    if (Object.keys(VITRO_JOBS).includes(next.vitroJob))
-        next.title = VITRO_JOBS[next.vitroJob]
+    // Waldrich's apps title theirs in the system's language, and tell apart what they do here.
+    if (Object.keys(WALDRICH_JOBS).includes(next.waldrichJob))
+        next.title = WALDRICH_JOBS[next.waldrichJob]
     if (next.percent !== undefined)
         next.percent = Math.max(0, Math.min(100, Number(next.percent) || 0))
     return next
 }
 
-// What Vitro Backup is doing, as one more job. It isn't one of Plasma's: a copy that runs by itself each day needs no notice there.
+// What Waldrich Backup is doing, as one more job. It isn't one of Plasma's: a copy that runs by itself each day needs no notice there.
 var BACKUP_JOBS = { "backup": "Backing up", "restore": "Restoring", "clean": "Removing old backups", "repair": "Repairing the backups" }
 function backupJob(state) {
     if (!state || !state.kind)
         return null
     // Before and after the copying it says no percent, and its bytes are of the step before.
-    return { title: Object.keys(BACKUP_JOBS).includes(state.kind) ? BACKUP_JOBS[state.kind] : "Checking the backups", descriptionValue1: state.target || "Backups", percent: Math.max(0, state.percent), processedBytes: state.bytes, totalBytes: state.percent < 0 ? 0 : state.total, vitroCancel: "backup" }
+    return { title: Object.keys(BACKUP_JOBS).includes(state.kind) ? BACKUP_JOBS[state.kind] : "Checking the backups", descriptionValue1: state.target || "Backups", percent: Math.max(0, state.percent), processedBytes: state.bytes, totalBytes: state.percent < 0 ? 0 : state.total, waldrichCancel: "backup" }
 }
 
 // Local paths come in raw, so only URLs drop their query and get decoded.

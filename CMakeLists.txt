@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(dynamic-island LANGUAGES CXX)
+project(waldrich-island LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -23,41 +23,41 @@ find_package(LayerShellQt REQUIRED)
 find_package(Qt6Keychain REQUIRED)
 qt_standard_project_setup(REQUIRES 6.8)
 
-qt_add_executable(dynamic-island src/main.cpp src/x11window.h src/x11window.cpp)
-qt_add_qml_module(dynamic-island
+qt_add_executable(waldrich-island src/main.cpp src/x11window.h src/x11window.cpp)
+qt_add_qml_module(waldrich-island
     URI Island
     SOURCES src/networkcontrol.h src/networkcontrol.cpp src/proxysettings.h src/proxysettings.cpp src/inputregion.h src/inputregion.cpp src/notifier.h src/notifier.cpp src/systemstatus.h src/systemstatus.cpp src/systemstats.h src/systemstats.cpp src/appconfig.h src/appconfig.cpp src/calendarsource.h src/calendarsource.cpp src/googleaccount.h src/googleaccount.cpp src/clipboardhistory.h src/clipboardhistory.cpp src/notesstore.h src/notesstore.cpp src/todostore.h src/todostore.cpp src/clocklink.h src/clocklink.cpp src/calendarlink.h src/calendarlink.cpp src/contactslink.h src/contactslink.cpp src/logslink.h src/logslink.cpp src/diskslink.h src/diskslink.cpp src/storelink.h src/storelink.cpp src/backuplink.h src/backuplink.cpp src/gameslink.h src/gameslink.cpp src/firewalllink.h src/firewalllink.cpp src/networklink.h src/networklink.cpp src/vaultlink.h src/vaultlink.cpp src/covercolor.h src/covercolor.cpp src/blursettings.h src/blursettings.cpp src/windowactivator.h src/windowactivator.cpp src/imageopener.h src/imageopener.cpp src/converter.h src/converter.cpp src/notificationwatcher.h src/notificationwatcher.cpp src/notificationlog.h src/notificationlog.cpp src/bluetoothwatcher.h src/bluetoothwatcher.cpp src/plasmasettings.h src/plasmasettings.cpp src/camerawatcher.h src/camerawatcher.cpp src/capslockwatcher.h src/capslockwatcher.cpp src/updateswatcher.h src/updateswatcher.cpp src/jobwatcher.h src/jobwatcher.cpp src/kwinscript.h src/kwinscript.cpp src/fullscreenwatcher.h src/fullscreenwatcher.cpp src/windowtiler.h src/windowtiler.cpp src/panelshortcut.h src/panelshortcut.cpp src/appsearch.h src/appsearch.cpp src/claudechat.h src/claudechat.cpp src/voiceinput.h src/voiceinput.cpp src/mpriseeks.h src/mpriseeks.cpp src/soundplayer.h src/soundplayer.cpp src/trayhost.h src/trayhost.cpp src/traymenu.h src/traymenu.cpp src/claudeusage.h src/claudeusage.cpp src/codexusage.h src/codexusage.cpp src/virtualdesktops.h src/virtualdesktops.cpp src/kdeconnect.h src/kdeconnect.cpp src/nvidiastats.h src/nvidiastats.cpp src/usersession.h src/usersession.cpp src/appmenu.h src/appmenu.cpp src/screenbrightness.h src/screenbrightness.cpp src/nightlight.h src/nightlight.cpp
     QML_FILES qml/Main.qml qml/logic.js qml/PlayerSource.qml qml/MprisPlayers.qml qml/Bars.qml qml/Island.qml qml/ControlButton.qml qml/CoverArt.qml qml/MusicPlayer.qml qml/HomePanel.qml qml/TimerModel.qml qml/TimerCard.qml qml/QuickButtons.qml qml/weather.js qml/WeatherSource.qml qml/WeatherCard.qml qml/MonthCalendar.qml qml/UpNext.qml qml/MusicCard.qml qml/Prefs.qml qml/Tape.qml qml/TimerTab.qml qml/Pill.qml qml/PixelCat.qml qml/IdleArt.qml qml/VolumeSlider.qml qml/Mixer.qml qml/SoundSource.qml qml/SettingsWindow.qml qml/ClipboardTab.qml qml/NotesTab.qml qml/AlertView.qml qml/ShelfTab.qml qml/QuickLinksTab.qml qml/ColorTab.qml qml/JobsModel.qml qml/JobTile.qml qml/JobRow.qml qml/JobsCard.qml qml/FailuresCard.qml qml/DisksCard.qml qml/StoreCard.qml qml/BackupCard.qml qml/GamesCard.qml qml/FirewallCard.qml qml/NotificationHistory.qml qml/NotificationsTab.qml qml/TodoList.qml qml/VaultTab.qml qml/LyricsSource.qml qml/LyricsView.qml qml/UpdatesTab.qml qml/Slide.qml qml/TourCard.qml qml/PillMenu.qml qml/PeekSeekBar.qml qml/LivePosition.qml qml/CoverFlyer.qml qml/HoursCard.qml qml/catholic.js qml/HoursSource.qml qml/RosaryModel.qml qml/RosaryTab.qml qml/SystemTab.qml qml/addons.js qml/NotchShape.qml qml/AddonBar.qml qml/TopBar.qml qml/AddonPod.qml qml/AddonChip.qml qml/AddonsSettings.qml qml/AddonArranger.qml qml/AddonPopup.qml qml/GpuCard.qml qml/ProfileCard.qml qml/SessionCard.qml qml/IslandPanel.qml qml/TrayIcons.qml qml/UsageDetail.qml qml/DesktopMarks.qml qml/PhoneCard.qml qml/market.js qml/PriceSource.qml qml/NewsSource.qml qml/PriceTicker.qml qml/PriceIcon.qml qml/BluetoothCard.qml qml/BluetoothTab.qml qml/NetworkTab.qml qml/IconPicker.qml qml/DeviceRow.qml qml/SlideSwitch.qml qml/PricesCard.qml qml/UsageRing.qml qml/ActiveApp.qml qml/MenuTitles.qml qml/MenuCard.qml qml/tiles.js qml/Tiling.qml qml/LayoutThumb.qml qml/TileChoices.qml qml/TileOverlay.qml qml/LayoutEditor.qml qml/LayoutEditorWindow.qml qml/TilingSettings.qml qml/search.js qml/SearchBox.qml qml/chat.js qml/Conversation.qml qml/Sparkle.qml qml/ChatTurn.qml qml/ChatCard.qml qml/ChatWindow.qml qml/LightCard.qml
 )
-target_include_directories(dynamic-island PRIVATE src)
-qt_add_resources(dynamic-island "kwin" PREFIX "/" FILES data/voice.py data/kwin/fullscreen.js data/kwin/tiling.js data/cross.svg data/rosary.svg)
+target_include_directories(waldrich-island PRIVATE src)
+qt_add_resources(waldrich-island "kwin" PREFIX "/" FILES data/voice.py data/kwin/fullscreen.js data/kwin/tiling.js data/cross.svg data/rosary.svg)
 # The coins of the Market prices addon (K.COINS).
 file(GLOB COINS RELATIVE ${CMAKE_SOURCE_DIR} CONFIGURE_DEPENDS data/coins/*.svg)
-qt_add_resources(dynamic-island "coins" PREFIX "/" FILES ${COINS})
+qt_add_resources(waldrich-island "coins" PREFIX "/" FILES ${COINS})
 file(GLOB NETWORK RELATIVE ${CMAKE_SOURCE_DIR} CONFIGURE_DEPENDS data/network/*.svg)
-qt_add_resources(dynamic-island "network" PREFIX "/" FILES ${NETWORK})
-qt_add_shaders(dynamic-island "shaders" PREFIX "/" FILES shaders/aurora.frag shaders/wave.frag shaders/fireflies.frag)
-target_link_libraries(dynamic-island PRIVATE Qt6::Widgets Qt6::Quick Qt6::DBus Qt6::Network Qt6::Concurrent KF6::CalendarCore KF6::GuiAddons KF6::ConfigCore KF6::IdleTime KF6::GlobalAccel KF6::WindowSystem KF6::Runner KF6::Service KF6::KIOGui Plasma::Activities Plasma::ActivitiesStats PkgConfig::DBUS1 PkgConfig::XCB LayerShellQt::Interface qt6keychain)
+qt_add_resources(waldrich-island "network" PREFIX "/" FILES ${NETWORK})
+qt_add_shaders(waldrich-island "shaders" PREFIX "/" FILES shaders/aurora.frag shaders/wave.frag shaders/fireflies.frag)
+target_link_libraries(waldrich-island PRIVATE Qt6::Widgets Qt6::Quick Qt6::DBus Qt6::Network Qt6::Concurrent KF6::CalendarCore KF6::GuiAddons KF6::ConfigCore KF6::IdleTime KF6::GlobalAccel KF6::WindowSystem KF6::Runner KF6::Service KF6::KIOGui Plasma::Activities Plasma::ActivitiesStats PkgConfig::DBUS1 PkgConfig::XCB LayerShellQt::Interface qt6keychain)
 
 include(GNUInstallDirs)
-install(TARGETS dynamic-island)
+install(TARGETS waldrich-island)
 # Made by tools/chimes.py.
-install(DIRECTORY data/chimes DESTINATION ${CMAKE_INSTALL_DATADIR}/dynamic-island)
+install(DIRECTORY data/chimes DESTINATION ${CMAKE_INSTALL_DATADIR}/waldrich-island)
 
 # Speak to it (Meta+Space) needs faster-whisper and its model in the user's home. A package installs the
 # tool for each user to run once; installing for yourself runs it too, unless WHISPER is off.
 option(WHISPER "Install faster-whisper and its model for the current user on cmake --install" ON)
-install(PROGRAMS tools/whisper.sh DESTINATION ${CMAKE_INSTALL_BINDIR} RENAME dynamic-island-whisper)
+install(PROGRAMS tools/whisper.sh DESTINATION ${CMAKE_INSTALL_BINDIR} RENAME waldrich-island-whisper)
 if(WHISPER)
     install(CODE "set(whisper_script \"${CMAKE_SOURCE_DIR}/tools/whisper.sh\")")
     install(CODE [[
         execute_process(COMMAND id -u OUTPUT_VARIABLE uid OUTPUT_STRIP_TRAILING_WHITESPACE)
         if(NOT "$ENV{DESTDIR}" STREQUAL "" OR uid STREQUAL "0")
-            message(STATUS "Voice: each user runs dynamic-island-whisper once to set it up")
+            message(STATUS "Voice: each user runs waldrich-island-whisper once to set it up")
         else()
             execute_process(COMMAND bash "${whisper_script}" RESULT_VARIABLE failed)
             if(failed)
-                message(WARNING "Voice wasn't set up. Everything else is installed; run dynamic-island-whisper to try again.")
+                message(WARNING "Voice wasn't set up. Everything else is installed; run waldrich-island-whisper to try again.")
             endif()
         endif()
     ]])
@@ -69,8 +69,8 @@ add_test(NAME qml COMMAND ${QMLTESTRUNNER} -input ${CMAKE_SOURCE_DIR}/tests -imp
 # Hidden window: the tests simulate the mouse, and a visible one pops up on screen and catches the real pointer.
 set_tests_properties(qml PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
-configure_file(data/dynamic-island.desktop.in dynamic-island.desktop @ONLY)
-install(FILES ${CMAKE_BINARY_DIR}/dynamic-island.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+configure_file(data/waldrich-island.desktop.in waldrich-island.desktop @ONLY)
+install(FILES ${CMAKE_BINARY_DIR}/waldrich-island.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 
 find_package(Qt6 REQUIRED COMPONENTS Test)
 # A private session bus, so the fake players never meet the real ones.
@@ -91,13 +91,13 @@ qt_add_executable(tst_calendar tests/cpp/tst_calendar.cpp src/calendarsource.cpp
 target_include_directories(tst_calendar PRIVATE src)
 target_link_libraries(tst_calendar PRIVATE Qt6::Test Qt6::Network Qt6::DBus Qt6::Qml Qt6::Concurrent KF6::CalendarCore qt6keychain)
 add_test(NAME cpp_calendar COMMAND tst_calendar)
-# On a bus of its own, with a made-up Vitro Calendar: never the real one.
+# On a bus of its own, with a made-up Waldrich Calendar: never the real one.
 qt_add_executable(tst_calendarlink tests/cpp/tst_calendarlink.cpp src/calendarsource.cpp src/calendarsource.h src/calendarlink.cpp src/calendarlink.h src/contactslink.cpp src/contactslink.h src/googleaccount.cpp src/googleaccount.h)
 target_include_directories(tst_calendarlink PRIVATE src)
 target_link_libraries(tst_calendarlink PRIVATE Qt6::Test Qt6::Network Qt6::DBus Qt6::Qml Qt6::Concurrent KF6::CalendarCore qt6keychain)
 add_test(NAME cpp_calendarlink COMMAND dbus-run-session --config-file=${CMAKE_SOURCE_DIR}/tests/cpp/bus.conf -- $<TARGET_FILE:tst_calendarlink>)
 
-# The same with a made-up Vitro Contacts.
+# The same with a made-up Waldrich Contacts.
 qt_add_executable(tst_contactslink tests/cpp/tst_contactslink.cpp src/calendarsource.cpp src/calendarsource.h src/calendarlink.cpp src/calendarlink.h src/contactslink.cpp src/contactslink.h src/googleaccount.cpp src/googleaccount.h src/appsearch.cpp src/appsearch.h src/gameslink.cpp src/gameslink.h)
 target_include_directories(tst_contactslink PRIVATE src)
 target_link_libraries(tst_contactslink PRIVATE Qt6::Test Qt6::Network Qt6::Gui Qt6::DBus Qt6::Qml Qt6::Concurrent KF6::CalendarCore KF6::Runner KF6::Service KF6::KIOGui Plasma::Activities Plasma::ActivitiesStats qt6keychain)
@@ -123,17 +123,17 @@ qt_add_executable(tst_todo tests/cpp/tst_todo.cpp src/todostore.cpp src/todostor
 target_include_directories(tst_todo PRIVATE src)
 target_link_libraries(tst_todo PRIVATE Qt6::Test Qt6::DBus Qt6::Qml)
 add_test(NAME cpp_todo COMMAND tst_todo)
-# On a bus of its own, with a made-up Vitro Clock: never the real one.
+# On a bus of its own, with a made-up Waldrich Clock: never the real one.
 qt_add_executable(tst_clock tests/cpp/tst_clock.cpp src/clocklink.cpp src/clocklink.h)
 target_include_directories(tst_clock PRIVATE src)
 target_link_libraries(tst_clock PRIVATE Qt6::Test Qt6::DBus Qt6::Qml)
 add_test(NAME cpp_clock COMMAND dbus-run-session --config-file=${CMAKE_SOURCE_DIR}/tests/cpp/bus.conf -- $<TARGET_FILE:tst_clock>)
-# The same with a made-up Vitro Logs.
+# The same with a made-up Waldrich Logs.
 qt_add_executable(tst_logslink tests/cpp/tst_logslink.cpp src/logslink.cpp src/logslink.h)
 target_include_directories(tst_logslink PRIVATE src)
 target_link_libraries(tst_logslink PRIVATE Qt6::Test Qt6::DBus Qt6::Qml)
 add_test(NAME cpp_logslink COMMAND dbus-run-session --config-file=${CMAKE_SOURCE_DIR}/tests/cpp/bus.conf -- $<TARGET_FILE:tst_logslink>)
-# The same with a made-up Vitro Cleaner.
+# The same with a made-up Waldrich Cleaner.
 qt_add_executable(tst_diskslink tests/cpp/tst_diskslink.cpp src/diskslink.cpp src/diskslink.h)
 target_include_directories(tst_diskslink PRIVATE src)
 target_link_libraries(tst_diskslink PRIVATE Qt6::Test Qt6::DBus Qt6::Qml)
@@ -163,7 +163,7 @@ qt_add_executable(tst_networklink tests/cpp/tst_networklink.cpp src/networklink.
 target_include_directories(tst_networklink PRIVATE src)
 target_link_libraries(tst_networklink PRIVATE Qt6::Test Qt6::DBus Qt6::Qml)
 add_test(NAME cpp_networklink COMMAND dbus-run-session --config-file=${CMAKE_SOURCE_DIR}/tests/cpp/bus.conf -- $<TARGET_FILE:tst_networklink>)
-# On a bus of its own, with a made-up Vitro KeePass: never the real one.
+# On a bus of its own, with a made-up Waldrich KeePass: never the real one.
 qt_add_executable(tst_vault tests/cpp/tst_vault.cpp src/vaultlink.cpp src/vaultlink.h)
 target_include_directories(tst_vault PRIVATE src)
 target_link_libraries(tst_vault PRIVATE Qt6::Test Qt6::DBus Qt6::Qml)
@@ -245,3 +245,10 @@ qt_add_executable(tst_network tests/cpp/tst_network.cpp src/networkcontrol.cpp s
 target_include_directories(tst_network PRIVATE src)
 target_link_libraries(tst_network PRIVATE Qt6::Test Qt6::DBus Qt6::Qml KF6::ConfigCore)
 add_test(NAME cpp_network COMMAND dbus-run-session --config-file=${CMAKE_SOURCE_DIR}/tests/cpp/bus.conf -- $<TARGET_FILE:tst_network>)
+
+# The default global shortcuts, as registered with KGlobalAccel (no daemon needed to read them back).
+qt_add_executable(tst_panelshortcut tests/cpp/tst_panelshortcut.cpp src/panelshortcut.cpp src/panelshortcut.h)
+target_include_directories(tst_panelshortcut PRIVATE src)
+target_link_libraries(tst_panelshortcut PRIVATE Qt6::Test Qt6::Gui Qt6::Qml KF6::GlobalAccel)
+add_test(NAME cpp_panelshortcut COMMAND dbus-run-session -- $<TARGET_FILE:tst_panelshortcut>)
+set_tests_properties(cpp_panelshortcut PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

@@ -2,7 +2,7 @@ import QtQuick
 import "logic.js" as L
 
 // The Firewall addon's popup: whether it protects, the switch, the answer to a change on trial, who was kept out last, and the way to
-// Vitro Firewall, where the rules are.
+// Waldrich Firewall, where the rules are.
 Column {
     id: card
     // FirewallLink.state, and whether it waits for the password.
@@ -112,7 +112,7 @@ Column {
         Action {
             objectName: "firewallOpen"
             what: "firewall"
-            text: card.now.set ? "Open Vitro Firewall" : "Set it up…"
+            text: card.now.set ? "Open Waldrich Firewall" : "Set it up…"
         }
         Action {
             objectName: "firewallPrograms"

@@ -7,7 +7,7 @@
 #include <QTimer>
 #include <algorithm>
 
-static const QList<QKeySequence> kSearchKeys{QKeySequence(Qt::ALT | Qt::Key_Space)};
+static const QList<QKeySequence> kSearchKeys{QKeySequence(Qt::Key_Meta), QKeySequence(Qt::ALT | Qt::Key_Space)};
 
 PanelShortcut::PanelShortcut(QObject *parent)
     : QObject(parent)

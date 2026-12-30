@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-label="Dynamic Island for KDE Plasma 6, on Wayland and X11">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-label="Waldrich Island for KDE Plasma 6, on Wayland and X11">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c2340"/><stop offset=".55" stop-color="#3b2f6b"/><stop offset="1" stop-color="#7a3a78"/></linearGradient>
     <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#2b1055"/><stop offset=".55" stop-color="#d53a78"/><stop offset="1" stop-color="#ffb06b"/></linearGradient>
@@ -14,7 +14,7 @@
     <g font-family="Noto Sans, Segoe UI, Helvetica, Arial, sans-serif">
       <text x="300" y="46" font-size="22" font-weight="600" fill="#fff">09:41</text>
       <text x="432" y="46" font-size="22" font-weight="600" fill="#fff">Paper Lanterns</text>
-      <text x="600" y="194" font-size="68" font-weight="700" fill="#fff" text-anchor="middle">Dynamic Island</text>
+      <text x="600" y="194" font-size="68" font-weight="700" fill="#fff" text-anchor="middle">Waldrich Island</text>
       <text x="600" y="240" font-size="27" fill="#d5d0e6" text-anchor="middle">Music, alerts and your day at the top of KDE Plasma</text>
     </g>
   </g>

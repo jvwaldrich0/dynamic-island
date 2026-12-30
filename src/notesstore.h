@@ -5,7 +5,7 @@
 #include <QVariantList>
 #include <qqmlintegration.h>
 
-// One plain text file per note in ~/.local/share/dynamic-island/notes. Other programs may change them too.
+// One plain text file per note in ~/.local/share/waldrich-island/notes. Other programs may change them too.
 class NotesStore : public QObject
 {
     Q_OBJECT
@@ -26,7 +26,7 @@ public:
     // Blank text deletes the note.
     Q_INVOKABLE void write(const QString &id, const QString &text);
 
-    // Vitro Notepad opens the file of the note itself, so there is only one of it.
+    // Waldrich Notepad opens the file of the note itself, so there is only one of it.
     Q_INVOKABLE static bool canOpen();
     Q_INVOKABLE bool open(const QString &id) const;
 

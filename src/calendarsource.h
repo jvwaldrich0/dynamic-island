@@ -24,9 +24,9 @@ class CalendarSource : public QObject
     Q_PROPERTY(QStringList urls READ urls WRITE setUrls NOTIFY changed)
     // Its main calendar counts as one more, when it is signed in. May be null.
     Q_PROPERTY(GoogleAccount *account READ account WRITE setAccount NOTIFY changed)
-    // The calendars of Vitro Calendar show along, each event once. May be null.
+    // The calendars of Waldrich Calendar show along, each event once. May be null.
     Q_PROPERTY(CalendarLink *link READ link WRITE setLink NOTIFY changed)
-    // The birthdays of Vitro Contacts show along. May be null.
+    // The birthdays of Waldrich Contacts show along. May be null.
     Q_PROPERTY(ContactsLink *contacts READ contacts WRITE setContacts NOTIFY changed)
     Q_PROPERTY(bool needsSignIn READ needsSignIn NOTIFY changed)
     Q_PROPERTY(bool configured READ isConfigured NOTIFY changed)
@@ -46,7 +46,7 @@ public:
         QString link;
         // The description's first line, short ("Public holiday" or "Observance" in Google's holiday calendars).
         QString note;
-        // Vitro Calendar reminds of it.
+        // Waldrich Calendar reminds of it.
         bool reminds = false;
     };
 
@@ -99,7 +99,7 @@ private:
 
     bool linked() const { return m_link && m_link->linked(); }
     bool hasBirthdays() const { return m_contacts && m_contacts->hasBirthdays(); }
-    // What the island gets by itself: what Vitro Calendar has up to date isn't asked for twice.
+    // What the island gets by itself: what Waldrich Calendar has up to date isn't asked for twice.
     bool usesAccount() const { return m_account && m_account->isSignedIn() && !(linked() && m_link->coversGoogle(m_account->email())); }
     QStringList wanted() const;
     bool onlyLinked() const { return (linked() || hasBirthdays()) && wanted().isEmpty() && !usesAccount(); }

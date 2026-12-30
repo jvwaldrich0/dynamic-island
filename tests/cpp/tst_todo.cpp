@@ -11,7 +11,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 
-// Answers like Vitro Tasks.
+// Answers like Waldrich Tasks.
 class FakeApp : public QObject
 {
     Q_OBJECT

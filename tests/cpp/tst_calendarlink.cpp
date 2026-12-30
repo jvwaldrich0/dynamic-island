@@ -9,14 +9,14 @@
 #include <QTcpSocket>
 #include <QTest>
 
-static const QString Name = QStringLiteral("test.VitroCalendar");
+static const QString Name = QStringLiteral("test.WaldrichCalendar");
 static QString s(const char *text) { return QString::fromUtf8(text); }
 
-// Answers like Vitro Calendar.
+// Answers like Waldrich Calendar.
 class FakeApp : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "test.VitroCalendar")
+    Q_CLASSINFO("D-Bus Interface", "test.WaldrichCalendar")
 
 public:
     QJsonArray events, accounts, calendars;

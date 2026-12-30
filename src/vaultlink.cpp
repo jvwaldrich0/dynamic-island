@@ -16,14 +16,14 @@ using namespace Qt::StringLiterals;
 
 namespace
 {
-const QString kApp = u"io.github.jvwaldrich0.VitroKeepass"_s;
+const QString kApp = u"lu.waldrich.Keepass"_s;
 const QString kPath = u"/Vault"_s;
 
 QString findProgram()
 {
     // Its installer puts it in ~/.local/bin, which the session's PATH may not have.
-    const QString found = QStandardPaths::findExecutable(u"vitro-keepass"_s);
-    return found.isEmpty() ? QStandardPaths::findExecutable(u"vitro-keepass"_s, {QDir::homePath() + u"/.local/bin"_s}) : found;
+    const QString found = QStandardPaths::findExecutable(u"waldrich-keepass"_s);
+    return found.isEmpty() ? QStandardPaths::findExecutable(u"waldrich-keepass"_s, {QDir::homePath() + u"/.local/bin"_s}) : found;
 }
 }
 

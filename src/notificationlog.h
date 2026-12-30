@@ -4,7 +4,7 @@
 #include <QVariantList>
 #include <qqmlintegration.h>
 
-// The saved notification history, one JSON array in ~/.local/share/dynamic-island/notifications.json.
+// The saved notification history, one JSON array in ~/.local/share/waldrich-island/notifications.json.
 // The rules (what is kept, for how long) live in logic.js; this only reads and writes the file.
 class NotificationLog : public QObject
 {

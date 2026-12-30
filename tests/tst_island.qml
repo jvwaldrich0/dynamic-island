@@ -146,14 +146,14 @@ Item {
             tryCompare(island, "height", 22 + 42)
             // Only what says it can be stopped has the button.
             verify(!findChild(island, "jobCancel").visible)
-            island.jobs = jobsOf(1, { key: ":1.5 /job", vitroCancel: "/a/Job1" })
+            island.jobs = jobsOf(1, { key: ":1.5 /job", waldrichCancel: "/a/Job1" })
             const button = findChild(island, "jobCancel")
             tryCompare(button, "visible", true)
             const asked = []
-            island.jobCancelRequested.connect(job => asked.push(job.key + job.vitroCancel))
+            island.jobCancelRequested.connect(job => asked.push(job.key + job.waldrichCancel))
             mousePress(button)
             // Its numbers change while it's held.
-            island.jobs = jobsOf(1, { key: ":1.5 /job", vitroCancel: "/a/Job1", percent: 70 })
+            island.jobs = jobsOf(1, { key: ":1.5 /job", waldrichCancel: "/a/Job1", percent: 70 })
             mouseRelease(button)
             compare(asked, [":1.5 /job/a/Job1"])
             verify(!island.open)

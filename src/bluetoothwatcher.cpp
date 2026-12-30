@@ -18,7 +18,7 @@ const QString kProps = QStringLiteral("org.freedesktop.DBus.Properties");
 const QString kDevice = QStringLiteral("org.bluez.Device1");
 const QString kAdapter = QStringLiteral("org.bluez.Adapter1");
 const QString kPairing = QStringLiteral("bluedevil-wizard");
-const QString kAgentPath = QStringLiteral("/dynamicisland/BluetoothAgent");
+const QString kAgentPath = QStringLiteral("/waldrichisland/BluetoothAgent");
 constexpr int kScanMs = 30000;
 
 QDBusPendingCall callAgentManager(const QString &method, const QVariantList &more = {})

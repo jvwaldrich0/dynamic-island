@@ -23,7 +23,7 @@ Window {
 
     color: "transparent"
     flags: Qt.FramelessWindowHint
-    title: "Dynamic Island answers"
+    title: "Island answers"
     x: screen ? screen.virtualX : 0
     y: screen ? screen.virtualY : 0
     width: screen ? screen.width : 1600

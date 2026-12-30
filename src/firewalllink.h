@@ -4,7 +4,7 @@
 #include <QVariantMap>
 #include <qqmlintegration.h>
 
-// The firewall of Vitro Firewall, told by its service over D-Bus. The service says when something changed, asks for the password of an
+// The firewall of Waldrich Firewall, told by its service over D-Bus. The service says when something changed, asks for the password of an
 // administrator through its engine, and sends the notices. The island shows and asks: it changes no rule itself.
 class FirewallLink : public QObject
 {
@@ -20,7 +20,7 @@ class FirewallLink : public QObject
 
 public:
     // app: the D-Bus name of the service, another one in tests.
-    explicit FirewallLink(QObject *parent = nullptr, const QString &app = QStringLiteral("io.github.jvwaldrich0.VitroFirewall"));
+    explicit FirewallLink(QObject *parent = nullptr, const QString &app = QStringLiteral("lu.waldrich.Firewall"));
 
     QVariantMap state() const { return m_state; }
     bool asking() const { return m_asking; }

@@ -17,7 +17,7 @@
 #include <QUuid>
 
 ClipboardHistory::ClipboardHistory(QObject *parent)
-    : ClipboardHistory(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/dynamic-island/clipboard"), true, parent)
+    : ClipboardHistory(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/waldrich-island/clipboard"), true, parent)
 {
 }
 

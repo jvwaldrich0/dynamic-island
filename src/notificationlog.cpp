@@ -9,7 +9,7 @@
 #include <QStandardPaths>
 
 NotificationLog::NotificationLog(QObject *parent)
-    : NotificationLog(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/dynamic-island/notifications.json"), parent)
+    : NotificationLog(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/waldrich-island/notifications.json"), parent)
 {
 }
 

@@ -7,8 +7,8 @@
 
 class QDBusPendingCallWatcher;
 
-// The To-Do list, kept in ~/.local/share/dynamic-island/todo.json in the order tasks were added.
-// With Vitro Tasks installed it is the tasks that are due today or overdue there, over D-Bus.
+// The To-Do list, kept in ~/.local/share/waldrich-island/todo.json in the order tasks were added.
+// With Waldrich Tasks installed it is the tasks that are due today or overdue there, over D-Bus.
 class TodoStore : public QObject
 {
     Q_OBJECT
@@ -45,7 +45,7 @@ public:
     // Tasks from the first To-Do version, kept as JSON ([{text, done}]) in QSettings; returns how many.
     Q_INVOKABLE int importJson(const QString &json);
     // Moves the first version's list over once: it sat in QSettings' default file, which (with no
-    // organisation name set) is ~/.config/Unknown Organization/dynamic-island.conf. Only an empty
+    // organisation name set) is ~/.config/Unknown Organization/waldrich-island.conf. Only an empty
     // store takes it; the old entry is removed either way. Returns how many tasks came over.
     Q_INVOKABLE int importLegacy(const QString &path = QString());
     static QString legacyPath();

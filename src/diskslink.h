@@ -4,7 +4,7 @@
 #include <QVariantList>
 #include <qqmlintegration.h>
 
-// The free space of the disks, told by Vitro Cleaner over D-Bus. It looks every few minutes and says when it changed: nothing is asked in between.
+// The free space of the disks, told by Waldrich Cleaner over D-Bus. It looks every few minutes and says when it changed: nothing is asked in between.
 class DisksLink : public QObject
 {
     Q_OBJECT
@@ -17,7 +17,7 @@ class DisksLink : public QObject
 
 public:
     // app: the D-Bus name of the service, another one in tests.
-    explicit DisksLink(QObject *parent = nullptr, const QString &app = QStringLiteral("io.github.jvwaldrich0.VitroCleaner"));
+    explicit DisksLink(QObject *parent = nullptr, const QString &app = QStringLiteral("lu.waldrich.Cleaner"));
 
     QVariantList disks() const { return m_disks; }
     bool notices() const { return m_notices; }

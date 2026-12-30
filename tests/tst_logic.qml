@@ -54,7 +54,7 @@ TestCase {
         compare(r.minutes, 5)
         compare(r.link, "https://meet.google.com/x")
         compare(L.eventReminder(list, now, [r.id]), null)
-        // Vitro Calendar reminds of this one itself.
+        // Waldrich Calendar reminds of this one itself.
         compare(L.eventReminder(list.map(e => Object.assign({ reminds: true }, e)), now, []), null)
         compare(L.eventReminder([ev("Started", "2026-12-11T08:59:00")], now, []), null)
     }
@@ -190,7 +190,7 @@ TestCase {
     function test_recording_apps() {
         const streams = [
             { client: { name: "Discord" }, properties: {}, virtualStream: false },
-            { client: { name: "dynamic-island" }, properties: {}, virtualStream: false },
+            { client: { name: "waldrich-island" }, properties: {}, virtualStream: false },
             { client: null, properties: { "application.name": "OBS" }, virtualStream: false },
             { client: { name: "plasmashell" }, properties: {}, virtualStream: false },
             { client: { name: "Discord" }, properties: {}, virtualStream: false },
@@ -280,7 +280,7 @@ TestCase {
                 ["on", "off", "trial", "trouble", "trouble", "none", "none"])
         compare(L.firewallKind({}), "none")
         compare([[5000, 0], [5000, 1], [5000, 4001], [5000, 5000], [5000, 9000]].map(at => L.secondsTo(...at)), [5, 5, 1, 0, 0])
-        const asks = { desktopEntry: "io.github.jvwaldrich0.VitroFirewall", buttons: [{ key: "keep" }, { key: "undo" }] }
+        const asks = { desktopEntry: "lu.waldrich.Firewall", buttons: [{ key: "keep" }, { key: "undo" }] }
         compare([asks, Object.assign({}, asks, { buttons: [{ key: "allow" }] }), Object.assign({}, asks, { buttons: undefined }), Object.assign({}, asks, { desktopEntry: "other" })]
                 .map(n => L.firewallAsks(n)), [true, false, false, false])
     }
@@ -469,23 +469,23 @@ TestCase {
         compare(none.shown, [])
     }
 
-    // Vitro's apps say what they do in the system's language, and in one word that is always the same.
-    function test_jobs_of_vitro() {
-        const extract = L.jobMerge({}, { title: "Extraindo", vitroJob: "extract", descriptionValue1: "/home/ana/a.zip", descriptionValue2: "/home/ana/a" }, 5)
+    // Waldrich's apps say what they do in the system's language, and in one word that is always the same.
+    function test_jobs_of_waldrich() {
+        const extract = L.jobMerge({}, { title: "Extraindo", waldrichJob: "extract", descriptionValue1: "/home/ana/a.zip", descriptionValue2: "/home/ana/a" }, 5)
         compare(extract.title, "Extracting Files")
         compare(L.jobName(extract), "a.zip")
         compare(L.jobDoneTitle(L.jobMerge(extract, { percent: 100 }, 9)), "Extracted")
-        const compress = L.jobMerge({}, { title: "Compactando", vitroJob: "compress", descriptionValue1: "/home/ana/Photos", descriptionValue2: "/home/ana/Photos.zip" }, 5)
+        const compress = L.jobMerge({}, { title: "Compactando", waldrichJob: "compress", descriptionValue1: "/home/ana/Photos", descriptionValue2: "/home/ana/Photos.zip" }, 5)
         compare(L.jobName(compress), "Photos.zip")
         compare(L.jobDoneTitle(compress), "Compressed")
         compare(L.jobFailTitle(compress), "Compression failed")
-        const convert = L.jobMerge({}, { title: "Convertendo", vitroJob: "convert", descriptionValue1: "/home/ana/a.png" }, 5)
+        const convert = L.jobMerge({}, { title: "Convertendo", waldrichJob: "convert", descriptionValue1: "/home/ana/a.png" }, 5)
         compare(L.jobName(convert), "a.png")
         compare(L.jobDoneTitle(convert), "Converted")
         compare(L.jobFailTitle(convert), "Conversion failed")
-        const store = L.jobMerge({}, { title: "O sistema", vitroJob: "update", descriptionValue1: "O sistema" }, 5)
+        const store = L.jobMerge({}, { title: "O sistema", waldrichJob: "update", descriptionValue1: "O sistema" }, 5)
         compare(L.jobName(store) + ", " + store.title, "O sistema, Updating")
-        compare(L.jobMerge({}, { title: "Copying", vitroJob: "toString" }, 5).title, "Copying")
+        compare(L.jobMerge({}, { title: "Copying", waldrichJob: "toString" }, 5).title, "Copying")
         compare(L.backupJob({}), null)
         compare(L.backupJob({ made: true, kind: "" }), null)
         const backup = L.jobMerge({}, L.backupJob({ kind: "backup", percent: 40, target: "Blue disk", bytes: 4e9, total: 1e10 }), 5)

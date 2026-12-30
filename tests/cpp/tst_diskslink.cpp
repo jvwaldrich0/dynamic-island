@@ -5,13 +5,13 @@
 #include <QSignalSpy>
 #include <QTest>
 
-static const QString Name = QStringLiteral("test.VitroCleaner");
+static const QString Name = QStringLiteral("test.WaldrichCleaner");
 
-// Answers like the service of Vitro Cleaner.
+// Answers like the service of Waldrich Cleaner.
 class FakeCleaner : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "test.VitroCleaner")
+    Q_CLASSINFO("D-Bus Interface", "test.WaldrichCleaner")
 
 public:
     QByteArray state = "{}";

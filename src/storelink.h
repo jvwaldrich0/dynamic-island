@@ -4,7 +4,7 @@
 #include <QVariantMap>
 #include <qqmlintegration.h>
 
-// The updates that wait and what is being installed, told by Vitro Store over D-Bus. Its service says when something changed:
+// The updates that wait and what is being installed, told by Waldrich Store over D-Bus. Its service says when something changed:
 // nothing is asked in between.
 class StoreLink : public QObject
 {
@@ -17,7 +17,7 @@ class StoreLink : public QObject
 
 public:
     // app: the D-Bus name of the service, another one in tests.
-    explicit StoreLink(QObject *parent = nullptr, const QString &app = QStringLiteral("io.github.jvwaldrich0.VitroStore"));
+    explicit StoreLink(QObject *parent = nullptr, const QString &app = QStringLiteral("lu.waldrich.Store"));
 
     QVariantMap state() const { return m_state; }
 

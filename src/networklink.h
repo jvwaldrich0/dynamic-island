@@ -4,7 +4,7 @@
 #include <QStringList>
 #include <qqmlintegration.h>
 
-// Vitro Network: the devices that are new in the network, told by its service over D-Bus, and its window. The service only runs when the
+// Waldrich Network: the devices that are new in the network, told by its service over D-Bus, and its window. The service only runs when the
 // person turned it on there, says when something changed, and sends the notices itself. The island asks nothing of the network.
 class NetworkLink : public QObject
 {
@@ -18,7 +18,7 @@ class NetworkLink : public QObject
 
 public:
     // app: the D-Bus name of the service, another one in tests.
-    explicit NetworkLink(QObject *parent = nullptr, const QString &app = QStringLiteral("io.github.jvwaldrich0.VitroNetwork"));
+    explicit NetworkLink(QObject *parent = nullptr, const QString &app = QStringLiteral("lu.waldrich.Network"));
 
     bool installed() const { return m_installed; }
     QStringList fresh() const { return m_fresh; }

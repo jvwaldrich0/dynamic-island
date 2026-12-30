@@ -12,7 +12,7 @@ class KModifierKeyInfo;
 class WindowTiler : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "io.github.jvwaldrich0.DynamicIsland.Tiling")
+    Q_CLASSINFO("D-Bus Interface", "lu.waldrich.Island.Tiling")
     QML_ELEMENT
 
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged)

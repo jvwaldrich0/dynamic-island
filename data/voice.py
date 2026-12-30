@@ -45,7 +45,7 @@ def last_word(audio):
 
 
 def listen(stopped):
-    recorder = subprocess.Popen(["pw-record", "-P", '{ application.name = "dynamic-island" }', "--raw", "--rate", str(RATE), "--channels", "1", "--format", "s16", "-"],
+    recorder = subprocess.Popen(["pw-record", "-P", '{ application.name = "waldrich-island" }', "--raw", "--rate", str(RATE), "--channels", "1", "--format", "s16", "-"],
                                 stdout=subprocess.PIPE)
     audio = np.zeros(0, np.float32)
     heard = False

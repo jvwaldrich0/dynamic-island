@@ -63,10 +63,10 @@ private Q_SLOTS:
         QCOMPARE(store.read(id), QStringLiteral("theirs"));
     }
 
-    void testOpensTheFileInVitroNotepad()
+    void testOpensTheFileInWaldrichNotepad()
     {
         QTemporaryDir dir;
-        QFile app(dir.filePath(QStringLiteral("vitro-notepad")));
+        QFile app(dir.filePath(QStringLiteral("waldrich-notepad")));
         QVERIFY(app.open(QIODevice::WriteOnly));
         app.write("#!/bin/sh\nprintf %s \"$1\" > \"$0.asked\"\n");
         app.close();
@@ -77,7 +77,7 @@ private Q_SLOTS:
         const QString id = store.newId();
         QVERIFY(NotesStore::canOpen());
         QVERIFY(!store.open(id)); // nothing was written yet
-        QVERIFY(!store.open(QStringLiteral("../vitro-notepad")));
+        QVERIFY(!store.open(QStringLiteral("../waldrich-notepad")));
         store.write(id, QStringLiteral("x"));
         QVERIFY(store.open(id));
         QFile asked(app.fileName() + QStringLiteral(".asked"));
