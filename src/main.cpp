@@ -3,6 +3,7 @@
 #include <KWindowSystem>
 #include <LayerShellQt/Window>
 #include <QApplication>
+#include <QDBusConnection>
 #include <QOpenGLContext>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
@@ -14,6 +15,13 @@ int main(int argc, char *argv[])
     // KGlobalAccel files the shortcut under this app in System Settings → Shortcuts.
     app.setDesktopFileName(QStringLiteral("waldrich-island"));
     app.setApplicationDisplayName(QStringLiteral("Island"));
+
+    // One island per session: a second one would be drawn on top of the first. Without a bus, open anyway.
+    auto bus = QDBusConnection::sessionBus();
+    if (bus.isConnected() && !bus.registerService(QStringLiteral("lu.waldrich.Island.Instance"))) {
+        qWarning("Island is already open.");
+        return 0;
+    }
 
     // Closing the settings window must not quit the island.
     app.setQuitOnLastWindowClosed(false);
