@@ -284,7 +284,7 @@ It shows the same as the island's panel, below the strip at the top and beside a
 
 | | |
 |---|---|
-| **Parts** | Quick buttons, notifications, calendar, to-do and timer. Drag them into the order you want, or use <kbd>↑</kbd> and <kbd>↓</kbd>, and switch each one on or off. |
+| **Parts** | Quick buttons, notifications, calendar, to-do and timer, and at the left an [assistant](#assistant). Drag them into the order you want, or use <kbd>↑</kbd> and <kbd>↓</kbd>, and switch each one on or off. |
 | **Options** | Which quick buttons, how tall the notifications and the to-do list get before they scroll, whether the calendar has what's next below it, and the width of the sidebars. |
 | **Open it** | With its block beside the island; with a shortcut you choose in System Settings → Shortcuts → Island (none at first); or, if you turn it on, by pushing the pointer against that edge of the screen. |
 | **Close it** | With the block or the shortcut again, <kbd>Esc</kbd>, a click in another window, or by moving the pointer away for a moment. The pin keeps it open until you close it. |
@@ -293,6 +293,27 @@ It shows the same as the island's panel, below the strip at the top and beside a
 - The edge does nothing where a dock or a panel is on that side, hidden or not, where another screen begins, or while a window is dragged there to tile it.
 - A dock that hides itself keeps no room free, so the sidebar opens at the edge of the screen there, in the dock's place.
 - Turned off, there is nothing of it: no window and nothing running. Closed, there is no window either.
+
+### Assistant
+
+The left sidebar can have an assistant to ask and talk to. It's switched off until you turn it on in Settings → Sidebars → Left sidebar, and no one is chosen to answer until you do.
+
+<div align="center">
+<img src="docs/assistant.webp" alt="The left sidebar with a question to the assistant and its answer: a list, a link and a box with a command to copy" width="720">
+</div>
+
+| Who answers | What it needs | Where what you type goes |
+|---|---|---|
+| **Claude Code** | Claude Code, installed and signed in | Anthropic, through your own Claude Code; it counts towards your plan's limits |
+| **Ollama** | An [Ollama](https://ollama.com) that runs, with a model. The island doesn't install or start it | Nowhere, with the usual address on this computer |
+| **Anthropic's API** | A key of yours | Anthropic, which charges the account of the key |
+| **Another provider** | An address that speaks as OpenAI's chat completions do, and its key if it wants one | That address |
+
+- It only talks: it gets no tools, can't run commands or search the web, and sees nothing of the computer. Only what you type and the conversation so far are sent.
+- A key is kept in the system's wallet, for the address it was typed for, and nowhere else. It's only sent over https, or to this computer, and never on to where a server redirects.
+- The conversation is kept in memory, also while the sidebar is closed. **+** starts a new one, and so does choosing another provider; the old one is gone then.
+- Answers are shown as text: pictures and HTML in them aren't loaded, and a link opens only when you click it.
+- It was tried with made-up servers and a made-up Claude Code, not yet with a real provider.
 
 ## Network
 
@@ -508,6 +529,7 @@ The island has no account of its own. What you write and what you copy stays on 
 | Is the internet up? | ping.archlinux.org, once a minute while Wi-Fi is on | Nothing else |
 | Claude usage (off by default) | Anthropic, by running your own Claude Code's `/usage` every 5 minutes | Whatever Claude Code sends; the island never opens your sign-in |
 | Ask Claude in the search (off by default) | Anthropic, by running your own Claude Code, only when you press Enter on it or speak to it | Your question, as text and never the sound, and the conversation in that window. Claude Code runs without your settings and with no tools but its web search. With the terminal on, also the names of your installed apps, the commands it runs and what they print. The island never opens your sign-in |
+| The assistant in the sidebar (off by default) | The one you choose: Anthropic, through your Claude Code or with your key; an Ollama; or an address you type. Only when you send a question, and for the list of models while you set it up | What you type and the conversation so far, and your key to the address it's for |
 | Crypto prices (off by default) | [Kraken](https://www.kraken.com), every 5 minutes | The symbols you follow |
 | Metal prices (off by default) | [gold-api.com](https://gold-api.com), every 10 minutes | The metals you follow |
 | B3 stocks (off by default) | [brapi.dev](https://brapi.dev), every 30 minutes or more, and once at each start for the logos | The symbols you follow and your own key |

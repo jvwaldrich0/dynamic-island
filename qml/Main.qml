@@ -5,6 +5,7 @@ import Island
 import "logic.js" as L
 import "catholic.js" as C
 import "addons.js" as A
+import "sidebar.js" as S
 
 Window {
     id: root
@@ -145,6 +146,7 @@ Window {
         shortcuts: shortcuts
         search: appSearch
         chat: claudeChat
+        assistant: sidebars.item ? sidebars.item.assistant : null
         blur: blurSettings
         tray: trayHost
         assistants: [claudeUsage, codexUsage]
@@ -445,6 +447,7 @@ Window {
         sourceComponent: Sidebars {
             prefs: sidebars.uses.prefs
             island: sidebars.uses.island
+            assistant: assistantHub.item
             screen: root.home
             zoom: root.zoom
             // On Wayland what the island keeps free is left out already.
@@ -455,10 +458,17 @@ Window {
                 addonBar.now = new Date()
                 SystemStatus.refresh()
                 calendarSource.refreshIfStale()
+                if (assistantHub.item)
+                    assistantHub.item.look()
             }
             onSettingsRequested: root.showSettings("Sidebars")
             onTabRequested: tab => island.openTabFromKeyboard(tab)
             onKeyboardLeft: handingBack.restart()
+            Loader {
+                id: assistantHub
+                active: ["left", "right"].some(s => S.partOn(prefs, s, "assistant"))
+                sourceComponent: AssistantHub { prefs: sidebars.uses.prefs }
+            }
             Loader {
                 active: ["left", "right"].some(s => prefs.sidebars[s] && prefs.sidebars[s + "Edge"])
                 sourceComponent: EdgeWatcher {

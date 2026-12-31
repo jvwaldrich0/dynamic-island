@@ -9,6 +9,8 @@ Item {
     required property var island
     // Sidebar.qml, or a stand-in in the tests, which don't have the C++ side.
     property url window: "Sidebar.qml"
+    // AssistantHub while its part is on.
+    property var assistant: null
     property var screen: null
     property real zoom: 1
     property int from: 0
@@ -66,7 +68,7 @@ Item {
                     setSource(sidebars.window, {
                         side: side, island: sidebars.island, screen: Qt.binding(() => sidebars.screen), zoom: Qt.binding(() => sidebars.zoom), from: Qt.binding(() => sidebars.from),
                         parts: Qt.binding(() => S.parse(sidebars.prefs.sidebars[one.side + "Parts"], one.side)), cardWidth: Qt.binding(() => sidebars.prefs.sidebars.width),
-                        look: Qt.binding(() => sidebars.prefs.style.look), open: Qt.binding(() => one.open), pinned: Qt.binding(() => one.pinned), now: Qt.binding(() => sidebars.now),
+                        assistant: Qt.binding(() => sidebars.assistant), look: Qt.binding(() => sidebars.prefs.style.look), open: Qt.binding(() => one.open), pinned: Qt.binding(() => one.pinned), now: Qt.binding(() => sidebars.now),
                         inFront: Qt.binding(() => one.inFront && sidebars.fullScreen)
                     })
                     active = true

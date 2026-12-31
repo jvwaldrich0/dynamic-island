@@ -10,7 +10,10 @@ const PARTS = [
     { id: "notifications", name: "Notifications", icon: "notifications", options: { height: 320 } },
     { id: "calendar", name: "Calendar", icon: "view-calendar", options: { next: true } },
     { id: "todo", name: "To-Do", icon: "view-task", options: { height: 360 } },
-    { id: "timer", name: "Timer", icon: "chronometer", options: {} }
+    { id: "timer", name: "Timer", icon: "chronometer", options: {} },
+    // provider is a key of C.PROVIDERS (chat.js), "" until one is chosen. keys says which keys are in the wallet.
+    { id: "assistant", name: "Assistant", icon: "dialog-messages", sides: ["left"], setUp: true,
+      options: { height: 420, provider: "", ollamaAddress: "http://localhost:11434", ollamaModel: "", anthropicModel: "", openaiAddress: "", openaiModel: "", keys: [] } }
 ]
 // The ones that are on until something is chosen.
 const FIRST = { left: ["calendar", "todo"], right: ["quick", "notifications", "calendar", "todo", "timer"] }
@@ -35,6 +38,10 @@ function parse(text, side, parts) {
     }
     return out
 }
+
+function setOption(list, id, key, value) { return A.setOption(list, id, key, value) }
+// Whether a part shows on a side that's turned on, for what is only there for it.
+function partOn(prefs, side, id) { return prefs.sidebars[side] && parse(prefs.sidebars[side + "Parts"], side).some(p => p.id === id && p.on) }
 
 // The list with a part at another place.
 function moved(list, id, index) {

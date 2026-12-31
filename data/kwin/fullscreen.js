@@ -28,8 +28,10 @@ workspace.windowActivated.connect(onActivated);
 function keepIslandOnTop() {
     const order = workspace.stackingOrder;
     let at = -1;
-    // A sidebar, the one that's taller than wide, goes below the island too: a popup or the panel can reach over it.
-    const isIsland = w => w.resourceClass === "waldrich-island" && w.frameGeometry.width >= w.frameGeometry.height;
+    // A sidebar goes below the island too: a popup or the panel can reach over it. It's told by its place, since on
+    // Wayland these windows have no names: it's at a side, and every other one is in the middle of its screen.
+    const atSide = w => w.output && Math.abs(w.frameGeometry.x + w.frameGeometry.width / 2 - w.output.geometry.x - w.output.geometry.width / 2) > 2;
+    const isIsland = w => w.resourceClass === "waldrich-island" && !atSide(w);
     for (let i = 0; i < order.length; ++i) {
         if (isIsland(order[i]))
             at = i;

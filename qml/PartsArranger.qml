@@ -30,7 +30,12 @@ Item {
         if (next.map(p => p.id).join() !== list.map(p => p.id).join())
             changed(next)
     }
-    function turn(id, on) { changed(list.map(p => p.id === id ? Object.assign({}, p, { on: on }) : p)) }
+    function turn(id, on) {
+        // One that does nothing until it's set up shows what it needs.
+        if (on && S.entry(id).setUp)
+            current = id
+        changed(list.map(p => p.id === id ? Object.assign({}, p, { on: on }) : p))
+    }
     function toggleOptions(id) { current = current === id || !optionsFor(id) ? "" : id }
 
     Loader {

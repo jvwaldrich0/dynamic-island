@@ -28,7 +28,7 @@ FocusScope {
 
     readonly property int head: 50
     readonly property int foot: 62
-    readonly property real fitHeight: Math.min(mostHeight, head + Math.max(40, turns.height) + 8 + foot)
+    readonly property real fitHeight: Math.min(mostHeight, head + Math.max(40, list.turnsHeight) + 8 + foot)
 
     palette.window: theme ? theme.window : "#000000"
     palette.windowText: theme ? theme.windowText : "#ffffff"
@@ -43,15 +43,7 @@ FocusScope {
     palette.highlightedText: accentInk
     palette.link: Qt.lighter(accent, theme && theme.light ? 1 : 1.3)
 
-    function focusInput() { input.forceActiveFocus() }
-    function send() {
-        if (!input.text.trim())
-            return
-        const text = input.text
-        input.clear()
-        list.follow = true
-        talk.ask(text)
-    }
+    function focusInput() { input.take() }
 
     NotchShape {
         anchors.fill: parent
@@ -144,132 +136,29 @@ FocusScope {
                 }
             }
 
-            Flickable {
+            ChatList {
                 id: list
-                objectName: "chatList"
-                // Stays at the end while an answer grows, unless scrolled up to read.
-                property bool follow: true
                 y: card.head
                 width: parent.width
                 height: Math.max(0, parent.height - card.head - card.foot)
-                contentHeight: turns.height + 8
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                // The mouse marks text; the wheel and the bar scroll.
-                acceptedButtons: Qt.NoButton
-                // By the height it's growing to, or the top would leave for a moment.
-                readonly property real end: Math.max(0, contentHeight - (card.fitHeight - card.head - card.foot))
-                onEndChanged: if (follow) contentY = end
-                onMovementEnded: follow = contentY >= end - 24
-                onContentYChanged: if (scroll.pressed) follow = contentY >= end - 24
-                QQC.ScrollBar.vertical: QQC.ScrollBar { id: scroll; policy: list.end > 1 ? QQC.ScrollBar.AsNeeded : QQC.ScrollBar.AlwaysOff }
-
-                Column {
-                    id: turns
-                    x: 20
-                    width: list.width - 40
-                    spacing: 18
-                    Repeater {
-                        model: card.talk.turns
-                        ChatTurn {
-                            required property var model
-                            width: turns.width
-                            question: model.question
-                            answer: model.answer
-                            commands: model.commands
-                            claudeIcon: card.claudeIcon
-                            trustable: !card.talk.spoken
-                            onAllowed: (id, yes, all) => card.talk.allow(id, yes, all)
-                            progress: model.state
-                            problem: model.problem
-                            stage: busy && card.talk.source ? card.talk.source.stage : ""
-                            onCopyRequested: text => card.copyRequested(text)
-                            onLinkRequested: url => card.linkRequested(url)
-                            onRetryRequested: card.talk.retry()
-                            onTyped: text => {
-                                card.focusInput()
-                                input.insert(input.length, text)
-                            }
-                        }
-                    }
-                }
+                room: card.fitHeight - card.head - card.foot
+                talk: card.talk
+                claudeIcon: card.claudeIcon
+                onCopyRequested: text => card.copyRequested(text)
+                onLinkRequested: url => card.linkRequested(url)
+                onTyped: text => input.add(text)
             }
 
-            Rectangle {
+            ChatInput {
+                id: input
                 x: 14
                 width: parent.width - 28
-                height: 42
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 14
-                radius: 21
-                color: palette.alternateBase
-                border.width: 1
-                border.color: Qt.alpha(palette.accent, input.activeFocus ? 0.7 : 0)
-                Behavior on border.color { ColorAnimation { duration: Motion.ms(160) } }
-                TextInput {
-                    id: input
-                    objectName: "chatInput"
-                    anchors.left: parent.left
-                    anchors.leftMargin: 18
-                    anchors.right: go.left
-                    anchors.rightMargin: 10
-                    anchors.verticalCenter: parent.verticalCenter
-                    focus: true
-                    clip: true
-                    color: palette.windowText
-                    selectionColor: palette.accent
-                    selectedTextColor: palette.highlightedText
-                    font.pixelSize: 14
-                    onAccepted: card.send()
-                    // Not Enter alone, which may be meant for what was being typed.
-                    Keys.onPressed: event => {
-                        if (!(event.modifiers & Qt.ControlModifier) || (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter))
-                            return
-                        event.accepted = true
-                        const asks = card.talk.busy ? card.talk.source.commands.find(c => c.state === "asks") : null
-                        if (asks)
-                            card.talk.allow(asks.id, true, false)
-                    }
-                    Text {
-                        visible: !input.text && !input.preeditText
-                        text: "Ask something else"
-                        color: palette.placeholderText
-                        font: input.font
-                    }
-                    HoverHandler { cursorShape: Qt.IBeamCursor }
-                }
-                // Sends what's typed, or stops the answer being written.
-                Rectangle {
-                    id: go
-                    objectName: "chatGo"
-                    readonly property bool stops: card.talk.busy && !input.text.trim()
-                    readonly property bool ready: stops || input.text.trim() !== ""
-                    anchors.right: parent.right
-                    anchors.rightMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 30
-                    height: 30
-                    radius: 15
-                    color: ready ? palette.accent : palette.button
-                    scale: goArea.pressed ? 0.86 : ready ? 1 : 0.9
-                    Behavior on color { ColorAnimation { duration: Motion.ms(180) } }
-                    Behavior on scale { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutBack } }
-                    Kirigami.Icon {
-                        anchors.centerIn: parent
-                        width: 16
-                        height: 16
-                        source: go.stops ? "media-playback-stop" : "go-up"
-                        color: go.ready ? palette.highlightedText : palette.placeholderText
-                        isMask: true
-                    }
-                    MouseArea {
-                        id: goArea
-                        anchors.fill: parent
-                        enabled: go.ready
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: go.stops ? card.talk.stop() : card.send()
-                    }
-                }
+                focus: true
+                talk: card.talk
+                placeholder: "Ask something else"
+                onAsked: list.follow = true
             }
         }
     }

@@ -11,6 +11,8 @@ FocusScope {
     property string side: "right"
     // The island, for its look and for what the parts show.
     required property var island
+    // AssistantHub, or null.
+    property var assistant: null
     // S.parse's list.
     property var parts: []
     property int cardWidth: 380
@@ -31,7 +33,13 @@ FocusScope {
     // Off, or without what it shows.
     function has(id) {
         return id === "quick" ? island.systemControls : id === "notifications" ? !!island.history && island.history.settings.save === true
-             : id === "todo" ? !!island.todos : id === "timer" ? !!island.timer : true
+             : id === "todo" ? !!island.todos : id === "timer" ? !!island.timer : id === "assistant" ? !!assistant : true
+    }
+    // Opened to type: into the first part, if it's one to type in.
+    function begin() {
+        const first = stack.count ? stack.itemAt(0).item : null
+        if (first && first.take)
+            first.take()
     }
     // Something in it opened a window of its own, which is where one looks next.
     function leave() { if (!pinned) closeRequested() }
@@ -168,6 +176,7 @@ FocusScope {
                 width: parent.width - 2 * x
                 spacing: 14
                 Repeater {
+                    id: stack
                     // By id, so a changed option doesn't build them all again.
                     readonly property string wanted: panel.shown.map(p => p.id).join(" ")
                     model: wanted ? wanted.split(" ") : []
@@ -185,10 +194,12 @@ FocusScope {
                             height: 1
                             color: Qt.alpha(palette.windowText, 0.08)
                         }
+                        readonly property alias item: holder.item
                         Loader {
+                            id: holder
                             width: parent.width
                             property var options: part.options
-                            sourceComponent: ({ quick: quick, notifications: notifications, calendar: calendar, todo: todo, timer: timer })[part.modelData]
+                            sourceComponent: ({ quick: quick, notifications: notifications, calendar: calendar, todo: todo, timer: timer, assistant: talk })[part.modelData]
                         }
                     }
                 }
@@ -322,6 +333,24 @@ FocusScope {
             hour12: panel.island.hour12
             now: panel.now
             onOpened: panel.leave()
+            onTypingWanted: panel.typingWanted()
+        }
+    }
+    Component {
+        id: talk
+        AssistantPart {
+            hub: panel.assistant
+            claudeIcon: panel.island.claudeIcon
+            tallest: options.height
+            onCopyRequested: text => panel.island.copyRequested(text)
+            onLinkRequested: url => {
+                panel.leave()
+                panel.island.linkRequested(url)
+            }
+            onSettingsRequested: {
+                panel.leave()
+                panel.settingsRequested()
+            }
             onTypingWanted: panel.typingWanted()
         }
     }
