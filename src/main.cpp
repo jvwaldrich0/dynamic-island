@@ -1,11 +1,14 @@
 #include "fullscreenwatcher.h"
 #include "inputregion.h"
+#include "shell.h"
 #include "x11window.h"
 
+#include <KSignalHandler>
 #include <KWindowSystem>
 #include <LayerShellQt/Window>
 #include <QApplication>
 #include <QDBusConnection>
+#include <QDBusMessage>
 #include <QEventLoop>
 #include <QOpenGLContext>
 #include <QQmlApplicationEngine>
@@ -13,6 +16,8 @@
 #include <QQuickWindow>
 #include <QScreen>
 #include <QTimer>
+
+#include <csignal>
 
 int main(int argc, char *argv[])
 {
@@ -24,10 +29,24 @@ int main(int argc, char *argv[])
 
     // One island per session: a second one would be drawn on top of the first. Without a bus, open anyway.
     auto bus = QDBusConnection::sessionBus();
-    if (bus.isConnected() && !bus.registerService(QStringLiteral("lu.waldrich.Island.Instance"))) {
+    if (bus.isConnected() && !bus.registerService(QString::fromLatin1(Shell::kService))) {
+        if (app.arguments().contains(QLatin1String("--settings"))) {
+            QDBusMessage show = QDBusMessage::createMethodCall(QString::fromLatin1(Shell::kService), QString::fromLatin1(Shell::kPath),
+                                                               QString::fromLatin1(Shell::kInterface), QStringLiteral("showSettings"));
+            bus.call(show << qEnvironmentVariable("XDG_ACTIVATION_TOKEN"));
+            return 0;
+        }
         qWarning("Island is already open.");
         return 0;
     }
+
+    // Stopped by its service or at logout: quit, so that Plasma gets its popups back.
+    bool stopped = false;
+    KSignalHandler::self()->watchSignal(SIGTERM);
+    QObject::connect(KSignalHandler::self(), &KSignalHandler::signalReceived, &app, [&stopped] {
+        stopped = true;
+        QCoreApplication::quit();
+    });
 
     // Closing the settings window must not quit the island.
     app.setQuitOnLastWindowClosed(false);
@@ -83,5 +102,8 @@ int main(int argc, char *argv[])
     }
     window->show();
 
+    // quit() does nothing before exec().
+    if (stopped)
+        QMetaObject::invokeMethod(&app, &QCoreApplication::quit, Qt::QueuedConnection);
     return app.exec();
 }

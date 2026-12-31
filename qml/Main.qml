@@ -17,8 +17,12 @@ Window {
     readonly property bool topBarOn: prefs.topBar.enabled
     readonly property int stripHeight: Math.max(prefs.shape.height, prefs.addonHeight)
     readonly property int reserved: topBarOn && !island.hiddenByUser ? Math.ceil(stripHeight * zoom) : 0
-    onReservedChanged: InputRegion.reserve(root, reserved)
-    onHomeChanged: InputRegion.reserve(root, reserved)
+    onReservedChanged: reserve()
+    onHomeChanged: reserve()
+    function reserve() {
+        InputRegion.reserve(root, reserved)
+        Shell.setReserved(home.name, reserved)
+    }
     // Going from one maximized window or desktop to another, there can be a moment with none.
     property bool filled: false
     Timer {
@@ -149,6 +153,8 @@ Window {
                          body: "Shall we meet at the café by the station at six? I'll bring the drawings, and there's still time to change the colours before we send them." }, 6000)
             root.chime()
         }
+        hasDock: Shell.hasDock
+        onDockSettingsRequested: Shell.openDockSettings()
         onTourRequested: {
             settingsWindow.close()
             island.startTour()
@@ -1251,8 +1257,24 @@ Window {
         // The first To-Do version's list, moved over once.
         todoStore.importLegacy()
         updateInputRegion()
-        InputRegion.reserve(root, reserved)
+        reserve()
         PlasmaSettings.setOsdEnabled(!islandLevels)
         PlasmaSettings.setPopupsEnabled(!islandNotifications)
+        if (Qt.application.arguments.indexOf("--settings") >= 0)
+            showSettings()
+    }
+    Connections {
+        target: Shell
+        function onSettingsRequested() { root.showSettings() }
+    }
+    // Without the island Plasma shows them itself.
+    Connections {
+        target: Qt.application
+        function onAboutToQuit() {
+            if (root.islandLevels)
+                PlasmaSettings.setOsdEnabled(true)
+            if (root.islandNotifications)
+                PlasmaSettings.setPopupsEnabled(true)
+        }
     }
 }

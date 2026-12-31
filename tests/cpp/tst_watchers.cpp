@@ -289,20 +289,24 @@ private Q_SLOTS:
         FullScreenWatcher w;
         w.setScreenName(QStringLiteral("eDP-1"));
         QSignalSpy switched(&w, &FullScreenWatcher::switched);
-        w.reportActivated(QStringLiteral("eDP-1"), true, QStringLiteral("steam_app_1"));
+        w.reportActivated(QStringLiteral("steam_app_1"));
+        w.reportCovered(QStringLiteral("[\"eDP-1\"]"));
         QVERIFY(w.active());
         QCOMPARE(switched.count(), 1);
-        w.reportActivated(QString(), false, QString());
-        QVERIFY(w.active());
-        w.reportActivated(QStringLiteral("eDP-1"), false, QStringLiteral("waldrich-island"));
-        QVERIFY(w.active());
+        // No window, or the island itself, is no switch.
+        w.reportActivated(QString());
+        w.reportActivated(QStringLiteral("waldrich-island"));
         QCOMPARE(switched.count(), 1);
-        w.reportFullScreen(QStringLiteral("eDP-1"), false);
-        QVERIFY(!w.active());
-        QCOMPARE(switched.count(), 1);
-        w.reportActivated(QStringLiteral("HDMI-A-1"), true, QStringLiteral("mpv"));
-        QVERIFY(!w.active());
+        // An app is used on another screen while the game stays in front here.
+        w.reportActivated(QStringLiteral("kate"));
+        QVERIFY(w.active());
         QCOMPARE(switched.count(), 2);
+        w.reportCovered(QStringLiteral("[\"HDMI-A-1\"]"));
+        QVERIFY(!w.active());
+        w.reportCovered(QStringLiteral("[\"HDMI-A-1\",\"eDP-1\"]"));
+        QVERIFY(w.active());
+        w.reportCovered(QStringLiteral("[]"));
+        QVERIFY(!w.active());
     }
 
     void filledTop()

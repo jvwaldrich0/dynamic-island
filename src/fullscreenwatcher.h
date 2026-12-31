@@ -40,10 +40,10 @@ public:
 
 public Q_SLOTS:
     // Another window became active. No window, or the island's own surface taking the
-    // keyboard, is ignored so the open panel neither closes nor drops behind a game.
-    Q_SCRIPTABLE void reportActivated(const QString &output, bool fullScreen, const QString &resourceClass);
-    // The active window entered or left full screen, or moved to another screen.
-    Q_SCRIPTABLE void reportFullScreen(const QString &output, bool fullScreen);
+    // keyboard, is ignored so the open panel doesn't close.
+    Q_SCRIPTABLE void reportActivated(const QString &resourceClass);
+    // The screens covered by a full-screen window, as a JSON list of names.
+    Q_SCRIPTABLE void reportCovered(const QString &outputs);
     // The screens whose top is filled, as a JSON list of names.
     Q_SCRIPTABLE void reportFilled(const QString &outputs);
     // Another screen is the main one.
@@ -66,8 +66,7 @@ private:
     bool m_enabled = false;
     bool m_loaded = false;
     QString m_screen;
-    QString m_output;
-    bool m_fullScreen = false;
+    QStringList m_coveredOutputs;
     bool m_active = false;
     QStringList m_filledOutputs;
     bool m_filled = false;

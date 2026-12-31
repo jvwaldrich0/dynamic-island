@@ -85,7 +85,7 @@ Then open **Island** from the app menu. To start it at login, turn on Settings â
 
 **Try it without installing:** run `./build/waldrich-island` after the build step.
 
-**Update:** run `git pull && cmake --build build && cmake --install build`, then restart the island.
+**Update:** run `git pull && cmake --build build && cmake --install build`, then restart the island: `systemctl --user daemon-reload && systemctl --user restart waldrich-island` when it starts at login, which goes through a service in a systemd session.
 
 **Remove:** turn off Start at login, then run `pkill -x waldrich-island` and `xargs rm < build/install_manifest.txt`.
 

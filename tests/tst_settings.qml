@@ -50,6 +50,18 @@ TestCase {
         verify(!prefs.show.cpu)
     }
 
+    function test_the_dock_is_reached_when_it_is_installed() {
+        const { win } = make()
+        win.page = win.pages.findIndex(p => p.label === "General")
+        const button = findChild(win.contentItem, "dockSettings")
+        let asked = 0
+        win.dockSettingsRequested.connect(() => asked++)
+        verify(!button.visible)
+        win.hasDock = true
+        button.clicked()
+        compare(asked, 1)
+    }
+
     function test_picking_a_notification_sound() {
         const { prefs, win } = make()
         let played = 0
