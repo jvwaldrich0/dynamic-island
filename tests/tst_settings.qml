@@ -110,6 +110,42 @@ TestCase {
         verify(!prefs.search.files)
     }
 
+    Component {
+        id: keysComp
+        QtObject {
+            property var searchKeys: []
+            property var listKeys: []
+            property var sideKeys: ({})
+            property var taken: []
+            function holder(key) { return listKeys.includes(key) ? "" : "“Walk” in Plasma" }
+            function takeListKey(key) { taken = taken.concat([key]); listKeys = [key] }
+        }
+    }
+    function test_the_list_of_shortcuts() {
+        const { prefs, win } = make()
+        const keys = createTemporaryObject(keysComp, tc)
+        win.shortcuts = keys
+        win.page = win.pages.findIndex(p => p.label === "Shortcuts")
+        const at = name => findChild(win.contentItem, name)
+        verify(prefs.shortcuts.enabled && at("shortcutsSwitch").checked)
+        verify(at("listKeys").text.startsWith("None"))
+        // Whose Meta+Tab is, is said before it's given.
+        verify(at("listKeyHolder").visible && at("listKeyHolder").text.includes("“Walk” in Plasma"))
+        compare(keys.taken, [])
+        at("takeListKey").clicked()
+        compare(keys.taken, ["Meta+Tab"])
+        compare(at("listKeys").text, "Meta+Tab")
+        verify(!at("takeListKey").visible && !at("listKeyHolder").visible)
+        let asked = 0
+        win.shortcutsRequested.connect(() => asked++)
+        at("shortcutsOpen").clicked()
+        compare(asked, 1)
+        at("shortcutsSwitch").toggle()
+        at("shortcutsSwitch").toggled()
+        verify(!prefs.shortcuts.enabled && !at("shortcutsOpen").enabled)
+        prefs.reset()
+    }
+
     function test_the_dock_is_reached_when_it_is_installed() {
         const { win } = make()
         win.page = win.pages.findIndex(p => p.label === "General")

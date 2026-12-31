@@ -22,6 +22,7 @@ QtObject {
         fullScreen: { levels: true, jobs: true, privacy: true, devices: true, power: true, allNotifications: false, urgent: [], prayer: true },
         addons: { place: "island", look: "same", joined: false, gap: 10, list: "", popupHeight: 100, openOnHover: true },
         recognition: { enabled: false, microphone: false },
+        shortcuts: { enabled: true },
         search: { recents: true, ask: false, terminal: false, files: true },
         chime: { sound: "glass", file: "", volume: 60 },
         notification: { fit: true, width: 640, detach: true },
@@ -147,6 +148,13 @@ QtObject {
         category: "recognition"
         property bool enabled: prefs.defaults.recognition.enabled
         property bool microphone: prefs.defaults.recognition.microphone
+    }
+
+    // The list of shortcuts, to look them up and change them.
+    property Settings shortcuts: Settings {
+        location: prefs.location
+        category: "shortcuts"
+        property bool enabled: prefs.defaults.shortcuts.enabled
     }
 
     // Calendar links are not part of reset: they are the user's data, not a look.

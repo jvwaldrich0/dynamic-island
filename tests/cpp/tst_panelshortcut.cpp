@@ -53,6 +53,24 @@ private Q_SLOTS:
         QVERIFY(!action("sidebar-right"));
         QVERIFY(shortcut.sideKeys().isEmpty());
     }
+
+    // The list's is there only while it's on, with no keys of its own.
+    void testTheList()
+    {
+        PanelShortcut shortcut;
+        const auto action = [&] { return shortcut.findChild<QAction *>(QStringLiteral("shortcuts")); };
+        QVERIFY(!action() && shortcut.listKeys().isEmpty());
+        shortcut.takeListKey(QStringLiteral("Meta+Tab")); // nothing to give it to
+        QSignalSpy changed(&shortcut, &PanelShortcut::listKeysChanged), asked(&shortcut, &PanelShortcut::listActivated);
+        shortcut.setLists(true);
+        QVERIFY(action() && changed.count() == 1);
+        QCOMPARE(KGlobalAccel::self()->defaultShortcut(action()), QList<QKeySequence>());
+        QVERIFY(KGlobalAccel::self()->shortcut(action()).isEmpty());
+        action()->trigger();
+        QCOMPARE(asked.count(), 1);
+        shortcut.setLists(false);
+        QVERIFY(!action());
+    }
 };
 
 QTEST_MAIN(TestPanelShortcut)

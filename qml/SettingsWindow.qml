@@ -24,6 +24,8 @@ QQC.ApplicationWindow {
     // PanelShortcut and AppSearch, for the search's key and what it looks through.
     property var shortcuts: null
     // Read again each time the window opens: the keys can change in System Settings too.
+    readonly property var listKeys: (visible, shortcuts && shortcuts.listKeys || [])
+    signal shortcutsRequested()
     readonly property var searchKeys: (visible, shortcuts ? shortcuts.searchKeys : [])
     property var search: null
     // ClaudeChat, to know whether there's a Claude Code to ask.
@@ -155,6 +157,7 @@ QQC.ApplicationWindow {
             { label: "Addons", icon: "preferences-plugin" },
             { label: "Sidebars", icon: "sidebar-expand-right" },
             { label: "Window layouts", icon: "view-split-left-right" },
+            { label: "Shortcuts", icon: "preferences-desktop-keyboard-shortcut" },
             { label: "General", icon: "preferences-system" }
     ]
 
@@ -1580,6 +1583,50 @@ QQC.ApplicationWindow {
                     prefs: win.prefs
                     screenSize: win.screenSize
                     kzones: win.kzonesLayouts
+                }
+            }
+            Page {
+                title: "Shortcuts"
+                Kirigami.FormLayout {
+                    Layout.fillWidth: true
+                    QQC.CheckBox {
+                        objectName: "shortcutsSwitch"
+                        text: "A list of every shortcut, to look up and change"
+                        checked: win.prefs.shortcuts.enabled
+                        onToggled: win.prefs.shortcuts.enabled = checked
+                    }
+                    QQC.Button {
+                        objectName: "shortcutsOpen"
+                        enabled: win.prefs.shortcuts.enabled
+                        text: "Open the list"
+                        icon.name: "preferences-desktop-keyboard-shortcut"
+                        onClicked: win.shortcutsRequested()
+                    }
+                    QQC.Label {
+                        objectName: "listKeys"
+                        Kirigami.FormData.label: "Its keys:"
+                        enabled: win.prefs.shortcuts.enabled
+                        text: win.listKeys.length ? win.listKeys.join(" or ") : "None. The search finds it too, as “shortcuts”."
+                    }
+                    QQC.Button {
+                        objectName: "takeListKey"
+                        visible: win.shortcuts !== null && win.prefs.shortcuts.enabled && !win.listKeys.includes("Meta+Tab")
+                        text: "Open it with Meta+Tab"
+                        icon.name: "input-keyboard"
+                        onClicked: win.shortcuts.takeListKey("Meta+Tab")
+                    }
+                    QQC.Label {
+                        objectName: "listKeyHolder"
+                        // Asked again each time the page is shown.
+                        readonly property string holder: win.visible && win.shortcuts && !win.listKeys.includes("Meta+Tab") ? win.shortcuts.holder("Meta+Tab") : ""
+                        visible: holder !== "" && win.prefs.shortcuts.enabled
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: Kirigami.Units.gridUnit * 24
+                        wrapMode: Text.WordWrap
+                        opacity: 0.7
+                        font: Kirigami.Theme.smallFont
+                        text: "Meta+Tab is " + holder + ". It would no longer do that; other keys for it stay."
+                    }
                 }
             }
             Page {

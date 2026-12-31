@@ -41,6 +41,8 @@ class AppSearch : public QObject
     Q_PROPERTY(bool recents MEMBER m_recents)
     // Whether the home folder is looked through while Plasma's file index is off or still being built.
     Q_PROPERTY(bool files MEMBER m_files)
+    // The island's own things that can be opened: [{ key, title, subtitle, icon, words }], words being more to find them by.
+    Q_PROPERTY(QVariantList own MEMBER m_own)
     // Why what was searched for may be missing, or "": files without their index, or a command as root.
     Q_PROPERTY(QString note READ note NOTIFY noteChanged)
 
@@ -76,6 +78,9 @@ public:
     // the same order and as in results.
     static QVariantList documents(const QStringList &paths, const QString &query, int most);
 
+    // Those of the island's own whose title or words begin with the ones of the query.
+    static QVariantList owned(const QVariantList &own, const QString &query);
+
     // The same for the games Waldrich Games says were played last, by name.
     static QVariantList games(const QVariantList &recent, const QString &query);
 
@@ -102,6 +107,8 @@ Q_SIGNALS:
     void frequentChanged();
     void recentChanged();
     void noteChanged();
+    // One of own was picked.
+    void ownChosen(const QString &key);
     // A result that completes what's typed instead of opening something.
     void queryRequested(const QString &query);
 
@@ -137,6 +144,7 @@ private:
     bool m_fresh = false;
     // What m_results is for.
     QString m_shown;
+    QVariantList m_own;
     QPointer<GamesLink> m_games;
     bool m_gamesAnswer = false;
     bool m_recents = true;

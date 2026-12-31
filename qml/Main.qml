@@ -148,6 +148,7 @@ Window {
         country: root.country
         appConfig: AppConfig
         shortcuts: shortcuts
+        onShortcutsRequested: root.showShortcuts()
         search: appSearch
         chat: claudeChat
         hubs: sidebars.item ? sidebars.item.behind : null
@@ -423,6 +424,9 @@ Window {
         games: gamesLink
         recents: prefs.search.recents
         files: prefs.search.files
+        own: prefs.shortcuts.enabled ? [{ key: "shortcuts", title: "Shortcuts", subtitle: "Look up and change every keyboard shortcut", icon: "preferences-desktop-keyboard-shortcut",
+                                          words: "keyboard keys hotkeys cheat sheet atalhos teclas teclado" }] : []
+        onOwnChosen: root.showShortcuts()
     }
     Connections {
         target: appSearch
@@ -535,6 +539,31 @@ Window {
         onClipboardActivated: island.openTabFromKeyboard("clipboard")
         sides: ["left", "right"].filter(s => prefs.sidebars[s])
         onSideActivated: side => sidebars.item.toggle(side, true)
+        // Not before the settings are read.
+        lists: root.started && prefs.shortcuts.enabled
+        onListActivated: root.showShortcuts()
+    }
+    // Made for each opening, with what reads and changes them.
+    Loader {
+        id: shortcutsWindow
+        active: false
+        sourceComponent: ShortcutsWindow {
+            list: ShortcutList {}
+            screen: root.home
+            visible: true
+            onClosing: Qt.callLater(() => shortcutsWindow.active = false)
+            onSettingsRequested: {
+                root.showSettings("Shortcuts")
+                close()
+            }
+        }
+    }
+    function showShortcuts() {
+        if (!prefs.shortcuts.enabled)
+            return
+        shortcutsWindow.active = true
+        shortcutsWindow.item.raise()
+        shortcutsWindow.item.requestActivate()
     }
 
     // replace: cut the one still playing, for trying sounds one after another.

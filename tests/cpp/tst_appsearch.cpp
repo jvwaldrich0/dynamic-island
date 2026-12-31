@@ -363,6 +363,24 @@ private Q_SLOTS:
         QVERIFY(!app.asked.isEmpty());
     }
 
+    void theIslandsOwn()
+    {
+        const QVariantList own{QVariantMap{{QStringLiteral("key"), QStringLiteral("list")}, {QStringLiteral("title"), QStringLiteral("Qqshortcuts")}, {QStringLiteral("words"), QStringLiteral("keyboard atalhos")}}};
+        const auto found = [&own](const char *query) { return AppSearch::owned(own, QLatin1String(query)).size(); };
+        QVERIFY(found("qqshort") == 1 && found("Atal") == 1 && found("keyboard qqs") == 1);
+        QVERIFY(found("qq") == 0 && found("board") == 0 && found("other") == 0);
+        AppSearch search;
+        search.setProperty("own", own);
+        search.prepare();
+        search.setQuery(QStringLiteral("qqshortcuts"));
+        QTRY_VERIFY_WITH_TIMEOUT(!search.results().isEmpty(), 5000);
+        const QVariantMap first = search.results().first().toMap();
+        QCOMPARE(first.value(QStringLiteral("title")).toString(), QStringLiteral("Qqshortcuts"));
+        QSignalSpy chosen(&search, &AppSearch::ownChosen);
+        search.run(first.value(QStringLiteral("key")).toString());
+        QCOMPARE(chosen.value(0).value(0).toString(), QStringLiteral("list"));
+    }
+
     // As Baloo's runner names them, by their address.
     void opensWhatAnotherSourceFound()
     {
