@@ -50,6 +50,7 @@ void FullScreenWatcher::setScreenName(const QString &name)
         return;
     m_screen = name;
     Q_EMIT screenNameChanged();
+    Q_EMIT freeTopChanged();
     update();
 }
 
@@ -78,6 +79,12 @@ void FullScreenWatcher::reportPrimary(const QString &output)
         return;
     m_primary = output;
     Q_EMIT primaryChanged();
+}
+
+void FullScreenWatcher::reportTops(const QString &tops)
+{
+    m_tops = QJsonDocument::fromJson(tops.toUtf8()).toVariant().toMap();
+    Q_EMIT freeTopChanged();
 }
 
 void FullScreenWatcher::toggleMaximized()

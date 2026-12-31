@@ -263,8 +263,9 @@ Item {
                 const p = panel({ side: side, look: d.tag })
                 tryCompare(p.shape, "ear", d.ear)
                 compare([p.shape.topRadius, p.shape.radius, p.shape.side], [d.topR, d.r, side])
+                // Once it has come to rest.
+                tryVerify(() => (side === "left" ? p.shape.rect.x : p.width - p.shape.rect.x - p.shape.rect.width) === (d.tag === "pill" ? L.FLOAT_GAP : 0))
                 const r = p.shape.rect
-                compare(side === "left" ? r.x : p.width - r.x - r.width, d.tag === "pill" ? L.FLOAT_GAP : 0)
                 verify(r.y >= S.GAP && r.y + r.height <= p.height - S.GAP)
             }
         }
@@ -331,6 +332,30 @@ Item {
             spy.clear()
             keyClick(Qt.Key_Escape)
             compare(spy.count, 1)
+        }
+        // Removing something leaves the keyboard on what takes its place, and not nowhere.
+        function test_the_keyboard_after_delete() {
+            const p = panel({ parts: S.parse('[{"id":"notifications","on":true},{"id":"todo","on":true}]', "right") })
+            const at = () => p.Window.activeFocusItem
+            const tab = findChild(p, "part-notifications").item
+            tab.rowOf("n1", tab).forceActiveFocus()
+            keyClick(Qt.Key_Delete)
+            compare(p.island.history.items.map(n => n.id), ["n0", "n2"])
+            compare(at().rowId, "n2")
+            keyClick(Qt.Key_Delete)
+            compare(at().rowId, "n0")
+            keyClick(Qt.Key_Delete)
+            compare(p.island.history.items.length, 0)
+            findChild(p, "todoCheck0").forceActiveFocus()
+            keyClick(Qt.Key_Delete)
+            compare(p.island.todos.items.map(t => t.id), ["b"])
+            compare(at().objectName, "todoCheck0")
+            // Ticked off it moves, and the keyboard with it.
+            keyClick(Qt.Key_Space)
+            verify(p.island.todos.items[0].done)
+            compare(at().Accessible.checked, true)
+            keyClick(Qt.Key_Delete)
+            compare(at().objectName, "todoInput")
         }
         function test_a_deleted_task_comes_back() {
             const p = panel({ parts: S.parse('[{"id":"todo","on":true}]', "right") })

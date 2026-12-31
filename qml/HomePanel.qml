@@ -20,6 +20,8 @@ Item {
     // While the pill's cover flies into the panel, the panel's own cover stays hidden.
     property bool coverHidden: false
     property var lyrics: null
+    // SongFinder, for the Music tab.
+    property var finder: null
     property var holidays: null
     property bool observances: true
     // The cover the pill's cover lands on: the Home card's or the Music tab's, or null.
@@ -501,6 +503,9 @@ Item {
             onPicked: p => panel.playerPicked(p)
             coverHidden: panel.coverHidden
             lyrics: panel.lyrics
+            finder: panel.finder
+            onCopyRequested: text => panel.copyRequested(text)
+            onLinkRequested: url => panel.linkRequested(url)
             anchors.fill: parent
             visible: panel.tab === "music"
             player: panel.player

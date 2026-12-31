@@ -41,6 +41,8 @@ QQC.ApplicationWindow {
     property var night: null
     property var gpu: null
     property var session: null
+    // SongFinder, while it's on.
+    property var finder: null
     // KZones' saved layouts, to bring over.
     property string kzonesLayouts: ""
     // The size of the island on its screen now, and that screen as "3072x1728".
@@ -606,6 +608,30 @@ QQC.ApplicationWindow {
                             checked: !win.lyricSourcesOff.includes(modelData.key)
                             onToggled: win.prefs.behaviour.lyricSourcesOff = win.toggled(win.lyricSourcesOff, modelData.key, !checked)
                         }
+                    }
+                    QQC.CheckBox {
+                        objectName: "recognitionSwitch"
+                        Kirigami.FormData.label: "What's playing?"
+                        text: "A button in the Music tab that recognises the song"
+                        checked: win.prefs.recognition.enabled
+                        onToggled: win.prefs.recognition.enabled = checked
+                    }
+                    QQC.ComboBox {
+                        objectName: "recognitionSource"
+                        visible: win.prefs.recognition.enabled
+                        model: ["Listens to what this computer plays", "Listens to the microphone"]
+                        currentIndex: win.prefs.recognition.microphone ? 1 : 0
+                        onActivated: index => win.prefs.recognition.microphone = index === 1
+                    }
+                    QQC.Label {
+                        objectName: "recognitionNote"
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: Kirigami.Units.gridUnit * 24
+                        wrapMode: Text.WordWrap
+                        opacity: 0.7
+                        font: Kirigami.Theme.smallFont
+                        text: (win.finder && win.finder.missing ? win.finder.missing + " " : "")
+                              + "It listens for ten seconds, only when you press the button. SongRec then sends a fingerprint of the sound to Shazam, which is Apple's: a list of its strongest notes, not the sound. The sound isn't kept."
                     }
                     QQC.ButtonGroup { id: openGroup }
                     QQC.RadioButton {

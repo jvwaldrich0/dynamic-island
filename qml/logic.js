@@ -1055,6 +1055,9 @@ function scaledShape(s, by) {
     return Object.assign({}, s, { rect: Qt.rect(s.rect.x * by, s.rect.y * by, s.rect.width * by, s.rect.height * by), radius: s.radius * by, topRadius: s.topRadius * by, ear: s.ear * by })
 }
 
+// A web search for a song.
+function songSearch(title, artist) { return "https://duckduckgo.com/?q=" + encodeURIComponent([title, artist].filter(t => t).join(" ")) }
+
 // Return or Space on a button that has the keyboard, which takes the key.
 function isPress(event) {
     if (![Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key))

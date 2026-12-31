@@ -16,6 +16,26 @@ Item {
     readonly property bool wide: width >= 440
     // The height that shows them all.
     readonly property real fitHeight: groups.length ? flick.y + flick.contentHeight : 64
+    // With the keyboard: the one that takes the place of the one removed gets it.
+    function removeWithKeyboard(id) {
+        const ids = groups.reduce((all, g) => all.concat(g.rows.map(r => r.id)), [])
+        const at = ids.indexOf(id)
+        const next = ids[at + 1] || ids[at - 1] || ""
+        removeRequested(id)
+        const row = next ? rowOf(next, flick.contentItem) : null
+        if (row)
+            row.forceActiveFocus(Qt.TabFocusReason)
+    }
+    function rowOf(id, item) {
+        if (item.rowId === id)
+            return item
+        for (let i = 0; i < item.children.length; ++i) {
+            const found = rowOf(id, item.children[i])
+            if (found)
+                return found
+        }
+        return null
+    }
     signal openRequested(string id, string desktopEntry, string origin)
     signal removeRequested(string id)
     signal clearRequested()
@@ -202,7 +222,8 @@ Item {
                     Accessible.name: card.modelData.app + ": " + modelData.title
                     Accessible.onPressAction: open()
                     Keys.onPressed: event => { if (L.isPress(event)) open() }
-                    Keys.onDeletePressed: tab.removeRequested(modelData.id)
+                    readonly property string rowId: modelData.id
+                    Keys.onDeletePressed: tab.removeWithKeyboard(rowId)
                     FocusRing { out: 0 }
 
                     Rectangle {

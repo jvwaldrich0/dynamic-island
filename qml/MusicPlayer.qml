@@ -17,6 +17,10 @@ Item {
     property string artUrl: ""
     property color tint: palette.brightText
     property bool coverHidden: false
+    // SongFinder, null while it's off.
+    property var finder: null
+    signal copyRequested(string text)
+    signal linkRequested(string url)
     // LyricsSource; the lyrics button only shows when it's on.
     property var lyrics: null
     property bool showLyrics: false
@@ -129,7 +133,9 @@ Item {
             }
 
             Column {
-                width: parent.width - 170 - parent.spacing
+                objectName: "aboutSong"
+                // Leaves room for the answer in the corner.
+                width: parent.width - 170 - parent.spacing - (songCard.grown ? Math.max(0, songCard.width + 16 - (music.width - parent.width) / 2) : 0)
                 anchors.verticalCenter: parent.verticalCenter
 
                 Text {
@@ -370,5 +376,14 @@ Item {
                 onClicked: music.showLyrics = !music.showLyrics
             }
         }
+    }
+    SongCard {
+        id: songCard
+        objectName: "songCard"
+        anchors.right: parent.right
+        finder: music.finder
+        small: music.player !== null
+        onCopyRequested: text => music.copyRequested(text)
+        onLinkRequested: url => music.linkRequested(url)
     }
 }

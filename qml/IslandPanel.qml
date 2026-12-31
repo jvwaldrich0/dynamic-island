@@ -42,6 +42,7 @@ HomePanel {
         panel.island.upgradeRequested()
     }
     lyrics: panel.island.lyrics
+    finder: panel.island.finder
     holidays: panel.island.holidays
     observances: panel.island.observances
     history: panel.island.history

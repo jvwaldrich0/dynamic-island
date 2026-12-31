@@ -97,6 +97,8 @@ FocusScope {
     // NvidiaStats, for the panel's System tab.
     property var graphics: null
     property var lyrics: null
+    // SongFinder, null while it's off.
+    property var finder: null
     // Holiday calendar (CalendarSource) for the panel's calendar and Up next.
     property var holidays: null
     property bool observances: true
