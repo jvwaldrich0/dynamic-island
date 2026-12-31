@@ -65,6 +65,41 @@ TestCase {
         verify(!prefs.recognition.enabled && !prefs.recognition.microphone)
     }
 
+    function test_tabs_can_be_switched_off() {
+        const { prefs, win } = make()
+        win.page = win.pages.findIndex(p => p.label === "Panel icons")
+        const box = key => findChild(win.contentItem, "tabOn-" + key)
+        const picker = findChild(win.contentItem, "settingsTabPicker")
+        for (const t of L.PANEL_TABS)
+            if (t.key !== "rosary")
+                verify(box(t.key).checked, t.key)
+        // Home stays, and the Rosary has its own switch.
+        verify(!box("home").enabled)
+        compare(box("rosary"), null)
+        prefs.panel.pinned = '["home","notes","music"]'
+        for (const key of ["notes", "network"]) {
+            box(key).toggle()
+            box(key).toggled()
+        }
+        compare(L.tabsOff(prefs.panel.tabsOff), ["notes", "network"])
+        verify(!picker.items.some(t => t.key === "notes"))
+        // It keeps its place for when it's back.
+        picker.picked(["music", "home"])
+        compare(JSON.parse(prefs.panel.pinned), ["music", "home", "notes"])
+        box("notes").toggle()
+        box("notes").toggled()
+        compare(L.tabsOff(prefs.panel.tabsOff), ["network"])
+        verify(picker.items.some(t => t.key === "notes"))
+        // Not saving them takes the tab too, and the choice made here is kept.
+        prefs.history.save = false
+        verify(!box("notifications").enabled && !box("notifications").checked)
+        verify(findChild(win.contentItem, "tabsNote").text.includes("saving them is off"))
+        prefs.history.save = true
+        verify(box("notifications").enabled && box("notifications").checked)
+        prefs.reset()
+        compare(L.tabsOff(prefs.panel.tabsOff), [])
+    }
+
     function test_the_dock_is_reached_when_it_is_installed() {
         const { win } = make()
         win.page = win.pages.findIndex(p => p.label === "General")

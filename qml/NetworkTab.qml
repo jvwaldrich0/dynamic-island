@@ -264,7 +264,7 @@ Item {
             id: more
             objectName: "networkMore"
             readonly property int fresh: A.newDevices(tab.source)
-            visible: tab.source.neighbours !== undefined && tab.source.neighbours.installed
+            visible: !!tab.source.neighbours && tab.source.neighbours.installed
             width: sections.width
             height: 40
             radius: 14

@@ -57,9 +57,11 @@ Row {
 
     QuickButton {
         objectName: "qb-volume"
-        label: "Sound mixer · " + (SystemStatus.muted ? "muted" : SystemStatus.volume + "%") + " (scroll to change, right-click to " + (SystemStatus.muted ? "unmute" : "mute") + ")"
+        // Without the mixer the click mutes.
+        readonly property bool mixer: quick.tabs.includes("mixer")
+        label: (mixer ? "Sound mixer · " : "Sound · ") + (SystemStatus.muted ? "muted" : SystemStatus.volume + "%") + " (scroll to change, " + (mixer ? "right-click" : "click") + " to " + (SystemStatus.muted ? "unmute" : "mute") + ")"
         iconName: SystemStatus.muted ? "audio-volume-muted" : "audio-volume-high"
-        onClicked: quick.tabRequested("mixer")
+        onClicked: mixer ? quick.tabRequested("mixer") : SystemStatus.toggleMute()
         onRightClicked: SystemStatus.toggleMute()
         property int wheelAccum: 0
         onScrolled: delta => {

@@ -265,7 +265,7 @@ FocusScope {
                 // Not by name: it needs the island's C++ side, which the tests don't have.
                 Component.onCompleted: setSource("QuickButtons.qml", {
                     hidden: Qt.binding(() => options.hidden), devices: Qt.binding(() => panel.island.btDevices), network: Qt.binding(() => panel.island.network),
-                    tabs: Qt.binding(() => ["network", "bluetooth"].filter(k => panel.island[k] && panel.island[k].available))
+                    tabs: Qt.binding(() => ["mixer", "network", "bluetooth"].filter(k => !panel.island.tabsOff.includes(k) && (k === "mixer" || panel.island[k] && panel.island[k].available)))
                 })
                 Connections {
                     target: buttonRow.item

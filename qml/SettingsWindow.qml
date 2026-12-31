@@ -72,6 +72,7 @@ QQC.ApplicationWindow {
 
     readonly property var calendarUrls: L.toList(prefs.calendar.icsUrls)
     readonly property var disabledUrls: L.toList(prefs.calendar.disabled)
+    readonly property var tabsOff: L.tabsOff(prefs.panel.tabsOff)
     readonly property var hiddenButtons: L.toList(prefs.quickButtons.hidden)
     readonly property var lyricSourcesOff: L.toList(prefs.behaviour.lyricSourcesOff)
     readonly property var links: L.parseLinks(prefs.tools.links)
@@ -631,7 +632,7 @@ QQC.ApplicationWindow {
                         opacity: 0.7
                         font: Kirigami.Theme.smallFont
                         text: (win.finder && win.finder.missing ? win.finder.missing + " " : "")
-                              + "It listens for ten seconds, only when you press the button. SongRec then sends a fingerprint of the sound to Shazam, which is Apple's: a list of its strongest notes, not the sound. The sound isn't kept."
+                              + (win.tabsOff.includes("music") ? "The Music tab is off, so the button only shows in the Music addon. " : "") + "It listens for ten seconds, only when you press the button. SongRec then sends a fingerprint of the sound to Shazam, which is Apple's: a list of its strongest notes, not the sound. The sound isn't kept."
                     }
                     QQC.ButtonGroup { id: openGroup }
                     QQC.RadioButton {
@@ -1389,7 +1390,7 @@ QQC.ApplicationWindow {
                     Layout.leftMargin: Kirigami.Units.largeSpacing * 3
                     Layout.rightMargin: Kirigami.Units.largeSpacing * 3
                     spacing: Kirigami.Units.largeSpacing * 2
-                    readonly property var tabs: L.PANEL_TABS.filter(t => !t.button && (t.key !== "rosary" || win.prefs.catholic.rosary))
+                    readonly property var tabs: L.PANEL_TABS.filter(t => !t.button && !win.tabsOff.includes(t.key) && (t.key !== "rosary" || win.prefs.catholic.rosary))
                     readonly property var pinned: L.pinnedTabs(win.prefs.panel.pinned, win.prefs.panel.extraTool)
                     readonly property var buttons: L.QUICK_BUTTONS.map(b => b.key)
                     QQC.Label {
@@ -1405,6 +1406,46 @@ QQC.ApplicationWindow {
                         items: iconsForm.tabs
                         pinned: iconsForm.pinned
                         onPicked: keys => win.prefs.panel.pinned = JSON.stringify(L.keepPinned(iconsForm.pinned, iconsForm.tabs, keys))
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: Kirigami.Units.smallSpacing
+                        QQC.Label {
+                            text: "Switched on"
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
+                        }
+                        GridLayout {
+                            id: tabGrid
+                            Layout.fillWidth: true
+                            columns: Math.max(1, Math.floor(iconsForm.width / (Kirigami.Units.gridUnit * 9)))
+                            columnSpacing: Kirigami.Units.largeSpacing
+                            Repeater {
+                                // The Rosary has its own switch.
+                                model: L.PANEL_TABS.filter(t => t.key !== "rosary")
+                                QQC.CheckBox {
+                                    required property var modelData
+                                    objectName: "tabOn-" + modelData.key
+                                    // Without saving there's nothing to list, whatever is chosen here.
+                                    readonly property bool unsaved: modelData.key === "notifications" && !win.prefs.history.save
+                                    Layout.fillWidth: true
+                                    Layout.preferredWidth: 1
+                                    text: modelData.label
+                                    enabled: modelData.key !== "home" && !unsaved
+                                    checked: !win.tabsOff.includes(modelData.key) && !unsaved
+                                    onToggled: win.prefs.panel.tabsOff = win.toggled(win.tabsOff, modelData.key, !checked)
+                                }
+                            }
+                        }
+                        QQC.Label {
+                            objectName: "tabsNote"
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            opacity: 0.7
+                            text: "A tab that's off isn't in the panel or its ⋯ menu, and what would open it opens Home, which always stays. Only the tab goes: your notes, tasks, clipboard history and notifications are kept, and addons and sidebars that show the same go on."
+                                  + (win.prefs.history.save ? "" : " Notifications has no tab while saving them is off, on the Alerts page.")
+                                  + " The Rosary's switch is on the Catholic prayer page."
+                        }
                     }
                     IconPicker {
                         objectName: "settingsButtonPicker"

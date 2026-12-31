@@ -1475,6 +1475,8 @@ function pinnedTabs(saved, extraTool) {
     } catch (e) {}
     return PANEL_TABS.filter(t => !t.button && (!t.tool || t.key === extraTool)).map(t => t.key)
 }
+// The tabs switched off, from what was saved. Home is where the others lead, so it always stays.
+function tabsOff(saved) { return toList(saved).filter(k => k !== "home") }
 // The keys with one put at a place among them, or taken out for -1.
 function repin(keys, key, index) {
     const out = keys.filter(k => k !== key)
