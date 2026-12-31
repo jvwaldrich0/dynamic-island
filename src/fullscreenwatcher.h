@@ -18,6 +18,9 @@ class FullScreenWatcher : public QObject
     Q_PROPERTY(bool active READ active NOTIFY activeChanged)
     // A maximized window, or a few side by side, reach along the whole top of the screen.
     Q_PROPERTY(bool filled READ filled NOTIFY filledChanged)
+    // The name of the main screen, "" until KWin tells. On Wayland Qt doesn't know it: its own primary
+    // screen is the first one it was told of.
+    Q_PROPERTY(QString primary READ primary NOTIFY primaryChanged)
 
 public:
     explicit FullScreenWatcher(QObject *parent = nullptr);
@@ -29,6 +32,7 @@ public:
     void setScreenName(const QString &name);
     bool active() const { return m_active; }
     bool filled() const { return m_filled; }
+    QString primary() const { return m_primary; }
     // Maximizes the window in front, or gives it its size back, as its own shortcut would.
     Q_INVOKABLE void toggleMaximized();
     // Whether this instance owns the D-Bus name and its script is loaded into KWin.
@@ -42,12 +46,15 @@ public Q_SLOTS:
     Q_SCRIPTABLE void reportFullScreen(const QString &output, bool fullScreen);
     // The screens whose top is filled, as a JSON list of names.
     Q_SCRIPTABLE void reportFilled(const QString &outputs);
+    // Another screen is the main one.
+    Q_SCRIPTABLE void reportPrimary(const QString &output);
 
 Q_SIGNALS:
     void enabledChanged();
     void screenNameChanged();
     void activeChanged();
     void filledChanged();
+    void primaryChanged();
     // The user switched to another app's window.
     void switched();
 
@@ -64,4 +71,5 @@ private:
     bool m_active = false;
     QStringList m_filledOutputs;
     bool m_filled = false;
+    QString m_primary;
 };

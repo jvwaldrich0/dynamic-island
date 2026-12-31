@@ -1,9 +1,18 @@
 // Loaded into KWin by the island (src/fullscreenwatcher.cpp). Reports the active window's
 // screen and full-screen state, so the island knows when a game or film covers it, and the screens
-// whose top is filled with windows, for its top bar. It also keeps the island above Plasma's panels.
+// whose top is filled with windows, for its top bar, and which screen is the main one. It also keeps
+// the island above Plasma's panels.
 const SERVICE = "lu.waldrich.Island";
 const PATH = "/FullScreen";
 const IFACE = "lu.waldrich.Island.FullScreen";
+
+function reportPrimary() {
+    const first = workspace.screenOrder ? workspace.screenOrder[0] : null;
+    callDBus(SERVICE, PATH, IFACE, "reportPrimary", first ? first.name : "");
+}
+if (workspace.screenOrderChanged)
+    workspace.screenOrderChanged.connect(reportPrimary);
+reportPrimary();
 
 let watched = null;
 

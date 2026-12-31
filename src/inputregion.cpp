@@ -52,6 +52,16 @@ protected:
 private:
     QWindow *m_island;
 };
+QPointer<Spacer> spacer;
+
+// A layer surface stays on the output it was made for, and is dismissed with it: it's made again.
+void mapAgain(QWindow *window)
+{
+    if (!window->isVisible())
+        return;
+    window->hide();
+    window->show();
+}
 }
 
 void InputRegion::reserve(QWindow *window, int height)
@@ -62,12 +72,10 @@ void InputRegion::reserve(QWindow *window, int height)
         X11Window::get(window)->setReserved(height);
         return;
     }
-    static QPointer<Spacer> spacer;
-    // Made anew on another screen: a layer surface can't move.
-    if (spacer && (height <= 0 || spacer->screen() != window->screen()))
+    if (height <= 0) {
         delete spacer;
-    if (height <= 0)
         return;
+    }
     if (!spacer)
         spacer = new Spacer(window);
     spacer->setSpace(height);
@@ -111,6 +119,22 @@ void InputRegion::setKeyboard(QWindow *window, bool on, bool exclusive)
                                                                              : LayerShellQt::Window::KeyboardInteractivityOnDemand);
 }
 
+void InputRegion::moveToScreen(QWindow *window, QScreen *screen)
+{
+    for (QWindow *w : {window, static_cast<QWindow *>(spacer)}) {
+        if (!w)
+            continue;
+        auto *layer = LayerShellQt::Window::get(w);
+        // Not the window's own: Qt changes that one when an output goes, and as the compositor places it.
+        if (layer->screen() == screen)
+            continue;
+        layer->setCloseOnDismissed(false);
+        layer->setScreen(screen);
+        w->setScreen(screen);
+        mapAgain(w);
+    }
+}
+
 void InputRegion::setLayer(QWindow *window, bool overlay)
 {
     // On X11 the island is always in front; see X11Window::applyType().
@@ -144,6 +168,7 @@ void InputRegion::setFloating(QWindow *window)
 
 void InputRegion::coverScreen(QWindow *window)
 {
+    QObject::connect(window, &QWindow::screenChanged, window, [window] { mapAgain(window); });
     auto *layer = LayerShellQt::Window::get(window);
     layer->setScope(QStringLiteral("dock"));
     layer->setLayer(LayerShellQt::Window::LayerTop);
