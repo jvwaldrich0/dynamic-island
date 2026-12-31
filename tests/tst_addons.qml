@@ -541,6 +541,20 @@ TestCase {
     function pod(bar, name) { return findChild(bar, "addonPod-" + name) }
     function settled(item) { tryVerify(() => item.height === 32 || !item.visible, 1000); return item }
 
+    function test_straight_corners() {
+        const bar = make(["date"], { place: "edges", square: true })
+        const block = settled(pod(bar, "left0"))
+        const outline = findChild(block, "podShape")
+        compare(outline.r, L.RECT_RADIUS)
+        compare([outline.ear, outline.topR], [0, 0])
+        compare(bar.blocksTop, 0)
+        bar.togglePopup(block.chips[0])
+        const popup = findChild(bar, "addonPopup")
+        tryCompare(popup, "grown", 1)
+        compare(popup.corner, L.RECT_RADIUS)
+        bar.closePopup()
+    }
+
     function test_nothing_on_draws_nothing() {
         const bar = make([])
         compare(bar.shapes.length, 0)

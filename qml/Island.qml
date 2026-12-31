@@ -126,17 +126,21 @@ FocusScope {
     property int swipeHold: 15000
     property int idleWidth: 180
     property int compactWidth: 260
+    property int openWidth: 860
+    property int openHeight: 420
     property int barHeight: 32
     property int cornerRadius: 12
     property int earSize: 8
     // Floating capsule instead of a notch joined to the top edge.
     property bool pill: false
+    // On the edge like the notch, with straight corners and no curves.
+    property bool square: false
     // A notification comes off the top edge as a pill of its own, and goes back into it after.
     property bool detachAlerts: false
     readonly property bool notifying: mode === "alert" && alert.kind === "notification"
     readonly property bool detached: detachAlerts && !pill && notifying
     // How far below the top edge the island is; follows the notch/pill morph.
-    readonly property real drop: 6 * notch.look + (12 + topBar) * lift
+    readonly property real drop: L.FLOAT_GAP * notch.look + (12 + topBar) * lift
     // How much of the top the bar takes (AddonBar.stripBottom), and whether the island is part of it.
     // Then only what hangs below the bar has an outline, and a notification comes off its lower edge.
     property real topBar: 0
@@ -441,6 +445,19 @@ FocusScope {
         if (panelLoader.item)
             panelLoader.item.focusTab()
     }
+    // Open for a moment, on a tab as tall as the panel gets, while its size is being chosen in Settings.
+    function previewOpen() {
+        if (searching || tourActive)
+            return
+        previewing.restart()
+        if (!open) {
+            requestedTab = "system"
+            open = true
+        } else if (panelLoader.item && panelLoader.item.fitHeight > 0) {
+            panelLoader.item.tab = "system"
+        }
+    }
+    Timer { id: previewing; interval: 1500 }
     function toggleFromKeyboard() {
         if (open) {
             open = false
@@ -508,19 +525,21 @@ FocusScope {
                     : glance.kind === "todo" ? Math.max(idleWidth, 250)
                     : glance.kind === "deviceLow" ? Math.max(idleWidth, 230)
                     : glance.kind === "clock" && glance.showBattery && glance.showTime && glance.showWeather ? Math.max(idleWidth, 200) + (glance.updates > 0 ? 44 : 0)
-                    : glance.kind === "clock" && glance.updates > 0 ? idleWidth + 44
+                    : glance.kind === "clock" && glance.updates > 0 ? Math.max(idleWidth + 44, glanceRow.implicitWidth + 24)
+                    : glance.kind === "clock" ? Math.max(idleWidth, glanceRow.implicitWidth + 24)
                     : idleWidth) + indicatorWidth + historyChipWidth + timeInset), h: barHeight, r: cornerRadius },
         compact: { w: fitted(compactPillWidth + indicatorWidth + timeInset), h: barHeight, r: cornerRadius },
         // Music is wider for its previous / play-pause / next buttons. Never narrower than the pill
-        // it grows from, or it would shrink away from the pointer.
-        peek: activity === "jobs" ? { w: fitted(Math.max(360, compactWidth) + timeInset), h: 22 + jobRows * 42, r: 20 }
-            : { w: fitted(Math.max(activity === "music" ? 390 : 330, compactWidth) + timeInset), h: peekHasBar ? 78 : 60, r: peekHasBar ? 24 : 20 },
+        // it grows from, or lower, or it would shrink away from the pointer.
+        peek: activity === "jobs" ? { w: fitted(Math.max(360, compactWidth) + timeInset), h: Math.max(barHeight, 22 + jobRows * 42), r: 20 }
+            : { w: fitted(Math.max(activity === "music" ? 390 : 330, compactWidth) + timeInset), h: Math.max(barHeight, peekHasBar ? 78 : 60), r: peekHasBar ? 24 : 20 },
         // 14 + 18: panelLoader's top and bottom margins.
         tour: { w: 420, h: 116, r: 26 },
         tiles: tiling ? { w: tiling.grid.w, h: tiling.grid.h, r: 26 } : { w: idleWidth, h: barHeight, r: cornerRadius },
         search: { w: fitted(660), h: searchLoader.item ? searchLoader.item.fitHeight : 64, r: 26 },
         menu: { w: 290, h: 16 + menuRows.length * 36, r: 22 },
-        open: { w: 860, h: panelLoader.item && panelLoader.item.fitHeight > 0 ? panelLoader.item.fitHeight + 14 + 18 : 420, r: 30 }
+        open: { w: Math.min(Math.max(openWidth, idleWidth, compactWidth), (parent && parent.width > 0 ? parent.width : 900) - 40),
+                h: panelLoader.item && panelLoader.item.fitHeight > 0 ? panelLoader.item.fitHeight + 14 + 18 : Math.min(openHeight, parent && parent.height > 0 ? parent.height - 20 : openHeight), r: 30 }
     })
     // Behind a full-screen app the pill folds into a sliver at the top edge; an alert grows out of it.
     property bool coveredByFullScreen: false
@@ -533,8 +552,6 @@ FocusScope {
     // In front of the full-screen app while it has something to show, until it has folded away, and
     // of the tiles drawn over the screen.
     readonly property bool wantsFront: (coveredByFullScreen && (open || searching || alert !== null || height > 0.5)) || (tiling !== null && (tiling.dragging || tiling.flashing))
-    // Where the island sits in its parent; the window's input region must track position too, not just size.
-    readonly property rect inputRect: Qt.rect(x, y, width, height)
 
     width: size.w
     height: size.h
@@ -625,7 +642,7 @@ FocusScope {
         id: closeTimer
         interval: 600
         // Stays open while typing a note or a search, even with the pointer elsewhere.
-        running: island.open && !island.hovered && !(panelLoader.item && panelLoader.item.typing)
+        running: island.open && !island.hovered && !previewing.running && !(panelLoader.item && panelLoader.item.typing)
                  && (!island.openedByKeyboard || island.touched)
         onTriggered: island.open = false
     }
@@ -643,7 +660,7 @@ FocusScope {
     Shape {
         id: neck
         objectName: "islandNeck"
-        readonly property real gap: island.lift > 0 ? Math.max(0, island.drop - 6 * notch.look - island.topBar) : 0
+        readonly property real gap: island.lift > 0 ? Math.max(0, island.drop - L.FLOAT_GAP * notch.look - island.topBar) : 0
         readonly property real held: Math.max(0, 1 - gap / 9)
         readonly property real waist: Math.max(0, (width / 2 - notch.topR) * held * held)
         readonly property real foot: Math.min(width / 2 - notch.topR, waist + 2.2 * gap * held)
@@ -663,7 +680,7 @@ FocusScope {
         }
     }
 
-    // Notch: flush with the screen top, with small curves into the panel. Pill: four rounded corners.
+    // Notch: flush with the screen top, with small curves into the panel. Pill: four rounded corners. Rect: neither.
     // Switching shrinks the curves away first, then rounds the top corners.
     NotchShape {
         id: notch
@@ -675,12 +692,19 @@ FocusScope {
         property real off: 0
         Behavior on look { NumberAnimation { duration: Motion.ms(450); easing.type: Easing.InOutCubic } }
         property real notchR: island.size.r
-        property real pillR: Math.min(island.size.h / 2, Math.max(island.size.r, island.barHeight / 2))
+        // A capsule while closed; what opens from a tall one keeps its own corners.
+        property real pillR: Math.min(island.size.h / 2, island.size.h > island.barHeight ? island.size.r : Math.max(island.size.r, island.barHeight / 2))
         Behavior on notchR { NumberAnimation { duration: Motion.ms(350) } }
         Behavior on pillR { NumberAnimation { duration: Motion.ms(350) } }
-        r: Math.min(notchR + (pillR - notchR) * p, hanging ? height * 0.6 : Infinity)
-        ear: Math.min(island.earSize * Math.max(0, 1 - 2 * p), hanging ? height * 0.4 : Infinity)
-        topR: r * Math.max(0, 2 * p - 1)
+        // 1 with straight corners.
+        property real straight: island.square ? 1 : 0
+        Behavior on straight { NumberAnimation { duration: Motion.ms(450); easing.type: Easing.InOutCubic } }
+        readonly property real round: notchR + (pillR - notchR) * p
+        readonly property real topShare: Math.max(0, 2 * p - 1)
+        // The corners of one side never need more than its height.
+        r: Math.min(round + (L.RECT_RADIUS - round) * straight, hanging ? height * 0.6 : (height - ear) / (1 + topShare))
+        ear: Math.min(island.earSize * Math.max(0, 1 - 2 * p) * (1 - straight), height * (hanging ? 0.4 : 0.5))
+        topR: r * topShare
         // Coming off the bar it's whole again: cut in two there, the seam would show as it moves.
         // It covers the bar's own faint edge.
         y: island.joinedUp && off === 0 && island.lift === 0 ? Math.min(island.height, Math.max(0, island.topBar - island.drop - (island.lightLook && island.height > island.topBar + 1 ? 1 : 0))) : 0
@@ -796,6 +820,7 @@ FocusScope {
         shown: island.mode === "idle" && island.idleMode !== "nothing"
 
         Row {
+            id: glanceRow
             objectName: "glanceRow"
             visible: island.idleMode === "glances" && island.glance.kind !== "none"
             anchors.centerIn: parent

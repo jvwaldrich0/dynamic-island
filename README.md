@@ -26,7 +26,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 - **Your own bar around it.** Thirty-nine addons, from the system tray to your graphics card, most with a popup of their own.
 - **Your day in one click.** Calendar, weather, next events, timer and to-dos.
 - **Works where you are.** The same build runs on Wayland and on X11.
-- **Yours to shape.** Notch or floating pill, any colour, any size, and every alert can be turned off.
+- **Yours to shape.** Notch, floating pill or straight corners, any colour, any size, and every alert can be turned off.
 
 <div align="center">
 <img src="docs/pill-idle.webp" alt="Idle pill with the time and the weather" width="49%">
@@ -253,7 +253,7 @@ A click opens the popup of the addons that have one. It grows out of its block w
 
 - **Arranging them:** in Settings → Addons, drag each one to the left or the right of the island, in the order you want, or out of use. A click opens its options. From the keyboard, the arrows move the chosen one and <kbd>Delete</kbd> takes it out.
 - **Place:** next to the island or in the screen's corners.
-- **Style:** notch or pill, the same as the island or not. Every addon can have its own block, share one with the addon before it, or each side can be a single block.
+- **Style:** notch, float or rect, the same as the island or not. Every addon can have its own block, share one with the addon before it, or each side can be a single block.
 - They move aside when the island grows. When there's no room left, the ones furthest from where their side starts fold away until there is. They also hide over full-screen apps.
 - Brightness and Night Light are also together in the panel, in the **Screens** tab. Night Light keeps the schedule you chose in System Settings. An external screen that Plasma doesn't list, which can happen on X11, is reached with `ddcutil` if it's installed; the screen has to allow DDC/CI in its own menu.
 - The global menu shows what apps share with Plasma, which Qt, KDE and most Electron apps do. Apps that were already open may need to be opened again. Firefox, Spotify and others that don't share theirs show their name and what their window can do. Some apps hide their own menu bar while the addon is on.
@@ -386,6 +386,7 @@ Maximize a window and the island and its addons melt into one bar along the top 
 - Everything works as before: the panel, the peek and the menu hang from the bar, and a notification drops off its lower edge.
 - Double-click an empty part of the bar to restore the window in front, or to maximize it.
 - The bar's room at the top is always kept free, so windows are maximized below it in one go. Your window layouts stay where they were if their gap around the screen is wider than the bar; with a smaller gap, tiles at the top now start below it.
+- With the top bar off, nothing is reserved: windows go under the island. [Waldrich Dock](https://github.com/jvwaldrich0/waldrich-dock) on the top edge still starts below it.
 - It's only on the island's screen, and folds away behind full-screen apps. On X11 there's no room kept when another screen is right above that one.
 
 It's on from the start. Turn it off, or keep the screen's corners square below it, in Settings → Look.
@@ -409,10 +410,10 @@ The gear button in the panel opens Settings.
 
 | | What you can change |
 |---|---|
-| **Style** | A notch joined to the top edge, or a floating pill. Switching between them animates. |
+| **Style** | **Notch**, grown out of the top edge; **Float**, a pill with a gap to the edge; or **Rect**, on the edge with straight corners. The panel, the notifications, the top bar and the addons follow it, and switching animates. |
 | **Colours** | Dark, light, Plasma's colour scheme, or any colour you pick; text turns dark or light to stay readable. Any accent colour, and music controls can take the cover's. With a look applied by `waldrich-look`, from [Vitro](https://github.com/jvwaldrich0/vitro), the accent and dark or light follow it until you pick your own; reduced motion and high contrast too. |
 | **Opacity** | See-through, with KWin's blur behind it if you want. The blur strength slider changes KWin's own setting, so it affects every blurred window. |
-| **Size** | Everything together, the height, the corners, and the widths. See [Size](#size). |
+| **Size** | Everything together, the closed island and the open panel each on their own, and the corners. See [Size](#size). |
 | **Clock** | 12-hour or 24-hour, and on the closed pill all the time if you like. |
 | **When idle** | The next thing worth knowing, or an animation: aurora, wave, fireflies, a pixel cat, or your own GIF or WebP. |
 | **Alerts** | Which ones show, their [sound](#sounds), which show over full-screen apps, and which apps are urgent. |
@@ -428,9 +429,11 @@ The gear button in the panel opens Settings.
 
 - **Size** goes from 60 to 200% and takes the island, the addons, the panel and the popups with it. It stops where the panel would no longer fit the screen.
 - **Another resolution or monitor:** the island keeps the share of the screen it had where you chose its size. On its own it never shrinks below 70%, so the text stays readable. Turn this off with "Keep the same proportion when the resolution changes".
-- **Height** goes from 20 to 80 px. The addons have their own, in Settings → Addons, and the same height until you move either one.
+- **Height when closed** goes from 20 to 80 px. The addons have their own, in Settings → Addons, and the same height until you move either one.
 - **Popup height**, in Settings → Addons, makes the addons' popups up to twice as tall, as far as the screen allows. It's for the ones with lists, text or graphs, such as the clipboard, notes, notifications and System; the others are as tall as what they show.
-- **Width** goes up to 760 px, set apart for when it's idle and for music or a timer.
+- **Width when closed** goes up to 760 px, set apart for when it's idle and for music or a timer.
+- **The open panel** goes from 800 to 1200 px wide, as far as the screen allows, and from 380 to 640 px tall. It opens while you move the sliders, to show the size. Home and Screens are only as tall as what's in them.
+- **Reset these sizes** puts the closed and the open sizes back.
 
 ### Sounds
 
@@ -461,6 +464,7 @@ The same build runs on both; it picks the right way when it starts. X11 has no l
 
 - A tab you type in (clipboard history, notes, To-Do, Passwords) takes the keyboard as soon as it shows, and closing the panel gives it back to the window you were in.
 - While KWin's compositing is off (Alt+Shift+F12), nothing can be see-through, so the island is clipped to its shape and its edges look rougher.
+- The styles and sizes were checked in nested sessions, on Wayland and through Xwayland, not yet in a real X11 session.
 
 ## Privacy
 

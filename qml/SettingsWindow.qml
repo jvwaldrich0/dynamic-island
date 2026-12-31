@@ -53,6 +53,8 @@ QQC.ApplicationWindow {
     // A made-up notification, to see how they look.
     signal notificationRequested()
     signal tourRequested()
+    // The size of the open panel is being changed, to show it.
+    signal openSizePicked()
     property bool hasDock: false
     signal dockSettingsRequested()
 
@@ -242,16 +244,23 @@ QQC.ApplicationWindow {
                     QQC.ButtonGroup { id: lookGroup }
                     QQC.RadioButton {
                         Kirigami.FormData.label: "Style:"
-                        text: "Notch, joined to the top edge"
+                        text: "Notch, grown out of the top edge"
                         QQC.ButtonGroup.group: lookGroup
                         checked: win.prefs.style.look === "notch"
                         onToggled: win.prefs.style.look = "notch"
                     }
                     QQC.RadioButton {
-                        text: "Pill, floating below the edge"
+                        text: "Float, a pill below the edge"
                         QQC.ButtonGroup.group: lookGroup
                         checked: win.prefs.style.look === "pill"
                         onToggled: win.prefs.style.look = "pill"
+                    }
+                    QQC.RadioButton {
+                        objectName: "lookRect"
+                        text: "Rect, on the edge with straight corners"
+                        QQC.ButtonGroup.group: lookGroup
+                        checked: win.prefs.style.look === "rect"
+                        onToggled: win.prefs.style.look = "rect"
                     }
                     RowLayout {
                         Kirigami.FormData.label: "Accent colour:"
@@ -415,7 +424,7 @@ QQC.ApplicationWindow {
                     QQC.CheckBox {
                         objectName: "topBarCorners"
                         text: "Round the screen's corners below it"
-                        enabled: win.prefs.topBar.enabled
+                        enabled: win.prefs.topBar.enabled && win.prefs.style.look !== "rect"
                         checked: win.prefs.topBar.corners
                         onToggled: win.prefs.topBar.corners = checked
                     }
@@ -445,7 +454,7 @@ QQC.ApplicationWindow {
                     }
                     SliderRow {
                         objectName: "islandHeight"
-                        Kirigami.FormData.label: "Height:"
+                        Kirigami.FormData.label: "Height when closed:"
                         from: 20; to: 80; suffix: " px"
                         value: win.prefs.shape.height
                         onMoved: v => win.prefs.setIslandHeight(v)
@@ -472,6 +481,35 @@ QQC.ApplicationWindow {
                         onMoved: v => win.prefs.shape.compactWidth = v
                     }
                     SliderRow {
+                        objectName: "openWidth"
+                        Kirigami.FormData.label: "Width when open:"
+                        from: 800; to: 1200; suffix: " px"
+                        value: win.prefs.shape.openWidth
+                        onMoved: v => { win.prefs.shape.openWidth = v; win.openSizePicked() }
+                    }
+                    SliderRow {
+                        objectName: "openHeight"
+                        Kirigami.FormData.label: "Height when open:"
+                        from: 380; to: 640; suffix: " px"
+                        value: win.prefs.shape.openHeight
+                        onMoved: v => { win.prefs.shape.openHeight = v; win.openSizePicked() }
+                    }
+                    QQC.Label {
+                        Layout.maximumWidth: 380
+                        wrapMode: Text.WordWrap
+                        opacity: 0.7
+                        font: Kirigami.Theme.smallFont
+                        text: "Home and Screens are only as tall as what's in them. The panel is never wider than the screen, or narrower than the closed island."
+                    }
+                    QQC.Button {
+                        objectName: "resetSizes"
+                        text: "Reset these sizes"
+                        icon.name: "edit-undo"
+                        enabled: win.prefs.ownSizes
+                        onClicked: win.prefs.resetSizes()
+                    }
+                    SliderRow {
+                        enabled: win.prefs.style.look !== "rect"
                         Kirigami.FormData.label: "Corner roundness:"
                         from: 0; to: 20; suffix: " px"
                         value: win.prefs.shape.radius
@@ -778,7 +816,7 @@ QQC.ApplicationWindow {
                     }
                     QQC.CheckBox {
                         objectName: "notificationDetach"
-                        enabled: win.prefs.style.look === "notch"
+                        enabled: win.prefs.style.look !== "pill"
                         text: "Come off the notch as a floating island"
                         checked: win.prefs.notification.detach
                         onToggled: win.prefs.notification.detach = checked

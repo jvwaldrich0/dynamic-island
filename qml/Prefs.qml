@@ -9,7 +9,7 @@ QtObject {
 
     readonly property var defaults: ({
         style: { look: "notch", accent: "#0a84ff", coverTint: true, liveBars: true, theme: "dark", translucent: false, color: "", opacity: -1, ownAccent: false, ownTheme: false },
-        shape: { alwaysTime: true, height: 32, idleWidth: 180, compactWidth: 260, radius: 12, ears: 8, scale: 100, followScreen: true, scaleScreen: "", addonHeight: -1 },
+        shape: { alwaysTime: true, height: 32, idleWidth: 180, compactWidth: 260, radius: 12, ears: 8, scale: 100, followScreen: true, scaleScreen: "", addonHeight: -1, openWidth: 860, openHeight: 420 },
         behaviour: { cycleSeconds: 6, swipeHoldSeconds: 15, pausedMinutes: 5, openOnHover: false, coverLookup: true, lyrics: true, pillLyrics: true, lyricSourcesOff: [], pauseOnUnplug: true },
         weather: { city: "", latitude: 0, longitude: 0, fahrenheit: false, country: "" },
         catholic: { hours: false, hourTimes: ["06:00", "07:00", "09:00", "12:00", "15:00", "18:00", "21:00"], hoursOff: ["terce", "none"], rosary: false, language: "auto" },
@@ -28,7 +28,7 @@ QtObject {
         tiling: { enabled: true, reach: 40, thumb: 132, innerGap: 8, outerGap: 8, overlay: "ctrl", edges: true, restoreSize: true, speed: 320 }
     })
 
-    // look: "notch" (joined to the top edge) or "pill" (floating below it).
+    // look: "notch" (joined to the top edge), "pill" (floating below it) or "rect" (on the edge, with straight corners).
     property Settings style: Settings {
         location: prefs.location
         category: "style"
@@ -89,12 +89,21 @@ QtObject {
         property string scaleScreen: prefs.defaults.shape.scaleScreen
         // The height of the blocks beside the island; -1 for the island's own, until one of the two is moved.
         property int addonHeight: prefs.defaults.shape.addonHeight
+        // The open panel. Its tabs with little in them are lower than that.
+        property int openWidth: prefs.defaults.shape.openWidth
+        property int openHeight: prefs.defaults.shape.openHeight
     }
     readonly property int addonHeight: shape.addonHeight < 0 ? shape.height : shape.addonHeight
     // Moving either one leaves the other as it was.
     function setIslandHeight(height) {
         shape.addonHeight = addonHeight
         shape.height = height
+    }
+    readonly property bool ownSizes: ["height", "idleWidth", "compactWidth", "openWidth", "openHeight"].some(k => shape[k] !== defaults.shape[k])
+    function resetSizes() {
+        setIslandHeight(defaults.shape.height)
+        for (const key of ["idleWidth", "compactWidth", "openWidth", "openHeight"])
+            shape[key] = defaults.shape[key]
     }
 
     property Settings behaviour: Settings {
@@ -300,7 +309,7 @@ QtObject {
     }
 
     // The blocks beside the island. place is "island" (next to it) or "edges" (the screen's corners),
-    // look "same" (as the island), "notch" or "pill"; joined makes one block per side. list is JSON
+    // look "same" (as the island), "notch", "pill" or "rect"; joined makes one block per side. list is JSON
     // text: the addons in order, each with its side and options (A.parse in addons.js).
     property Settings addons: Settings {
         location: prefs.location

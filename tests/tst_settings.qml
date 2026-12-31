@@ -130,6 +130,28 @@ TestCase {
         verify(corners.enabled)
     }
 
+    function test_style_and_sizes() {
+        const { prefs, win } = make()
+        win.page = 0
+        const rect = findChild(win.contentItem, "lookRect")
+        rect.toggle()
+        rect.toggled()
+        compare(prefs.style.look, "rect")
+        verify(!findChild(win.contentItem, "topBarCorners").enabled)
+        verify(findChild(win.contentItem, "notificationDetach").enabled)
+        const reset = findChild(win.contentItem, "resetSizes")
+        verify(!reset.enabled)
+        let shown = 0
+        win.openSizePicked.connect(() => shown++)
+        findChild(win.contentItem, "openWidth").moved(1000)
+        findChild(win.contentItem, "openHeight").moved(500)
+        compare([prefs.shape.openWidth, prefs.shape.openHeight, shown], [1000, 500, 2])
+        reset.clicked()
+        compare([prefs.shape.openWidth, prefs.shape.openHeight], [860, 420])
+        prefs.reset()
+        compare(prefs.style.look, "notch")
+    }
+
     function test_search_keys() {
         const { win } = make()
         win.shortcuts = keys

@@ -87,23 +87,27 @@ QRect InputRegion::maskRect(const QRectF &rect)
     return r.isEmpty() ? QRect(r.topLeft(), QSize(1, 1)) : r;
 }
 
-QRegion InputRegion::inputRegion(const QList<QRectF> &rects)
+QRegion InputRegion::inputRegion(const QVariantList &shapes)
 {
     QRegion region;
-    for (const QRectF &rect : rects)
+    for (const QVariant &value : shapes) {
+        const QVariantMap shape = value.toMap();
+        const QRectF rect = shape.value(QStringLiteral("rect")).toRectF();
+        // Without the curves of the notch, which are outside of its rect.
         if (!rect.isEmpty())
-            region += maskRect(rect);
-    return region.isEmpty() ? QRegion(maskRect(rects.value(0))) : region;
+            region += islandRegion(maskRect(rect), shape.value(QStringLiteral("radius")).toReal(), shape.value(QStringLiteral("topRadius")).toReal(), 0);
+    }
+    return region.isEmpty() ? QRegion(maskRect(shapes.value(0).toMap().value(QStringLiteral("rect")).toRectF())) : region;
 }
 
-void InputRegion::set(QWindow *window, const QList<QRectF> &rects)
+void InputRegion::set(QWindow *window, const QVariantList &shapes)
 {
     if (!window)
         return;
     if (KWindowSystem::isPlatformX11())
-        X11Window::get(window)->setInput(inputRegion(rects));
+        X11Window::get(window)->setInput(inputRegion(shapes));
     else
-        window->setMask(inputRegion(rects));
+        window->setMask(inputRegion(shapes));
 }
 
 void InputRegion::setKeyboard(QWindow *window, bool on, bool exclusive)
@@ -187,12 +191,19 @@ QRegion InputRegion::islandRegion(const QRectF &rect, qreal radius, qreal topRad
     // Only one of the two is ever non-zero.
     const qreal corner = topRadius + ear;
     const QSizeF top(2 * corner, 2 * corner);
+    // arcTo() leaves a corner without a radius out.
+    const auto arc = [&path](const QRectF &r, qreal from, qreal sweep) {
+        if (r.isNull())
+            path.lineTo(r.topLeft());
+        else
+            path.arcTo(r, from, sweep);
+    };
     path.moveTo(rect.left() + topRadius - ear, rect.top());
     path.lineTo(rect.right() - topRadius + ear, rect.top());
-    path.arcTo(QRectF(QPointF(rect.right() - 2 * topRadius, rect.top()), top), 90, topRadius > 0 ? -90 : 90);
-    path.arcTo(QRectF(rect.right() - d, rect.bottom() - d, d, d), 0, -90);
-    path.arcTo(QRectF(rect.left(), rect.bottom() - d, d, d), 270, -90);
-    path.arcTo(QRectF(QPointF(rect.left() - 2 * ear, rect.top()), top), topRadius > 0 ? 180 : 0, topRadius > 0 ? -90 : 90);
+    arc(QRectF(QPointF(rect.right() - 2 * topRadius, rect.top()), top), 90, topRadius > 0 ? -90 : 90);
+    arc(QRectF(rect.right() - d, rect.bottom() - d, d, d), 0, -90);
+    arc(QRectF(rect.left(), rect.bottom() - d, d, d), 270, -90);
+    arc(QRectF(QPointF(rect.left() - 2 * ear, rect.top()), top), topRadius > 0 ? 180 : 0, topRadius > 0 ? -90 : 90);
     return QRegion(path.toFillPolygon().toPolygon());
 }
 

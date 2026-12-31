@@ -16,6 +16,8 @@ Window {
     // The island as it is now, on this screen and before the zoom, and how round it is.
     property rect islandRect: Qt.rect(0, 0, 180, 32)
     property real islandRadius: 12
+    // The card's own corners.
+    property real corner: 24
     signal copyRequested(string text)
     signal linkRequested(string url)
     // For InputRegion: what takes clicks, before the zoom, and whether the keyboard is wanted.
@@ -172,8 +174,8 @@ Window {
             height: win.now.height
             fullWidth: win.cardWidth
             mostHeight: Math.max(220, Math.min(win.room.height * 0.66, win.room.height - win.spot.y - 16))
-            radius: win.fromRadius + (24 - win.fromRadius) * Math.min(1, win.t)
-            topRadius: win.fromEdge ? 24 * Math.max(0, Math.min(1, win.t * 1.6)) : radius
+            radius: win.fromRadius + (win.corner - win.fromRadius) * Math.min(1, win.t)
+            topRadius: win.fromEdge ? win.corner * Math.max(0, Math.min(1, win.t * 1.6)) : radius
             // The words come once there's room for them, and are gone before it folds.
             contentOpacity: Math.max(0, Math.min(1, (win.t - 0.35) / 0.4))
             onCopyRequested: text => win.copyRequested(text)

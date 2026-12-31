@@ -69,9 +69,9 @@ Slide {
                 Row {
                     visible: !!entry.modelData.minutes
                     anchors.fill: parent
-                    spacing: 6
+                    leftPadding: 10
+                    spacing: 10
                     Kirigami.Icon {
-                        x: 10
                         anchors.verticalCenter: parent.verticalCenter
                         width: 16
                         height: 16
@@ -79,7 +79,6 @@ Slide {
                         color: palette.windowText
                         isMask: true
                     }
-                    Item { width: 4; height: 1 }
                     Repeater {
                         model: entry.modelData.minutes || []
                         delegate: Rectangle {

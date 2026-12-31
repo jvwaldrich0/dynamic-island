@@ -40,6 +40,22 @@ void Shell::setReserved(const QString &screen, int height)
     Q_EMIT reservedChanged(screen, height);
 }
 
+void Shell::setTaken(const QString &screen, int height, bool corners)
+{
+    if (screen == m_takenScreen && height == m_taken && corners == m_corners)
+        return;
+    m_takenScreen = screen;
+    m_taken = height;
+    m_corners = corners;
+    Q_EMIT takenChanged(screen, height, corners);
+}
+
+void Shell::askReserved()
+{
+    Q_EMIT reservedChanged(m_screen, m_height);
+    Q_EMIT takenChanged(m_takenScreen, m_taken, m_corners);
+}
+
 void Shell::showSettings(const QString &token)
 {
     if (!token.isEmpty())
