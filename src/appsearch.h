@@ -1,6 +1,5 @@
 #pragma once
 
-#include "contactslink.h"
 #include "gameslink.h"
 
 #include <QObject>
@@ -25,16 +24,18 @@ class AppSearch : public QObject
     QML_ELEMENT
 
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
-    // Still looking: results may yet change.
+    // Still looking: results may yet change. Not for long: an app that doesn't answer is no longer waited for.
     Q_PROPERTY(bool querying READ querying NOTIFY queryingChanged)
     // Best first: { key, runner, title, subtitle, category, icon, actions: [{ text, icon }] }.
     Q_PROPERTY(QVariantList results READ results NOTIFY resultsChanged)
-    // Whose people are found too. May be null.
-    Q_PROPERTY(ContactsLink *contacts READ contacts WRITE setContacts)
-    // Whose last games are found too, to be started. May be null.
+    // Whose last games are found too, to be started, while the app doesn't answer KRunner by itself. May be null.
     Q_PROPERTY(GamesLink *games MEMBER m_games)
     // The apps used most, as Plasma keeps count: { key, title, icon }.
     Q_PROPERTY(QVariantList frequent READ frequent NOTIFY frequentChanged)
+    // What was used last in the apps that tell (docs/protocol.md of Waldrich), the newest first, as in results.
+    Q_PROPERTY(QVariantList recent READ recent NOTIFY recentChanged)
+    // Whether they are asked.
+    Q_PROPERTY(bool recents MEMBER m_recents)
 
 public:
     explicit AppSearch(QObject *parent = nullptr);
@@ -43,14 +44,13 @@ public:
     QString query() const { return m_query; }
     void setQuery(const QString &query);
     bool querying() const;
-    ContactsLink *contacts() const { return m_contacts; }
-    void setContacts(ContactsLink *contacts);
     QVariantList results() const { return m_results; }
     QVariantList frequent() const { return m_frequent; }
+    QVariantList recent() const { return m_recent; }
 
-    // Before each use: loads the runners and reads which apps are used most.
+    // Before each use: loads the runners, reads which apps are used most and asks what was used last.
     Q_INVOKABLE void prepare();
-    // Runs a result, or one of its actions when action isn't negative.
+    // Runs a result or something recent, or one of its actions when action isn't negative.
     Q_INVOKABLE void run(const QString &key, int action = -1);
     // Starts an app from frequent.
     Q_INVOKABLE void launch(const QString &key);
@@ -79,24 +79,33 @@ Q_SIGNALS:
     void queryingChanged();
     void resultsChanged();
     void frequentChanged();
+    void recentChanged();
     // A result that completes what's typed instead of opening something.
     void queryRequested(const QString &query);
-    // The number or e-mail of somebody, chosen to be copied.
-    void copyRequested(const QString &text);
 
 private:
     void read();
+    void askRecent();
+    void openRecent(const QVariantMap &one);
+    void setRecent(const QVariantList &recent);
 
     KRunner::ResultsModel *m_model = nullptr;
     QTimer m_reading;
+    // While it runs, the search waits for all the runners.
+    QTimer m_patience;
+    // Something was searched for, and so the runners are loaded.
+    bool m_loaded = false;
     QString m_query;
     QVariantList m_results;
     QVariantList m_frequent;
     // What Waldrich Markdown opened last, newest first; none without it.
     QStringList m_documents;
-    QPointer<ContactsLink> m_contacts;
     QPointer<GamesLink> m_games;
-    // Who was found, and for which query.
-    QVariantList m_people;
-    QString m_peopleOf;
+    bool m_gamesAnswer = false;
+    bool m_recents = true;
+    QVariantList m_recent;
+    // What has come in so far, how many apps haven't answered, and of which time they were asked.
+    QVariantList m_coming;
+    int m_waiting = 0;
+    int m_round = 0;
 };

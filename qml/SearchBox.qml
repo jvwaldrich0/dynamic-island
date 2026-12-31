@@ -3,14 +3,14 @@ import QtQuick.Controls as QQC
 import org.kde.kirigami as Kirigami
 import "search.js" as S
 
-// The island as a search box: the apps used most until something is typed, then what AppSearch finds.
+// The island as a search box: the apps used most, and what was used last in them, until something is typed; then what AppSearch finds.
 FocusScope {
     id: box
     property var search: null
     // The tallest it may get; past that the list scrolls.
     property real mostHeight: 430
     signal closeRequested()
-    // Something was chosen: a result by its key and action, or an app from the grid.
+    // Something was chosen: a result or something recent by its key and action, or an app from the grid.
     signal runRequested(string key, int action)
     signal launchRequested(string key)
     // Whether Claude can be asked what the search can't find, and a question for it.
@@ -67,6 +67,10 @@ FocusScope {
 
     readonly property bool typed: input.text.trim() !== ""
     readonly property var apps: search ? search.frequent : []
+    readonly property real gridHeight: Math.ceil(apps.length / columns) * cellHeight
+    // As many as fit below the apps without scrolling.
+    readonly property var recent: (search && search.recent || []).slice(0, Math.max(0, Math.floor((mostHeight - head - 12 - gridHeight - S.height({ header: "" })) / 46)))
+    readonly property var recentRows: recent.length ? [{ header: "Recent" }].concat(recent.map(r => ({ result: r }))) : []
     readonly property var rows: {
         if (!typed || !search || speaking)
             return []
@@ -75,7 +79,7 @@ FocusScope {
     }
     // No app or setting so far, which would go before Claude and the rest.
     readonly property bool undecided: asks && typed && search !== null && search.querying && !search.results.some(S.opens)
-    // The picked row, or app while nothing is typed, and which of the row's actions (-1 for itself).
+    // The picked row, or app and then recent one while nothing is typed, and which of the row's actions (-1 for itself).
     property int at: typed ? -1 : 0
     property int action: -1
     // Moved there by hand: it stays on that result while more come in.
@@ -86,9 +90,9 @@ FocusScope {
 
     readonly property int columns: 6
     readonly property int head: 58
-    readonly property real listHeight: rows.reduce((sum, r) => sum + S.height(r), 0)
-    readonly property real wanted: speaking || nothing || (!typed && apps.length === 0) ? 48
-                                 : typed ? listHeight : Math.ceil(apps.length / columns) * cellHeight
+    readonly property real listHeight: (typed ? rows : recentRows).reduce((sum, r) => sum + S.height(r), 0)
+    readonly property real wanted: speaking || nothing || (!typed && apps.length + recent.length === 0) ? 48
+                                 : typed ? listHeight : gridHeight + listHeight
     readonly property int cellHeight: 92
     // Keeps its height until the first results are in, instead of folding up for a moment.
     property real lastWanted: 0
@@ -128,7 +132,7 @@ FocusScope {
     }
     function step(dx, dy) {
         if (!typed)
-            pick(S.gridMove(apps.length, columns, at, dx, dy), -1, true)
+            pick(S.gridMove(apps.length, columns, at, dx, dy, recent.length), -1, true)
         else if (rows.length)
             pick(S.next(rows, at, dx || dy), -1, true)
     }
@@ -185,6 +189,8 @@ FocusScope {
         if (!typed) {
             if (apps[at])
                 launchRequested(apps[at].key)
+            else if (recent[at - apps.length])
+                runRequested(recent[at - apps.length].key, -1)
             return
         }
         if (!picked)
@@ -202,7 +208,7 @@ FocusScope {
     // The pointer picks only when it moves, not when a list appears or scrolls under it.
     property point pointer: Qt.point(-1, -1)
     function pointed(item, x, y) {
-        const p = item.mapToItem(box, x, y)
+        const p = item.mapToGlobal(x, y) // the box itself moves while it grows
         const really = pointer.x >= 0 && (Math.abs(p.x - pointer.x) > 1 || Math.abs(p.y - pointer.y) > 1)
         pointer = p
         return really
@@ -301,7 +307,7 @@ FocusScope {
 
     Text {
         objectName: "searchNothing"
-        visible: box.speaking || box.nothing || (!box.typed && box.apps.length === 0)
+        visible: box.speaking || box.nothing || (!box.typed && box.apps.length + box.recent.length === 0)
         anchors.horizontalCenter: parent.horizontalCenter
         y: box.head + 18
         text: box.voiceProblem ? box.voiceProblem : box.said ? "Asking Claude…"
@@ -387,13 +393,15 @@ FocusScope {
     ListView {
         id: list
         objectName: "searchList"
-        visible: box.typed && !box.speaking
+        visible: (box.typed || box.recent.length > 0) && !box.speaking
         x: 10
-        y: box.head + 4
+        y: box.head + 4 + (box.typed ? 0 : box.gridHeight)
+        // The first of its rows that `at` counts: below the apps the heading isn't one.
+        readonly property int offset: box.typed ? 0 : box.apps.length - 1
         width: parent.width - 20
         height: Math.max(0, box.fitHeight - y - 8)
         clip: true
-        model: box.rows
+        model: box.typed ? box.rows : box.recentRows
         boundsBehavior: Flickable.StopAtBounds
         interactive: box.listHeight > height
         QQC.ScrollBar.vertical: QQC.ScrollBar { policy: list.interactive ? QQC.ScrollBar.AsNeeded : QQC.ScrollBar.AlwaysOff }
@@ -403,7 +411,7 @@ FocusScope {
             required property var modelData
             required property int index
             readonly property var result: modelData.result || null
-            readonly property bool current: result !== null && box.at === index
+            readonly property bool current: result !== null && box.at === index + list.offset
             readonly property bool answer: result !== null && S.isAnswer(result)
             readonly property bool ask: result !== null && result.runner === "ask"
             objectName: result ? "searchRow" + index : "searchHeader" + index
@@ -443,9 +451,9 @@ FocusScope {
                 enabled: row.result !== null
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onPositionChanged: mouse => { if (box.pointed(this, mouse.x, mouse.y)) box.pick(row.index, -1, true) }
+                onPositionChanged: mouse => { if (box.pointed(this, mouse.x, mouse.y)) box.pick(row.index + list.offset, -1, true) }
                 onClicked: {
-                    box.pick(row.index, -1, true)
+                    box.pick(row.index + list.offset, -1, true)
                     box.runPicked()
                 }
             }

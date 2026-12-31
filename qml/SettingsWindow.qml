@@ -601,6 +601,12 @@ QQC.ApplicationWindow {
                         onClicked: win.search.openSettings()
                     }
                     QQC.CheckBox {
+                        objectName: "searchRecents"
+                        text: "Show what you used last in your apps"
+                        checked: win.prefs.search.recents
+                        onToggled: win.prefs.search.recents = checked
+                    }
+                    QQC.CheckBox {
                         objectName: "searchAsk"
                         text: "Ask Claude from the search"
                         enabled: win.chat !== null && win.chat.available
