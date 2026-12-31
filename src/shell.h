@@ -28,18 +28,24 @@ public:
     Q_INVOKABLE static void openDockSettings();
     // This much is kept free along the top of that screen, in Qt's units.
     Q_INVOKABLE void setReserved(const QString &screen, int height);
+    // The closed island reaches this far down that screen, reserved or not; corners: the blocks in its corners too.
+    Q_INVOKABLE void setTaken(const QString &screen, int height, bool corners);
 
 public Q_SLOTS:
     // token is an XDG activation token, or "".
     Q_SCRIPTABLE void showSettings(const QString &token);
-    // Sends reservedChanged() again, for who comes later.
-    Q_SCRIPTABLE void askReserved() { Q_EMIT reservedChanged(m_screen, m_height); }
+    // Sends the signals below again, for who comes later.
+    Q_SCRIPTABLE void askReserved();
 
 Q_SIGNALS:
     Q_SCRIPTABLE void reservedChanged(const QString &screen, int height);
+    Q_SCRIPTABLE void takenChanged(const QString &screen, int height, bool corners);
     void settingsRequested();
 
 private:
     QString m_screen;
     int m_height = 0;
+    QString m_takenScreen;
+    int m_taken = 0;
+    bool m_corners = false;
 };

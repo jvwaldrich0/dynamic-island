@@ -9,7 +9,6 @@ import "addons.js" as A
 Window {
     id: root
 
-    // The island alone needs 900; the addons can go as far as the screen's corners.
     readonly property var addonList: A.parse(prefs.addons.list)
     readonly property bool addonsOn: addonList.some(a => a.on)
     // The top bar for maximized windows. Its room is always kept free, not only while it shows: a window
@@ -17,11 +16,20 @@ Window {
     readonly property bool topBarOn: prefs.topBar.enabled
     readonly property int stripHeight: Math.max(prefs.shape.height, prefs.addonHeight)
     readonly property int reserved: topBarOn && !island.hiddenByUser ? Math.ceil(stripHeight * zoom) : 0
+    // Where a dock on the top edge can start: also below what floats, and below a notch that reserves
+    // nothing. In the corners too, the docks at the sides start there.
+    readonly property string addonLook: prefs.addons.look === "same" ? prefs.style.look : prefs.addons.look
+    readonly property int taken: island.hiddenByUser ? 0 : Math.max(reserved, L.reachDown({ look: prefs.style.look, height: prefs.shape.height },
+                                                                                          addonsOn ? { look: addonLook, height: prefs.addonHeight } : null, zoom))
+    readonly property bool cornersTaken: addonsOn && prefs.addons.place === "edges"
     onReservedChanged: reserve()
+    onTakenChanged: reserve()
+    onCornersTakenChanged: reserve()
     onHomeChanged: reserve()
     function reserve() {
         InputRegion.reserve(root, reserved)
         Shell.setReserved(home.name, reserved)
+        Shell.setTaken(home.name, taken, cornersTaken)
     }
     // Going from one maximized window or desktop to another, there can be a moment with none.
     property bool filled: false
@@ -48,10 +56,12 @@ Window {
         started = true
         noteScreen()
     }
-    width: addonsOn || topBarOn ? Math.max(Math.ceil(900 * zoom), home.width) : Math.ceil(900 * zoom)
+    // The island alone needs 900, or more for a wider panel; the addons can go as far as the screen's corners.
+    readonly property int islandRoom: Math.max(900, Math.min(prefs.shape.openWidth + 40, Math.floor(home.width / zoom)))
+    width: addonsOn || topBarOn ? Math.max(Math.ceil(islandRoom * zoom), home.width) : Math.ceil(islandRoom * zoom)
     // An app's menu can be long, and a popup steps down for a notification.
     readonly property bool menuOn: A.isOn(addonList, "menu")
-    height: Math.ceil(Math.max(addonsOn ? Math.min(640 + A.extraHeight(prefs.addons.popupHeight / 100), home.height / zoom * 0.85) : 0, 460, menuOn ? Math.min(760, home.height / zoom * 0.85) : 0,
+    height: Math.ceil(Math.max(addonsOn ? Math.min(640 + A.extraHeight(prefs.addons.popupHeight / 100), home.height / zoom * 0.85) : 0, 500, Math.min(prefs.shape.openHeight + 40, home.height / zoom * 0.85), menuOn ? Math.min(760, home.height / zoom * 0.85) : 0,
                              prefs.tiling.enabled ? tiles.grid.h + 40 : 0) * zoom)
     visible: false
     color: "transparent"
@@ -92,7 +102,9 @@ Window {
     }
     // The window's regions are in its own units; what's in the world is measured before the zoom.
     function updateInputRegion() {
-        InputRegion.set(root, [islandShape()].concat(addonBar.shapes).map(s => L.scaledShape(s, root.zoom).rect))
+        // What opens from a pill has rounder corners than it: under the pointer they stay the pill's.
+        const top = Math.min(island.barHeight, addonBar.blockHeight) / 2
+        InputRegion.set(root, [islandShape()].concat(addonBar.shapes).map(s => L.scaledShape(Object.assign({}, s, { topRadius: Math.min(s.topRadius, top) }), root.zoom)))
         updateBlur()
     }
     function islandShape() { return { rect: Qt.rect(islandRect.x, islandRect.y + island.inBar, islandRect.width, islandRect.height - island.inBar), radius: island.blurRadius, topRadius: island.blurTopRadius, ear: island.blurEar } }
@@ -101,6 +113,7 @@ Window {
                             island.blurBehind && island.translucent && (island.height > 0.5 || addonBar.shapes.length > 0))
     }
     readonly property rect islandRect: Qt.rect(stage.x + island.x, stage.y + island.y, island.width, island.height)
+    onIslandRectChanged: updateInputRegion()
 
     Prefs {
         id: prefs
@@ -147,6 +160,7 @@ Window {
         islandScale: root.zoom
         screenSize: root.screenSize
         onChimeRequested: root.chime(true)
+        onOpenSizePicked: island.previewOpen()
         onNotificationRequested: {
             island.open = false
             root.alert({ kind: "notification", title: "João V. Waldrich", icon: "mail-message",
@@ -331,7 +345,7 @@ Window {
             return widths
         }
         zoom: root.zoom
-        drop: island.pill ? 6 : 0
+        drop: island.pill ? L.FLOAT_GAP : 0
         closedSize: Qt.size(island.closedWidth, island.barHeight)
         onDropped: island.settling = true
     }
@@ -406,12 +420,13 @@ Window {
         readonly property real side: (width - root.width) / 2 / root.zoom
         islandRect: Qt.rect(root.islandRect.x + side, root.islandRect.y, root.islandRect.width, root.islandRect.height)
         islandRadius: island.blurRadius
+        corner: island.square ? L.RECT_RADIUS : 24
         onCopyRequested: text => clipboardHistory.copyText(text)
         onLinkRequested: url => Qt.openUrlExternally(url)
         onKeyboardWanted: (on, atOnce) => InputRegion.setKeyboard(this, on, atOnce)
         onShapeChanged: (shape, clicks) => {
             const drawn = L.scaledShape(shape, root.zoom)
-            InputRegion.set(this, [clicks ? drawn.rect : Qt.rect(0, 0, 0, 0)])
+            InputRegion.set(this, clicks ? [drawn] : [])
             InputRegion.setBlur(this, [drawn], visible && island.blurBehind && island.translucent)
         }
         Component.onCompleted: InputRegion.setFloating(this)
@@ -935,11 +950,12 @@ Window {
             islandRect: root.islandRect
             closedWidth: island.closedWidth
             alertRect: island.notifying ? Qt.rect((width - island.size.w) / 2, 0, island.size.w, island.size.h + (island.detached ? 12 + island.topBar : island.drop)) : Qt.rect(0, 0, 0, 0)
-            pill: prefs.addons.look === "same" ? prefs.style.look === "pill" : prefs.addons.look === "pill"
+            pill: root.addonLook === "pill"
+            square: root.addonLook === "rect"
             barHeight: prefs.addonHeight
             topBar: root.topBarOn && root.filled
             stripHeight: root.stripHeight
-            roundScreen: prefs.topBar.corners
+            roundScreen: prefs.topBar.corners && !island.square
             onDoubleClicked: fullScreen.toggleMaximized()
             popupStretch: prefs.addons.popupHeight / 100
             openOnHover: prefs.addons.openOnHover && !island.settling
@@ -993,20 +1009,20 @@ Window {
             onShapesChanged: Qt.callLater(root.updateInputRegion)
         }
 
-        // The island keeps its own 900 wide space in the middle, however wide the window is.
+        // The island keeps its own space in the middle, however wide the window is.
         Item {
             id: stage
-            width: 900
+            width: root.islandRoom
             height: parent.height
             anchors.horizontalCenter: parent.horizontalCenter
             focus: true
-            onXChanged: root.updateInputRegion()
             Island {
                 id: island
                 anchors.horizontalCenter: parent.horizontalCenter
                 // The pill floats a little below the screen edge.
                 y: island.drop
                 pill: prefs.style.look === "pill" && !addonBar.topBar
+                square: prefs.style.look === "rect"
                 topBar: addonBar.stripBottom
                 joinedUp: addonBar.joinedUp
                 fitAlerts: prefs.notification.fit
@@ -1034,8 +1050,8 @@ Window {
                 customColor: prefs.style.color || "transparent"
                 fillOpacity: highContrast ? 1 : L.islandOpacity(prefs.style.opacity, prefs.style.translucent) / 100
                 blurBehind: prefs.style.translucent
-                onBlurRadiusChanged: root.updateBlur()
-                onBlurTopRadiusChanged: root.updateBlur()
+                onBlurRadiusChanged: root.updateInputRegion()
+                onBlurTopRadiusChanged: root.updateInputRegion()
                 onBlurEarChanged: root.updateBlur()
                 onTranslucentChanged: root.updateBlur()
                 onBlurBehindChanged: root.updateBlur()
@@ -1109,6 +1125,8 @@ Window {
                 alwaysTime: prefs.shape.alwaysTime && !A.withDate(root.addonList, "clock")
                 idleWidth: prefs.shape.idleWidth
                 compactWidth: prefs.shape.compactWidth
+                openWidth: prefs.shape.openWidth
+                openHeight: prefs.shape.openHeight
                 cornerRadius: prefs.shape.radius
                 earSize: prefs.shape.ears
                 cycleInterval: prefs.behaviour.cycleSeconds * 1000
@@ -1169,7 +1187,6 @@ Window {
                     SystemStatus.refresh()
                     calendarSource.refreshIfStale()
                 }
-                onInputRectChanged: root.updateInputRegion()
                 coveredByFullScreen: fullScreen.active
                 onWantsFrontChanged: InputRegion.setLayer(root, wantsFront)
             }

@@ -28,6 +28,8 @@ Item {
     }
 
     property bool pill: false
+    // Straight corners, on the edge.
+    property bool square: false
     property int barHeight: 32
 
     // The top bar: windows fill the top of the screen, so the blocks and the island join into one bar
@@ -47,7 +49,7 @@ Item {
     readonly property int blockHeight: topBar ? stripHeight : barHeight
     readonly property string shownPlace: topBar ? "edges" : place
     // How far below the edge of the screen the blocks are.
-    readonly property real blocksTop: pill ? 6 * (1 - merge) : 0
+    readonly property real blocksTop: pill ? L.FLOAT_GAP * (1 - merge) : 0
     signal doubleClicked()
     property int cornerRadius: 12
     property int earSize: 8
@@ -237,7 +239,7 @@ Item {
         id: side
         property string name
         readonly property var blocks: A.blocks(bar.addons, name, bar.joined)
-        readonly property real ear: bar.pill ? 0 : bar.earSize * (1 - bar.merge)
+        readonly property real ear: bar.pill || bar.square ? 0 : bar.earSize * (1 - bar.merge)
         readonly property real spacing: bar.gap + 2 * ear
         readonly property var layout: A.starts(pods.map(p => p.visible ? p.width : 0), spacing)
         readonly property var pods: {

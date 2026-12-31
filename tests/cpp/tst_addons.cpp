@@ -276,16 +276,37 @@ private Q_SLOTS:
         QCOMPARE(limit(read.first().toMap(), 0).value(QStringLiteral("percent")).toDouble(), 41.5);
     }
 
+    static QVariantMap shape(const QRectF &rect, qreal radius = 0, qreal topRadius = 0)
+    {
+        return {{QStringLiteral("rect"), rect}, {QStringLiteral("radius"), radius}, {QStringLiteral("topRadius"), topRadius}, {QStringLiteral("ear"), 8}};
+    }
+
     void clicksBetweenTheBlocksFallThrough()
     {
-        const QRegion r = InputRegion::inputRegion({QRectF(300, 0, 300, 32), QRectF(100, 0, 80, 32), QRectF(700, 0, 90, 0)});
+        const QRegion r = InputRegion::inputRegion({shape(QRectF(300, 0, 300, 32)), shape(QRectF(100, 0, 80, 32)), shape(QRectF(700, 0, 90, 0))});
         QVERIFY(r.contains(QPoint(310, 10)));
         QVERIFY(r.contains(QPoint(110, 10)));
         QVERIFY(!r.contains(QPoint(240, 10)));
         QVERIFY(!r.contains(QPoint(710, 0)));
         // Everything folded away: a single pixel, since an empty mask lets the whole window take clicks.
-        QCOMPARE(InputRegion::inputRegion({QRectF(380, 0, 120, 0)}), QRegion(380, 0, 1, 1));
+        QCOMPARE(InputRegion::inputRegion({shape(QRectF(380, 0, 120, 0))}), QRegion(380, 0, 1, 1));
         QVERIFY(!InputRegion::inputRegion({}).isEmpty());
+    }
+
+    void clicksOutsideTheCornersFallThrough()
+    {
+        const QRect box(100, 6, 200, 32);
+        const QRegion pill = InputRegion::inputRegion({shape(box, 16, 16)});
+        for (const QPoint &corner : {box.topLeft(), box.topRight(), box.bottomLeft(), box.bottomRight()})
+            QVERIFY(!pill.contains(corner));
+        QVERIFY(pill.contains(QPoint(102, 22)));
+        QVERIFY(pill.contains(QPoint(200, 7)));
+        // On the edge the top corners are square, and the curves beside them take no clicks.
+        const QRegion notch = InputRegion::inputRegion({shape(QRectF(100, 0, 200, 32), 12)});
+        QVERIFY(notch.contains(QPoint(100, 0)));
+        QVERIFY(!notch.contains(QPoint(97, 0)));
+        QVERIFY(!notch.contains(QPoint(100, 31)));
+        QCOMPARE(InputRegion::inputRegion({shape(QRectF(100, 0, 200, 32))}), QRegion(100, 0, 200, 32));
     }
 };
 

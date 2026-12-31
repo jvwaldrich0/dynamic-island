@@ -18,9 +18,9 @@ public:
 
     // On Qt Wayland, QWindow::setMask sets the surface input region, so clicks
     // outside the visible pill fall through to the panel underneath. On X11, see X11Window.
-    // rects are the island's and the addons'; empty ones take no clicks.
-    Q_INVOKABLE void set(QWindow *window, const QList<QRectF> &rects);
-    static QRegion inputRegion(const QList<QRectF> &rects);
+    // shapes are as in setBlur(); empty ones take no clicks.
+    Q_INVOKABLE void set(QWindow *window, const QVariantList &shapes);
+    static QRegion inputRegion(const QVariantList &shapes);
     // The mask for rect; an empty one becomes 1x1, since an empty mask lets the whole window take clicks.
     static QRect maskRect(const QRectF &rect);
     // Lets the layer-shell surface take keyboard focus when clicked (OnDemand), or never.

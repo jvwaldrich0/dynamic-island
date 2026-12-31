@@ -119,7 +119,7 @@ ColumnLayout {
             Layout.preferredWidth: 260
             textRole: "label"
             valueRole: "key"
-            model: [{ key: "same", label: "Same as the island" }, { key: "notch", label: "Notch" }, { key: "pill", label: "Pill" }]
+            model: [{ key: "same", label: "Same as the island" }, { key: "notch", label: "Notch" }, { key: "pill", label: "Float" }, { key: "rect", label: "Rect" }]
             currentIndex: Math.max(0, model.findIndex(m => m.key === page.prefs.addons.look))
             onActivated: page.prefs.addons.look = currentValue
         }

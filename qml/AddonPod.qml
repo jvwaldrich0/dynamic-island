@@ -1,5 +1,6 @@
 import QtQuick
 import "addons.js" as A
+import "logic.js" as L
 
 // A block beside the island, with one addon or a side's worth of them. It has the island's look, and
 // opens downwards while the pointer is on an addon that has more to show.
@@ -28,7 +29,7 @@ Item {
     property var opened: null
     readonly property bool expanded: opened !== null && opened.hasDetail && !folded
 
-    readonly property real cornerRadius: pill ? Math.min(height / 2, expanded ? 20 : bar.blockHeight / 2) : Math.min(height / 2, expanded ? 20 : bar.cornerRadius)
+    readonly property real cornerRadius: bar.square ? Math.min(height / 2, L.RECT_RADIUS) : pill ? Math.min(height / 2, width / 2, expanded ? 20 : bar.blockHeight / 2) : Math.min(height / 2, expanded ? 20 : bar.cornerRadius)
     // Part of the top bar it has no outline of its own, except for what opens out below the bar.
     readonly property bool pill: bar.pill && !bar.joinedUp
     readonly property real inBar: bar.joinedUp ? Math.min(height, bar.stripBottom - (bar.lightLook && height > bar.stripBottom + 1 ? 1 : 0)) : 0
@@ -60,7 +61,7 @@ Item {
         visible: height > 0
         hanging: y > 0
         r: Math.min(pod.cornerRadius, hanging ? height * 0.6 : height)
-        ear: pod.pill ? 0 : Math.min(pod.bar.earSize * (pod.bar.joinedUp ? 1 : 1 - pod.bar.merge), hanging ? height * 0.4 : height)
+        ear: pod.pill || pod.bar.square ? 0 : Math.min(pod.bar.earSize * (pod.bar.joinedUp ? 1 : 1 - pod.bar.merge), hanging ? height * 0.4 : height - r)
         topR: pod.pill ? r : 0
         fill: Qt.rgba(palette.window.r, palette.window.g, palette.window.b, pod.bar.fillOpacity)
         edged: pod.bar.lightLook

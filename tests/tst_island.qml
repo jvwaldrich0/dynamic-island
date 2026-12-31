@@ -178,9 +178,9 @@ Item {
             const island = holder.island
             tryCompare(island, "width", 180)
             holder.width = 900
-            compare(island.inputRect.x, 360)
-            compare(island.inputRect.width, 180)
-            compare(island.inputRect.height, 32)
+            compare(island.x, 360)
+            compare(island.width, 180)
+            compare(island.height, 32)
         }
 
         function test_custom_shape() {
@@ -2448,6 +2448,109 @@ Item {
             tryCompare(island, "drop", 0)
             wait(500)
             compare(island.drop, 0)
+        }
+
+        function test_straight_corners() {
+            const { island } = make(null)
+            const shape = findChild(island, "islandShape")
+            island.square = true
+            tryCompare(shape, "r", L.RECT_RADIUS)
+            compare(shape.ear, 0)
+            compare(shape.topR, 0)
+            compare(island.drop, 0)
+            island.open = true
+            tryCompare(island, "height", island.size.h)
+            compare(shape.r, L.RECT_RADIUS)
+            island.open = false
+            // It comes off the edge as a rect too.
+            island.detachAlerts = true
+            island.showAlert({ kind: "notification", title: "Rina", body: "hi", icon: "", desktopEntry: "" }, 5000)
+            tryCompare(island, "lift", 1)
+            tryCompare(shape, "topR", L.RECT_RADIUS)
+            compare(shape.r, L.RECT_RADIUS)
+            // And hangs from the top bar without curves.
+            island.alert = null
+            tryCompare(island, "drop", 0)
+            island.topBar = 32
+            island.joinedUp = true
+            island.open = true
+            tryCompare(shape, "y", 32)
+            compare(shape.ear, 0)
+        }
+
+        function test_corners_fit_the_lowest_island() {
+            const { island } = make(null)
+            const shape = findChild(island, "islandShape")
+            island.barHeight = 20
+            island.cornerRadius = 20
+            island.earSize = 16
+            tryCompare(island, "height", 20)
+            tryVerify(() => shape.r === 10 && shape.ear === 10)
+            island.pill = true
+            tryVerify(() => shape.r === 10 && shape.topR === 10)
+        }
+
+        function test_what_opens_from_a_tall_pill_keeps_its_corners() {
+            const { island } = make(null)
+            const shape = findChild(island, "islandShape")
+            island.pill = true
+            island.barHeight = 80
+            tryCompare(shape, "r", 40)
+            island.menuOpen = true
+            tryCompare(shape, "r", island.sizes.menu.r)
+        }
+
+        function test_the_narrowest_island_fits_its_clock() {
+            const { island } = make(null)
+            island.now = () => new Date(2026, 9, 23, 23, 45)
+            island.hour12 = true
+            island.weather = { temperature: -18, code: 0 }
+            island.refreshGlance()
+            island.idleWidth = 100
+            const row = findChild(island, "glanceRow")
+            tryVerify(() => row.implicitWidth > 90 && island.width >= row.implicitWidth + 24)
+        }
+
+        function test_the_size_of_the_open_panel() {
+            const { island } = make(null)
+            island.openTabFromKeyboard("music")
+            tryCompare(island, "width", 860)
+            tryCompare(island, "height", 420)
+            island.openWidth = 720
+            island.openHeight = 360
+            tryCompare(island, "width", 720)
+            tryCompare(island, "height", 360)
+            // Never past the window.
+            island.openWidth = 1200
+            island.openHeight = 640
+            tryCompare(island, "width", stage.width - 40)
+            tryCompare(island, "height", stage.height - 20)
+            // Nor narrower than the pill it grows from.
+            island.openWidth = 720
+            island.compactWidth = 760
+            tryCompare(island, "width", 760)
+        }
+
+        function test_the_peek_is_never_lower_than_a_tall_island() {
+            const { island } = make()
+            island.barHeight = 80
+            tryCompare(island, "height", 80)
+            mouseMove(island, 10, 10)
+            tryCompare(island, "mode", "peek")
+            compare(island.size.h, 80)
+        }
+
+        function test_previewing_the_open_size() {
+            const { island } = make(null)
+            island.previewOpen()
+            compare(island.mode, "open")
+            compare(findChild(island, "homePanel").tab, "system")
+            compare(island.wantsKeyboard, false)
+            wait(1000)
+            island.previewOpen()
+            wait(1000)
+            verify(island.open)
+            tryCompare(island, "open", false)
         }
 
         function test_a_floating_pill_stays_where_it_is() {

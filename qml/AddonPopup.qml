@@ -89,7 +89,7 @@ Item {
     y: between(from.y, cardY)
     width: Math.max(0, between(from.w, cardW))
     height: Math.max(0, between(from.h, cardH))
-    readonly property real corner: Math.min(height / 2, between(Math.min(from.h / 2, 12), plan.corner || 22))
+    readonly property real corner: Math.min(height / 2, bar.square ? L.RECT_RADIUS : between(Math.min(from.h / 2, 12), plan.corner || 22))
     readonly property var shape: ({ rect: Qt.rect(x, y, width, height), radius: corner, topRadius: corner, ear: 0 })
     visible: grown > 0
     // Behind the blocks, so it comes out from under its own.

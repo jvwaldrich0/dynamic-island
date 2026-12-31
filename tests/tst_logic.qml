@@ -928,6 +928,15 @@ TestCase {
         compare(L.batteryTooltip(80, "Not charging", -1), "80% · Plugged in, not charging")
     }
 
+    function test_how_far_down_the_island_reaches() {
+        const at = (look, height) => ({ look: look, height: height })
+        compare(L.reachDown(at("notch", 32), null, 1), 32)
+        compare(L.reachDown(at("rect", 32), null, 1.25), 40)
+        compare(L.reachDown(at("pill", 32), null, 1), 38)
+        compare(L.reachDown(at("notch", 32), at("pill", 30), 1), 36)
+        compare(L.reachDown(at("pill", 60), at("notch", 32), 0.75), 50)
+    }
+
     function test_pill_menu() {
         const plain = L.pillMenu({ dnd: false, hidden: false }).map(r => r.key)
         compare(plain, ["dnd-hour", "timers", "hide-hour", "settings"])

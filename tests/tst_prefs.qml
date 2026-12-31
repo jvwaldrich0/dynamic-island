@@ -151,6 +151,24 @@ TestCase {
         compare(p.shape.height, 32)
     }
 
+    function test_resetting_the_sizes_leaves_the_rest() {
+        const p = createTemporaryObject(prefsComp, tc, { location: tc.file + "-sizes" })
+        compare([p.shape.openWidth, p.shape.openHeight], [860, 420])
+        verify(!p.ownSizes)
+        p.setIslandHeight(50)
+        p.shape.addonHeight = 28
+        p.shape.idleWidth = 300
+        p.shape.openWidth = 1000
+        p.shape.openHeight = 600
+        p.shape.radius = 4
+        p.style.look = "rect"
+        verify(p.ownSizes)
+        p.resetSizes()
+        verify(!p.ownSizes)
+        compare([p.shape.height, p.shape.idleWidth, p.shape.openWidth, p.shape.openHeight], [32, 180, 860, 420])
+        compare([p.shape.addonHeight, p.shape.radius, p.style.look], [28, 4, "rect"])
+    }
+
     function test_reset_keeps_calendars() {
         const p = createTemporaryObject(prefsComp, tc)
         p.calendar.icsUrls = ["https://a.example/x.ics"]

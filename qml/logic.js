@@ -1041,6 +1041,16 @@ function islandScale(percent, follow, chosenOn, width, height) {
         scale = Math.max(Math.min(chosen, 0.7), chosen * Math.min(width / from[1], height / from[2]))
     return Math.max(0.5, Math.min(scale, 2.5, width > 0 ? width / 900 : 2.5))
 }
+// style.look: "notch" (grown out of the top edge), "pill" (Float in Settings) or "rect". FLOAT_GAP is what the
+// pill leaves above it, RECT_RADIUS what is left of the corners of a rect.
+const FLOAT_GAP = 6
+const RECT_RADIUS = 3
+// How far down the closed island and the blocks beside it reach on a screen: each is { look, height },
+// and blocks is null without any.
+function reachDown(island, blocks, zoom) {
+    const bottom = b => (b.look === "pill" ? FLOAT_GAP : 0) + b.height
+    return Math.ceil(Math.max(bottom(island), blocks ? bottom(blocks) : 0) * zoom)
+}
 function scaledShape(s, by) {
     return { rect: Qt.rect(s.rect.x * by, s.rect.y * by, s.rect.width * by, s.rect.height * by), radius: s.radius * by, topRadius: s.topRadius * by, ear: s.ear * by }
 }
