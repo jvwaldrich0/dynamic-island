@@ -12,6 +12,14 @@ namespace
 const QString kService = QStringLiteral("lu.waldrich.Island");
 const QString kPath = QStringLiteral("/FullScreen");
 const QString kScriptName = QStringLiteral("waldrich-island-fullscreen");
+
+QStringList names(const QString &json)
+{
+    QStringList list;
+    for (const QJsonValue &name : QJsonDocument::fromJson(json.toUtf8()).array())
+        list << name.toString();
+    return list;
+}
 }
 
 FullScreenWatcher::FullScreenWatcher(QObject *parent)
@@ -45,28 +53,21 @@ void FullScreenWatcher::setScreenName(const QString &name)
     update();
 }
 
-void FullScreenWatcher::reportActivated(const QString &output, bool fullScreen, const QString &resourceClass)
+void FullScreenWatcher::reportActivated(const QString &resourceClass)
 {
-    if (resourceClass.isEmpty() || resourceClass == QLatin1String("waldrich-island"))
-        return;
-    m_output = output;
-    m_fullScreen = fullScreen;
-    update();
-    Q_EMIT switched();
+    if (!resourceClass.isEmpty() && resourceClass != QLatin1String("waldrich-island"))
+        Q_EMIT switched();
 }
 
-void FullScreenWatcher::reportFullScreen(const QString &output, bool fullScreen)
+void FullScreenWatcher::reportCovered(const QString &outputs)
 {
-    m_output = output;
-    m_fullScreen = fullScreen;
+    m_coveredOutputs = names(outputs);
     update();
 }
 
 void FullScreenWatcher::reportFilled(const QString &outputs)
 {
-    m_filledOutputs.clear();
-    for (const QJsonValue &name : QJsonDocument::fromJson(outputs.toUtf8()).array())
-        m_filledOutputs << name.toString();
+    m_filledOutputs = names(outputs);
     update();
 }
 
@@ -94,7 +95,7 @@ void FullScreenWatcher::update()
         m_filled = filled;
         Q_EMIT filledChanged();
     }
-    const bool on = m_fullScreen && (m_screen.isEmpty() || m_output == m_screen);
+    const bool on = m_screen.isEmpty() ? !m_coveredOutputs.isEmpty() : m_coveredOutputs.contains(m_screen);
     if (on == m_active)
         return;
     m_active = on;

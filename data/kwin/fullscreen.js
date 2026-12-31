@@ -1,5 +1,5 @@
-// Loaded into KWin by the island (src/fullscreenwatcher.cpp). Reports the active window's
-// screen and full-screen state, so the island knows when a game or film covers it, and the screens
+// Loaded into KWin by the island (src/fullscreenwatcher.cpp). Reports the screens a full-screen window
+// covers, so the island knows when a game or film is over it, the windows switched to, and the screens
 // whose top is filled with windows, for its top bar, and which screen is the main one. It also keeps
 // the island above Plasma's panels.
 const SERVICE = "lu.waldrich.Island";
@@ -14,40 +14,11 @@ if (workspace.screenOrderChanged)
     workspace.screenOrderChanged.connect(reportPrimary);
 reportPrimary();
 
-let watched = null;
-
-function outputOf(w) {
-    return w && w.output ? w.output.name : "";
-}
-
-function reportFullScreen() {
-    if (watched)
-        callDBus(SERVICE, PATH, IFACE, "reportFullScreen", outputOf(watched), !!watched.fullScreen);
-}
-
-// A full-screen game that closes may leave no window active, so its closing clears the state.
-function onClosed() {
-    watched = null;
-    callDBus(SERVICE, PATH, IFACE, "reportFullScreen", "", false);
-}
-
 function onActivated(w) {
-    if (watched) {
-        watched.fullScreenChanged.disconnect(reportFullScreen);
-        watched.outputChanged.disconnect(reportFullScreen);
-        watched.closed.disconnect(onClosed);
-    }
-    watched = w;
-    if (w) {
-        w.fullScreenChanged.connect(reportFullScreen);
-        w.outputChanged.connect(reportFullScreen);
-        w.closed.connect(onClosed);
-    }
-    callDBus(SERVICE, PATH, IFACE, "reportActivated", outputOf(w), !!(w && w.fullScreen), w ? String(w.resourceClass) : "");
+    callDBus(SERVICE, PATH, IFACE, "reportActivated", w ? String(w.resourceClass) : "");
+    reportCovered();
 }
-
 workspace.windowActivated.connect(onActivated);
-onActivated(workspace.activeWindow);
 
 // The island and Plasma's panels share KWin's dock layer, where the last one shown sits on top.
 // Panels created or shown after the island (at login, after unlocking, when Plasma restarts or a
@@ -95,14 +66,38 @@ function covers(spans, from, to) {
     return at >= to - 2;
 }
 
+function desktopOf(output) { return workspace.currentDesktopForScreen ? workspace.currentDesktopForScreen(output) : workspace.currentDesktop; }
+function isShown(w, output, desktop) {
+    return !w.deleted && !w.minimized && !w.hidden && w.output && w.output.name === output.name && (w.onAllDesktops || w.desktops.some(d => d.id === desktop.id))
+        && (w.activities.length === 0 || w.activities.indexOf(workspace.currentActivity) >= 0);
+}
+
+// Whether the window on top there is full screen. It needn't be the active one: KWin, and the dock with
+// it, leaves a film in front while something on another screen is used.
+function isCovered(output) {
+    const desktop = desktopOf(output);
+    const order = workspace.stackingOrder;
+    for (let i = order.length - 1; i >= 0; --i)
+        if ((order[i].normalWindow || order[i].dialog || order[i].fullScreen) && isShown(order[i], output, desktop))
+            return order[i].fullScreen;
+    return false;
+}
+
+let covered = null;
+function reportCovered() {
+    const now = JSON.stringify(workspace.screens.filter(isCovered).map(o => o.name));
+    if (now === covered)
+        return;
+    covered = now;
+    callDBus(SERVICE, PATH, IFACE, "reportCovered", now);
+}
+
 function isFilled(output) {
-    const desktop = workspace.currentDesktopForScreen ? workspace.currentDesktopForScreen(output) : workspace.currentDesktop;
+    const desktop = desktopOf(output);
     const area = workspace.clientArea(KWin.MaximizeArea, output, desktop);
     const spans = [];
     for (const w of workspace.windowList()) {
-        if (!w.normalWindow || w.deleted || w.minimized || w.hidden || w.fullScreen || !w.output || w.output.name !== output.name
-            || !(w.onAllDesktops || w.desktops.some(d => d.id === desktop.id))
-            || w.activities.length > 0 && w.activities.indexOf(workspace.currentActivity) < 0)
+        if (!w.normalWindow || w.fullScreen || !isShown(w, output, desktop))
             continue;
         if (w.maximizeMode === 3)
             return true;
@@ -123,19 +118,25 @@ function reportFilled() {
     callDBus(SERVICE, PATH, IFACE, "reportFilled", now);
 }
 
-function watchFilling(w) {
-    if (!w || !w.normalWindow)
+function report() {
+    reportFilled();
+    reportCovered();
+}
+
+function watch(w) {
+    if (!w || !(w.normalWindow || w.dialog || w.fullScreen))
         return;
     for (const change of ["maximizedChanged", "minimizedChanged", "hiddenChanged", "fullScreenChanged", "frameGeometryChanged", "outputChanged",
                           "desktopsChanged", "activitiesChanged", "interactiveMoveResizeStarted", "interactiveMoveResizeFinished"])
-        w[change].connect(reportFilled);
-    reportFilled();
+        w[change].connect(report);
+    report();
 }
 
-workspace.windowAdded.connect(watchFilling);
-workspace.windowRemoved.connect(reportFilled);
-workspace.currentDesktopChanged.connect(reportFilled);
-workspace.currentActivityChanged.connect(reportFilled);
-workspace.screensChanged.connect(reportFilled);
-workspace.windowList().forEach(watchFilling);
-reportFilled();
+workspace.windowAdded.connect(watch);
+workspace.windowRemoved.connect(report);
+workspace.currentDesktopChanged.connect(report);
+workspace.currentActivityChanged.connect(report);
+workspace.screensChanged.connect(report);
+workspace.windowList().forEach(watch);
+onActivated(workspace.activeWindow);
+report();
