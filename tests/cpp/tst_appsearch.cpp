@@ -53,6 +53,7 @@ public:
     QStringList asked;
     QList<Recent> recent;
     QString title;
+    QString id = QStringLiteral("7");
     bool silent = false;
 
     explicit FakeApp(const QString &name)
@@ -78,7 +79,7 @@ public:
         if (silent)
             return true;
         if (method == QLatin1String("Match"))
-            bus.send(message.createReply(QVariant::fromValue(QList<Match>{{QStringLiteral("7"), title, QStringLiteral("folder"), 30, 1, {}}})));
+            bus.send(message.createReply(QVariant::fromValue(QList<Match>{{id, title, QStringLiteral("folder"), 30, 1, {}}})));
         else if (method == QLatin1String("Recent"))
             bus.send(message.createReply(QVariant::fromValue(recent)));
         else
@@ -132,6 +133,7 @@ private Q_SLOTS:
         qDBusRegisterMetaType<Recent>();
         qDBusRegisterMetaType<QList<Recent>>();
         // Nothing of the person running the tests: not their apps, nor what they use.
+        qputenv("HOME", m_home.path().toUtf8());
         qputenv("XDG_DATA_HOME", m_home.filePath(QStringLiteral("data")).toUtf8());
         qputenv("XDG_CONFIG_HOME", m_home.filePath(QStringLiteral("config")).toUtf8());
         qputenv("XDG_CACHE_HOME", m_home.filePath(QStringLiteral("cache")).toUtf8());
@@ -359,6 +361,86 @@ private Q_SLOTS:
         source(QStringLiteral("lu.waldrich.Markdown"));
         QCOMPARE(found(), 1);
         QVERIFY(!app.asked.isEmpty());
+    }
+
+    // As Baloo's runner names them, by their address.
+    void opensWhatAnotherSourceFound()
+    {
+        FakeApp files(QStringLiteral("test.Files"));
+        files.id = QStringLiteral("file:///srv/a%20plan.txt");
+        files.title = QStringLiteral("qqplan.txt");
+        source(QStringLiteral("test.Files"), "X-Plasma-Runner-Unique-Results=true\n");
+        AppSearch search;
+        search.prepare();
+        search.setQuery(QStringLiteral("qqplan"));
+        QTRY_COMPARE_WITH_TIMEOUT(titles(search.results(), QStringLiteral("test.Files")).size(), 1, 5000);
+        for (const QVariant &one : search.results())
+            if (one.toMap().value(QStringLiteral("runner")).toString() == QStringLiteral("test.Files"))
+                search.run(one.toMap().value(QStringLiteral("key")).toString());
+        QTRY_VERIFY(files.asked.contains(QStringLiteral("Run file:///srv/a%20plan.txt ")));
+    }
+
+    // There is no Baloo on this bus.
+    void filesWithoutTheIndex()
+    {
+        QDir().mkpath(m_home.filePath(QStringLiteral("Papers/Qqlighthouse")));
+        QDir().mkpath(m_home.filePath(QStringLiteral("Kept out")));
+        for (const char *name : {"Papers/qqlighthouse plan.txt", "Kept out/qqlighthouse.txt"}) {
+            QFile file(m_home.filePath(QLatin1String(name)));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+        }
+        const auto config = [this](const char *name, const QByteArray &text) {
+            QDir().mkpath(m_home.filePath(QStringLiteral("config")));
+            QFile file(m_home.filePath(QStringLiteral("config/") + QLatin1String(name)));
+            QVERIFY(file.open(QIODevice::WriteOnly) && file.write(text) >= 0);
+        };
+        config("baloofilerc", "[Basic Settings]\nIndexing-Enabled=false\n[General]\nexclude folders[$e]=$HOME/Kept out/\n");
+        AppSearch search;
+        const auto found = [&search] {
+            search.clear();
+            search.prepare();
+            search.setQuery(QStringLiteral("qqlight"));
+            (void)QTest::qWaitFor([&search] { return !search.querying(); }, 5000);
+            return titles(search.results(), QStringLiteral("files"));
+        };
+        QCOMPARE(found(), QStringList({QStringLiteral("Qqlighthouse"), QStringLiteral("qqlighthouse plan.txt")}));
+        const QVariantMap first = search.results().first().toMap();
+        QCOMPARE(first.value(QStringLiteral("subtitle")).toString(), QStringLiteral("~/Papers"));
+        QCOMPARE(first.value(QStringLiteral("icon")).toString(), QStringLiteral("folder"));
+        QVERIFY(first.value(QStringLiteral("near")).toBool());
+        QVERIFY(search.note().startsWith(QStringLiteral("The file index is off: only names")));
+        // Switched off here, or the files in KRunner itself.
+        search.setProperty("files", false);
+        QCOMPARE(found(), QStringList());
+        QCOMPARE(search.note(), QStringLiteral("The file index is off, so files aren't searched"));
+        search.setProperty("files", true);
+        config("krunnerrc", "[Plugins]\nbaloosearchEnabled=false\n");
+        QCOMPARE(found(), QStringList());
+        QCOMPARE(search.note(), QString());
+        // On, but it isn't running.
+        config("krunnerrc", "");
+        config("baloofilerc", "[Basic Settings]\nIndexing-Enabled=true\n");
+        found();
+        QTRY_COMPARE(titles(search.results(), QStringLiteral("files")).size(), 3);
+    }
+
+    void neverAsRoot()
+    {
+        if (!KPluginMetaData::findPluginById(QStringLiteral("kf6/krunner"), QStringLiteral("krunner_shell")).isValid())
+            QSKIP("KRunner's command line isn't installed");
+        AppSearch search;
+        search.prepare();
+        const auto commands = [&search](const char *query) {
+            search.setQuery(QLatin1String(query));
+            QTest::qWait(100);
+            (void)QTest::qWaitFor([&search] { return !search.querying(); }, 5000);
+            return titles(search.results(), QStringLiteral("krunner_shell")).size();
+        };
+        QCOMPARE(commands("ls -la"), 1);
+        QCOMPARE(search.results().first().toMap().value(QStringLiteral("runner")).toString(), QStringLiteral("krunner_shell"));
+        QVERIFY(!search.note().contains(QStringLiteral("root")));
+        QCOMPARE(commands("sh -c 'sudo true'"), 0);
+        QVERIFY(search.note().contains(QStringLiteral("root")));
     }
 
     void findsAndForgets()

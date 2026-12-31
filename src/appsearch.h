@@ -1,7 +1,9 @@
 #pragma once
 
+#include "filefinder.h"
 #include "gameslink.h"
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -26,7 +28,8 @@ class AppSearch : public QObject
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
     // Still looking: results may yet change. Not for long: an app that doesn't answer is no longer waited for.
     Q_PROPERTY(bool querying READ querying NOTIFY queryingChanged)
-    // Best first: { key, runner, title, subtitle, category, icon, actions: [{ text, icon }] }.
+    // Best first: { key, runner, title, subtitle, category, icon, actions: [{ text, icon }], near }. What's
+    // on show for a query keeps its place while more comes in. near: the name is what was typed, or begins so.
     Q_PROPERTY(QVariantList results READ results NOTIFY resultsChanged)
     // Whose last games are found too, to be started, while the app doesn't answer KRunner by itself. May be null.
     Q_PROPERTY(GamesLink *games MEMBER m_games)
@@ -36,6 +39,10 @@ class AppSearch : public QObject
     Q_PROPERTY(QVariantList recent READ recent NOTIFY recentChanged)
     // Whether they are asked.
     Q_PROPERTY(bool recents MEMBER m_recents)
+    // Whether the home folder is looked through while Plasma's file index is off or still being built.
+    Q_PROPERTY(bool files MEMBER m_files)
+    // Why what was searched for may be missing, or "": files without their index, or a command as root.
+    Q_PROPERTY(QString note READ note NOTIFY noteChanged)
 
 public:
     explicit AppSearch(QObject *parent = nullptr);
@@ -47,6 +54,7 @@ public:
     QVariantList results() const { return m_results; }
     QVariantList frequent() const { return m_frequent; }
     QVariantList recent() const { return m_recent; }
+    QString note() const;
 
     // Before each use: loads the runners, reads which apps are used most and asks what was used last.
     Q_INVOKABLE void prepare();
@@ -74,23 +82,42 @@ public:
     // The apps with these ids ("org.kde.dolphin.desktop") that still exist and belong in a menu.
     static QVariantList apps(const QStringList &ids, int most);
 
+    // For comparing: small letters without their marks.
+    static QString plain(const QString &text);
+    // Whether each of the words begins one in the text. Both plain.
+    static bool begins(const QString &text, const QStringList &words);
+    // Typed as a command: with an option, a path or something only a shell reads.
+    static bool isCommand(const QString &query);
+    // It would run as root, which is never offered.
+    static bool wantsRoot(const QString &query);
+    // The best first, with near.
+    static QVariantList ranked(const QVariantList &results, const QString &query);
+    // The same ones in the order they were in, and the new ones after them.
+    static QVariantList settled(const QVariantList &shown, const QVariantList &results);
+
 Q_SIGNALS:
     void queryChanged();
     void queryingChanged();
     void resultsChanged();
     void frequentChanged();
     void recentChanged();
+    void noteChanged();
     // A result that completes what's typed instead of opening something.
     void queryRequested(const QString &query);
 
 private:
     void read();
     void askRecent();
+    void askIndex();
+    void findFiles();
+    QVariantList foundFiles() const;
     void openRecent(const QVariantMap &one);
     void setRecent(const QVariantList &recent);
 
     KRunner::ResultsModel *m_model = nullptr;
     QTimer m_reading;
+    // Results that wait for better ones are read again after this.
+    QTimer m_holding;
     // While it runs, the search waits for all the runners.
     QTimer m_patience;
     // Something was searched for, and so the runners are loaded.
@@ -100,6 +127,16 @@ private:
     QVariantList m_frequent;
     // What Waldrich Markdown opened last, newest first; none without it.
     QStringList m_documents;
+    FileFinder m_finder;
+    bool m_files = true;
+    // KRunner's file search is on, and what its index says of itself.
+    bool m_wantsFiles = false;
+    enum { Ready, Building, Off } m_index = Ready;
+    // Since the last letter, and whether the runners have said anything since.
+    QElapsedTimer m_since;
+    bool m_fresh = false;
+    // What m_results is for.
+    QString m_shown;
     QPointer<GamesLink> m_games;
     bool m_gamesAnswer = false;
     bool m_recents = true;

@@ -100,6 +100,16 @@ TestCase {
         compare(L.tabsOff(prefs.panel.tabsOff), [])
     }
 
+    function test_files_without_the_index_can_be_switched_off() {
+        const { prefs, win } = make()
+        win.page = 1
+        const box = findChild(win.contentItem, "searchFiles")
+        verify(box.checked && prefs.search.files)
+        box.toggle()
+        box.toggled()
+        verify(!prefs.search.files)
+    }
+
     function test_the_dock_is_reached_when_it_is_installed() {
         const { win } = make()
         win.page = win.pages.findIndex(p => p.label === "General")

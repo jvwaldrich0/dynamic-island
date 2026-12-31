@@ -23,6 +23,11 @@ public:
     // when launch is true, else does nothing.
     Q_INVOKABLE void activate(const QString &desktopEntry, const QString &titleHint = QString(), bool launch = false);
 
+    // Gives the keyboard back to the window in front, once the island has let go of it. On Wayland KWin leaves
+    // it with a panel that no longer wants it, and what's typed goes nowhere until a click.
+    Q_INVOKABLE void handBack();
+    static QString backScript();
+
     // The KWin script for activate(); the strings are JSON-quoted, never pasted in raw. With
     // replyTo (this process's bus name), a miss calls back noWindow() so the app can be started.
     static QString script(const QString &desktopEntry, const QString &titleHint, const QString &replyTo = QString());

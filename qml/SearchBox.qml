@@ -74,9 +74,12 @@ FocusScope {
     readonly property var rows: {
         if (!typed || !search || speaking)
             return []
-        return asks && S.offersAsk(input.text, search.results, search.query === input.text && !search.querying)
-               ? S.withAsk(search.results, S.question(input.text), 5, 8) : S.rows(search.results, 5, 8)
+        const over = search.query === input.text && !search.querying
+        const found = asks && S.offersAsk(input.text, search.results, over) ? S.withAsk(search.results, S.question(input.text), 5, 8) : S.rows(search.results, 5, 8)
+        return over && !found.some(r => r.result && r.result.runner === "ask") ? S.withNote(found, note, search.results) : found
     }
+    // Why files may be missing, for a query long enough to look for them.
+    readonly property string note: search && search.note && input.text.trim().length > 1 ? search.note : ""
     // No app or setting so far, which would go before Claude and the rest.
     readonly property bool undecided: asks && typed && search !== null && search.querying && !search.results.some(S.opens)
     // The picked row, or app and then recent one while nothing is typed, and which of the row's actions (-1 for itself).
@@ -268,7 +271,7 @@ FocusScope {
             }
             Text {
                 visible: !input.text && !input.preeditText
-                text: box.hearing === "listening" ? "Listening…" : box.hearing ? "Writing it down…" : "Search apps, files and settings"
+                text: box.hearing === "listening" ? "Listening…" : box.hearing ? "Writing it down…" : "Search apps, files, settings and commands"
                 color: palette.placeholderText
                 font: input.font
             }
@@ -312,7 +315,7 @@ FocusScope {
         y: box.head + 18
         text: box.voiceProblem ? box.voiceProblem : box.said ? "Asking Claude…"
               : box.hearing === "listening" ? "Pause or press Enter to send, Esc to cancel" : box.speaking ? ""
-              : box.nothing ? "Nothing found" : "Start typing to search"
+              : box.nothing ? (box.note ? "Nothing found. " + box.note : "Nothing found") : "Start typing to search"
         color: palette.placeholderText
         font.pixelSize: 13
     }
@@ -414,7 +417,7 @@ FocusScope {
             readonly property bool current: result !== null && box.at === index + list.offset
             readonly property bool answer: result !== null && S.isAnswer(result)
             readonly property bool ask: result !== null && result.runner === "ask"
-            objectName: result ? "searchRow" + index : "searchHeader" + index
+            objectName: result ? "searchRow" + index : modelData.note ? "searchNote" : "searchHeader" + index
             width: list.width
             height: S.height(modelData)
 
@@ -423,7 +426,7 @@ FocusScope {
                 x: 12
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 5
-                text: row.modelData.header || ""
+                text: row.modelData.header || row.modelData.note || ""
                 color: palette.mid
                 font.pixelSize: 12
             }
