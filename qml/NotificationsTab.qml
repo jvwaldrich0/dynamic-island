@@ -12,6 +12,10 @@ Item {
     property var now: () => Date.now()
     readonly property int newCount: groups.reduce((n, g) => n + L.newCount(g.rows, lastSeen), 0)
 
+    // The panel has room for two columns of cards, a sidebar for one.
+    readonly property bool wide: width >= 440
+    // The height that shows them all.
+    readonly property real fitHeight: groups.length ? flick.y + flick.contentHeight : 64
     signal openRequested(string id, string desktopEntry, string origin)
     signal removeRequested(string id)
     signal clearRequested()
@@ -60,6 +64,12 @@ Item {
                 hoverEnabled: true
                 onClicked: tab.clearRequested()
             }
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: clearText.text
+            Accessible.onPressAction: tab.clearRequested()
+            Keys.onPressed: event => { if (L.isPress(event)) tab.clearRequested() }
+            FocusRing { out: 0 }
         }
     }
 
@@ -73,15 +83,16 @@ Item {
         clip: true
         contentHeight: Math.max(leftColumn.height, rightColumn.height)
         boundsBehavior: Flickable.StopAtBounds
-        QQC.ScrollBar.vertical: QQC.ScrollBar { policy: QQC.ScrollBar.AsNeeded }
+        // Over a single column it would hide the times.
+        QQC.ScrollBar.vertical: QQC.ScrollBar { policy: tab.wide ? QQC.ScrollBar.AsNeeded : QQC.ScrollBar.AlwaysOff }
 
         // Cards alternate between the two columns, so each column stacks without gaps.
         Column {
             id: leftColumn
-            width: (flick.width - 12) / 2
+            width: tab.wide ? (flick.width - 12) / 2 : flick.width
             spacing: 12
             Repeater {
-                model: tab.groups.filter((g, i) => i % 2 === 0)
+                model: tab.groups.filter((g, i) => !tab.wide || i % 2 === 0)
                 delegate: GroupCard {}
             }
         }
@@ -91,7 +102,7 @@ Item {
             width: leftColumn.width
             spacing: 12
             Repeater {
-                model: tab.groups.filter((g, i) => i % 2 === 1)
+                model: tab.groups.filter((g, i) => tab.wide && i % 2 === 1)
                 delegate: GroupCard {}
             }
         }
@@ -183,8 +194,16 @@ Item {
                     HoverHandler { id: hover }
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: tab.openRequested(row.modelData.id, row.modelData.desktopEntry || "", row.modelData.origin || "")
+                        onClicked: row.open()
                     }
+                    function open() { tab.openRequested(modelData.id, modelData.desktopEntry || "", modelData.origin || "") }
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: card.modelData.app + ": " + modelData.title
+                    Accessible.onPressAction: open()
+                    Keys.onPressed: event => { if (L.isPress(event)) open() }
+                    Keys.onDeletePressed: tab.removeRequested(modelData.id)
+                    FocusRing { out: 0 }
 
                     Rectangle {
                         objectName: "notifDot"

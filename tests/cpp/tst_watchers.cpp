@@ -2,6 +2,7 @@
 #include "camerawatcher.h"
 #include "capslockwatcher.h"
 #include "converter.h"
+#include "edgewatcher.h"
 #include "fullscreenwatcher.h"
 #include "imageopener.h"
 #include "inputregion.h"
@@ -353,6 +354,51 @@ private Q_SLOTS:
         QCOMPARE(X11Window::strut(QRect(2560, 200, 1920, 1080), {QRect(0, 0, 2560, 1440)}, 50), 250);
         // Below another, it would take all of that one.
         QCOMPARE(X11Window::strut(QRect(0, 1440, 1920, 1080), {QRect(0, 0, 2560, 1440)}, 50), 0);
+    }
+
+    void sidebarStaysClearOfStruts()
+    {
+        const QRect screen(1920, 0, 1920, 1080), desktop(0, 0, 3840, 1080);
+        const auto strut = [](int left, int right, int top, int bottom, int from, int to) { return QList<int>{left, right, top, bottom, from, to, from, to, from, to, from, to}; };
+        QCOMPARE(X11Window::freeOf(screen, desktop, {}), screen);
+        // The island's strip, a dock below and one at the right.
+        QCOMPARE(X11Window::freeOf(screen, desktop, {strut(0, 0, 32, 0, 1920, 3839), strut(0, 0, 0, 60, 1920, 3839), strut(0, 70, 0, 0, 0, 1079)}), QRect(1920, 32, 1850, 988));
+        // Those of the other screen, and one that would leave nothing here.
+        QCOMPARE(X11Window::freeOf(screen, desktop, {strut(0, 0, 0, 60, 0, 1919), strut(60, 0, 0, 0, 0, 1079)}), screen);
+        QCOMPARE(X11Window::freeOf(screen, desktop, {strut(0, 1990, 0, 0, 0, 1079)}), screen);
+    }
+
+    void outlineAtTheSide()
+    {
+        const QRectF box(100, 50, 300, 600);
+        for (const QString &side : {QStringLiteral("left"), QStringLiteral("right")}) {
+            const bool left = side == QLatin1String("left");
+            const QRegion r = InputRegion::islandRegion(box, 20, 0, 8, side);
+            // Straight along the edge, round at the other side, and the curves above and below it.
+            const int edge = left ? 101 : 398, inner = left ? 398 : 101;
+            QVERIFY(r.contains(QPoint(edge, 51)) && r.contains(QPoint(edge, 648)));
+            QVERIFY(!r.contains(QPoint(inner, 51)) && !r.contains(QPoint(inner, 648)));
+            QVERIFY(r.contains(QPoint(inner, 350)));
+            QVERIFY(r.contains(QPoint(left ? 100 : 399, 45)) && !r.contains(QPoint(inner, 45)));
+            QCOMPARE(r.boundingRect().width(), 300);
+        }
+    }
+
+    void pushedEdges()
+    {
+        EdgeWatcher edges;
+        QSignalSpy pushed(&edges, &EdgeWatcher::pushed);
+        edges.setProperty("origin", QPoint(1920, 0));
+        edges.push(QStringLiteral("right"), 1920, 0);
+        QCOMPARE(pushed.count(), 0);
+        edges.setSides({QStringLiteral("right")});
+        QCOMPARE(edges.wanted(), QStringLiteral("[\"right\"]"));
+        edges.push(QStringLiteral("right"), 1920, 0);
+        // Another edge, and another screen.
+        edges.push(QStringLiteral("left"), 1920, 0);
+        edges.push(QStringLiteral("right"), 0, 0);
+        QCOMPARE(pushed.count(), 1);
+        edges.setSides({});
     }
 
     void emptyInputRegionStaysSmall()

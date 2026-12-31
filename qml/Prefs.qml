@@ -25,6 +25,7 @@ QtObject {
         chime: { sound: "glass", file: "", volume: 60 },
         notification: { fit: true, width: 640, detach: true },
         topBar: { enabled: true, corners: true },
+        sidebars: { left: false, right: false, leftParts: "", rightParts: "", leftEdge: false, rightEdge: false, width: 380 },
         tiling: { enabled: true, reach: 40, thumb: 132, innerGap: 8, outerGap: 8, overlay: "ctrl", edges: true, restoreSize: true, speed: 320 }
     })
 
@@ -332,6 +333,20 @@ QtObject {
         category: "topBar"
         property bool enabled: prefs.defaults.topBar.enabled
         property bool corners: prefs.defaults.topBar.corners
+    }
+
+    // A sidebar at each side of the screen. The parts are JSON text (S.parse in sidebar.js), "" for the usual
+    // ones; edge opens it by pushing the pointer against the screen's edge.
+    property Settings sidebars: Settings {
+        location: prefs.location
+        category: "sidebars"
+        property bool left: prefs.defaults.sidebars.left
+        property bool right: prefs.defaults.sidebars.right
+        property string leftParts: prefs.defaults.sidebars.leftParts
+        property string rightParts: prefs.defaults.sidebars.rightParts
+        property bool leftEdge: prefs.defaults.sidebars.leftEdge
+        property bool rightEdge: prefs.defaults.sidebars.rightEdge
+        property int width: prefs.defaults.sidebars.width
     }
 
     // Window layouts (tiles.js). The layouts themselves are the user's own, so reset leaves them alone.

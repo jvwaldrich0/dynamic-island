@@ -6,6 +6,7 @@ import org.kde.kirigami as Kirigami
 import "addons.js" as A
 import "logic.js" as L
 import "market.js" as K
+import "sidebar.js" as S
 
 // The Addons page: which ones and where (AddonArranger.qml), the options of the one picked, then how
 // the blocks look.
@@ -31,7 +32,12 @@ ColumnLayout {
     readonly property var list: A.parse(prefs.addons.list)
     spacing: Kirigami.Units.largeSpacing
 
-    function save(list) { prefs.addons.list = JSON.stringify(list) }
+    function save(list) {
+        // The block of a sidebar turns it on too, or it would have nothing to open.
+        for (const side of S.newBlocks(page.list, list))
+            prefs.sidebars[side] = true
+        prefs.addons.list = JSON.stringify(list)
+    }
     function setOption(id, key, value) { save(A.setOption(list, id, key, value)) }
     function toggled(all, item, on) { return on ? all.concat([item]) : all.filter(x => x !== item) }
 
@@ -81,7 +87,7 @@ ColumnLayout {
                                    gpu: gpuOptions, music: musicOptions, profile: profileOptions, menu: menuOptions, session: sessionOptions, notifications: notificationsOptions,
                                    rosary: rosaryOptions, timer: timerOptions, mixer: mixerOptions, todo: todoOptions, shelf: shelfOptions, updates: updatesOptions,
                                    hours: hoursOptions, desktops: desktopsOptions, phone: phoneOptions, prices: pricesOptions, bluetooth: bluetoothOptions, network: networkOptions,
-                                   brightness: brightnessOptions, nightlight: nightOptions }))[chosen.addonId] || noOptions
+                                   brightness: brightnessOptions, nightlight: nightOptions, sidebarLeft: sidebarOptions, sidebarRight: sidebarOptions }))[chosen.addonId] || noOptions
                 }
                 QQC.CheckBox {
                     id: joinedBox
@@ -644,6 +650,7 @@ ColumnLayout {
             Option { addon: "nightlight"; key: "percent"; text: "With how warm it is" }
         }
     }
+    Component { id: sidebarOptions; Note { text: "What it opens is chosen on the Sidebars page." } }
     Component { id: timerOptions; Option { addon: "timer"; key: "info"; text: "With the time left" } }
     Component { id: mixerOptions; Option { addon: "mixer"; key: "info"; text: "With the volume" } }
     Component { id: todoOptions; Option { addon: "todo"; key: "info"; text: "With the number left to do" } }

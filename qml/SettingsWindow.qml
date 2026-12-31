@@ -148,6 +148,7 @@ QQC.ApplicationWindow {
             { label: "Panel icons", icon: "view-grid" },
             { label: "Quick links", icon: "link" },
             { label: "Addons", icon: "preferences-plugin" },
+            { label: "Sidebars", icon: "sidebar-expand-right" },
             { label: "Window layouts", icon: "view-split-left-right" },
             { label: "General", icon: "preferences-system" }
     ]
@@ -1482,6 +1483,16 @@ QQC.ApplicationWindow {
                     night: win.night
                     gpu: win.gpu
                     session: win.session
+                }
+            }
+            Page {
+                title: "Sidebars"
+                SidebarsSettings {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Kirigami.Units.largeSpacing * 3
+                    Layout.rightMargin: Kirigami.Units.largeSpacing * 2
+                    prefs: win.prefs
+                    shortcuts: win.shortcuts
                 }
             }
             Page {

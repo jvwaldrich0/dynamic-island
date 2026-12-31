@@ -126,7 +126,7 @@ TestCase {
     }
     function test_every_popup_has_a_card() {
         for (const c of A.CATALOG)
-            verify(A.popup(c.id) !== null || ["claude", "tray", "desktops", "search"].includes(c.id), c.id)
+            verify(A.popup(c.id) !== null || ["claude", "tray", "desktops", "search", "sidebarLeft", "sidebarRight"].includes(c.id), c.id)
     }
     function test_notification_sound() {
         compare(L.chimeFile("glass", ""), "chimes/glass.ogg")

@@ -72,6 +72,10 @@ Column {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: up.dayCleared()
             }
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Keys.onPressed: event => { if (L.isPress(event)) up.dayCleared() }
+            FocusRing {}
         }
     }
 

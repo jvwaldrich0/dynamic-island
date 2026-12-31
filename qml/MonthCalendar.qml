@@ -31,6 +31,28 @@ Column {
 
     function key(y, m, d) { return y + "-" + m + "-" + d }
 
+    // With the keyboard: the arrows walk over the days, Page Up and Down over the months.
+    property date at: new Date()
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Table
+    Accessible.name: monthNames[month0] + " " + year + (activeFocus ? ", " + Qt.formatDate(at, "dddd d MMMM") : "")
+    Keys.onPressed: event => {
+        if (L.isPress(event)) {
+            pick({ y: at.getFullYear(), m: at.getMonth(), d: at.getDate() })
+            return
+        }
+        const days = ({ [Qt.Key_Left]: -1, [Qt.Key_Right]: 1, [Qt.Key_Up]: -7, [Qt.Key_Down]: 7 })[event.key] || 0
+        const months = event.key === Qt.Key_PageUp ? -1 : event.key === Qt.Key_PageDown ? 1 : 0
+        if (!days && !months)
+            return
+        event.accepted = true
+        // The 31st goes to the last day of a shorter month.
+        const last = new Date(at.getFullYear(), at.getMonth() + months + 1, 0).getDate()
+        at = months ? new Date(at.getFullYear(), at.getMonth() + months, Math.min(at.getDate(), last)) : new Date(at.getFullYear(), at.getMonth(), at.getDate() + days)
+        year = at.getFullYear()
+        month0 = at.getMonth()
+    }
+
     function shift(delta) {
         const d = new Date(year, month0 + delta, 1)
         year = d.getFullYear()
@@ -90,8 +112,8 @@ Column {
         Row {
             anchors.right: parent.right
             spacing: 2
-            ControlButton { iconName: "go-previous"; iconSize: 12; onClicked: cal.shift(-1) }
-            ControlButton { iconName: "go-next"; iconSize: 12; onClicked: cal.shift(1) }
+            ControlButton { iconName: "go-previous"; toolTip: "Previous month"; iconSize: 12; onClicked: cal.shift(-1) }
+            ControlButton { iconName: "go-next"; toolTip: "Next month"; iconSize: 12; onClicked: cal.shift(1) }
         }
     }
 
@@ -140,6 +162,17 @@ Column {
                     radius: 12
                     color: "transparent"
                     border.color: cal.accent
+                    border.width: 1.5
+                }
+                Rectangle {
+                    objectName: visible ? "dayWithKeyboard" : ""
+                    visible: cal.activeFocus && modelData.y === cal.at.getFullYear() && modelData.m === cal.at.getMonth() && modelData.d === cal.at.getDate()
+                    anchors.centerIn: parent
+                    width: 28
+                    height: 28
+                    radius: 14
+                    color: "transparent"
+                    border.color: palette.windowText
                     border.width: 1.5
                 }
 
