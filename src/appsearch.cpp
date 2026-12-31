@@ -60,6 +60,8 @@ const QLatin1String kRecent("recent:");
 // A file or folder of FileFinder: this and its path. Not "file:", which Baloo's begin with.
 const QLatin1String kFile("home-file:");
 const QLatin1String kShell("krunner_shell");
+// One of the island's own.
+const QLatin1String kOwn("island:");
 
 KService::Ptr markdown()
 {
@@ -228,6 +230,30 @@ void AppSearch::askRecent()
         setRecent({});
 }
 
+QVariantList AppSearch::owned(const QVariantList &own, const QString &query)
+{
+    QVariantList list;
+    const QStringList words = plain(query).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    if (query.trimmed().size() < 3)
+        return list;
+    for (const QVariant &value : own) {
+        const QVariantMap one = value.toMap();
+        const QString title = one.value(QStringLiteral("title")).toString();
+        if (!begins(plain(title + QLatin1Char(' ') + one.value(QStringLiteral("words")).toString()), words))
+            continue;
+        list << QVariantMap{
+            {QStringLiteral("key"), QString(kOwn + one.value(QStringLiteral("key")).toString())},
+            {QStringLiteral("runner"), QStringLiteral("island")},
+            {QStringLiteral("title"), title},
+            {QStringLiteral("subtitle"), one.value(QStringLiteral("subtitle"))},
+            {QStringLiteral("category"), QStringLiteral("Island")},
+            {QStringLiteral("icon"), one.value(QStringLiteral("icon"))},
+            {QStringLiteral("actions"), QVariantList()},
+        };
+    }
+    return list;
+}
+
 QVariantList AppSearch::games(const QVariantList &recent, const QString &query)
 {
     QVariantList list;
@@ -332,7 +358,7 @@ QVariantList AppSearch::ranked(const QVariantList &results, const QString &query
             : runner == kShell                                             ? (command ? 0 : 7)
             : runner == QLatin1String("krunner_appstream")                 ? 6
             : runner == QLatin1String("calculator") || runner == QLatin1String("unitconverter") ? 0
-            : title == typed                                               ? (app ? 0 : 1)
+            : title == typed                                               ? (app || runner == QLatin1String("island") ? 0 : 1)
             : close                                                        ? (app ? 2 : 3)
             : app                                                          ? 4
                                                                            : 5;
@@ -544,7 +570,7 @@ void AppSearch::read()
         // After the apps and settings that come first.
         const auto rest = std::find_if(list.cbegin(), list.cend(), [](const QVariant &result) { return !isApp(result.toMap().value(QStringLiteral("runner")).toString()); });
         const auto at = rest - list.cbegin();
-        list = list.first(at) + (m_games && !m_gamesAnswer ? games(m_games->state().value(QStringLiteral("recent")).toList(), m_query) : QVariantList()) + documents(m_documents, m_query, kMostDocuments) + foundFiles() + list.sliced(at);
+        list = owned(m_own, m_query) + list.first(at) + (m_games && !m_gamesAnswer ? games(m_games->state().value(QStringLiteral("recent")).toList(), m_query) : QVariantList()) + documents(m_documents, m_query, kMostDocuments) + foundFiles() + list.sliced(at);
         list = ranked(list, m_query);
         // Only loose matches so far: a better one may be on its way.
         if (early && !list.isEmpty() && !list.first().toMap().value(QStringLiteral("near")).toBool() && wait(kHold))
@@ -589,6 +615,10 @@ void AppSearch::run(const QString &key, int action)
             job->setUrls({QUrl::fromLocalFile(key.mid(kDocument.size()))});
             job->start();
         }
+        return;
+    }
+    if (key.startsWith(kOwn)) {
+        Q_EMIT ownChosen(key.mid(kOwn.size()));
         return;
     }
     if (key.startsWith(kFile)) {

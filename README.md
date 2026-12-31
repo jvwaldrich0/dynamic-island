@@ -9,7 +9,7 @@
 
 **A notch at the top of your screen that shows what's playing, takes over Plasma's popups<br>opens into a panel with your music, calendar, weather and tools,<br>and keeps the addons you pick beside it.**
 
-[Install](#install) · [Using it](#using-it) · [What it does](#what-it-does) · [Addons](#addons) · [Sidebars](#sidebars) · [Search](#search) · [Window layouts](#window-layouts) · [Top bar](#top-bar) · [Make it yours](#make-it-yours) · [Privacy](#privacy)
+[Install](#install) · [Using it](#using-it) · [What it does](#what-it-does) · [Addons](#addons) · [Sidebars](#sidebars) · [Search](#search) · [Shortcuts](#shortcuts) · [Window layouts](#window-layouts) · [Top bar](#top-bar) · [Make it yours](#make-it-yours) · [Privacy](#privacy)
 
 <a href="docs/demo.mp4"><img src="docs/demo.webp" alt="Film of the island: it shows a song and a message, opens into the panel, finds an app, asks Claude a question and approves a command, lines up its addons, snaps a dragged window into a layout and becomes a top bar over a maximized one" width="100%"></a>
 
@@ -116,7 +116,7 @@ Then open **Island** from the app menu. To start it at login, turn on Settings �
 
 When you open the panel with <kbd>Meta</kbd>+<kbd>N</kbd>, the keyboard works too: <kbd>1</kbd> to <kbd>9</kbd> or <kbd>Tab</kbd> switch tabs, <kbd>Space</kbd> plays or pauses, and <kbd>←</kbd> and <kbd>→</kbd> seek 5 seconds.
 
-You can change the shortcuts in System Settings → Shortcuts → Island. To use Meta+V for clipboard history, first take Meta+V off Plasma's own clipboard popup there.
+You can change all of these in the [list of shortcuts](#shortcuts), or in System Settings → Shortcuts. To use Meta+V for clipboard history, press it for "Open clipboard history" in that list, and agree to take it from Plasma's own clipboard popup.
 
 ## What it does
 
@@ -420,6 +420,29 @@ It understands Portuguese, for now. It needs "Ask Claude from the search" turned
 Alt+Space belongs to KRunner until you hand it over: Settings → Behaviour → Search has a button for it, and one for the Meta key on its own. KRunner keeps its other keys, such as Alt+F2.
 
 It finds what KRunner finds, since it asks the same sources. Choose them in System Settings → Search, or with "Choose what it searches…" in the same place. An app turned off there isn't asked what was used last either, and neither are your folders looked through with File Search off.
+
+## Shortcuts
+
+Every shortcut of the desktop in one list, by app, to look up and to change. Search it by what a shortcut does, whose it is or its keys: `meta+e` finds what has them.
+
+<p align="center">
+<img src="docs/shortcuts.webp" alt="The list of shortcuts, asking before Meta+E is taken from Dolphin" width="720">
+</p>
+
+| Key | |
+|---|---|
+| Up and Down | Pick a shortcut |
+| Enter | Waits for its new keys; Esc leaves it as it is |
+| Tab | Goes through its keys, one more, and back to its first ones |
+| Delete | Removes the keys picked with Tab |
+| Ctrl+Z | Takes the last change back |
+| Esc | Closes the list |
+
+- Keys that something else has are only taken after you agree, and it says what loses them. The same goes for keys most apps use, like Ctrl+C. Keys needed for typing are refused.
+- The changes go through Plasma's own shortcut service, so System Settings shows the same. The island's keys that only work inside it are listed too, but can't be changed.
+- Open it from the search as "shortcuts", from Settings → Shortcuts, or with keys of your own. A button there gives it Meta+Tab, after telling whose that is. It can be turned off there.
+- An app that never registered a shortcut with Plasma isn't in the list, nor are the ones inside apps.
+- It was tried in nested KWin sessions on Wayland and Xwayland, not in a real X11 session.
 
 ## Window layouts
 
