@@ -9,6 +9,7 @@
 #include <QEventLoop>
 #include <QOpenGLContext>
 #include <QQmlApplicationEngine>
+#include <QQmlComponent>
 #include <QQuickWindow>
 #include <QScreen>
 #include <QTimer>
@@ -38,6 +39,12 @@ int main(int argc, char *argv[])
         QQuickWindow::setSceneGraphBackend(QString());
 
     QQmlApplicationEngine engine;
+    // Kirigami's theme chooses the system's text rendering on an unscaled screen when it's first used, here.
+    // That is only sharp at its own size, and the island is drawn at the size the screen and the user ask for.
+    QQmlComponent theme(&engine);
+    theme.setData("import QtQuick; import org.kde.kirigami as Kirigami; Item { property color c: Kirigami.Theme.textColor }", QUrl());
+    delete theme.create();
+    QQuickWindow::setTextRenderType(QQuickWindow::QtTextRendering);
     engine.loadFromModule("Island", "Main");
     if (engine.rootObjects().isEmpty())
         return 1;
