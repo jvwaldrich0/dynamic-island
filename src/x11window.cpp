@@ -1,5 +1,6 @@
 #include "x11window.h"
 
+#include <KWindowInfo>
 #include <KX11Extras>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -145,6 +146,68 @@ void X11Window::makeFloating()
     });
 }
 
+void X11Window::placeAtSide(bool left, int top)
+{
+    const bool first = m_top < 0;
+    m_left = left;
+    m_top = top;
+    if (first) {
+        makeFloating();
+        // Asked for in the middle of a change, so once it's over.
+        connect(KX11Extras::self(), &KX11Extras::strutChanged, this, &X11Window::layAtSide, Qt::QueuedConnection);
+        connect(m_window, &QWindow::screenChanged, this, &X11Window::layAtSide, Qt::QueuedConnection);
+        connect(m_window, &QWindow::widthChanged, this, &X11Window::layAtSide, Qt::QueuedConnection);
+        connect(qGuiApp, &QGuiApplication::primaryScreenChanged, this, &X11Window::layAtSide, Qt::QueuedConnection);
+    }
+    layAtSide();
+}
+
+QRect X11Window::freeOf(const QRect &screen, const QRect &desktop, const QList<QList<int>> &struts)
+{
+    QRect free = screen;
+    for (const QList<int> &s : struts) {
+        const auto along = [&s](int at, int from, int to) { return s.at(at) <= to && s.at(at + 1) >= from; };
+        if (s.at(0) > 0 && along(4, screen.top(), screen.bottom()))
+            free.setLeft(qMax(free.left(), desktop.left() + s.at(0)));
+        if (s.at(1) > 0 && along(6, screen.top(), screen.bottom()))
+            free.setRight(qMin(free.right(), desktop.right() - s.at(1)));
+        if (s.at(2) > 0 && along(8, screen.left(), screen.right()))
+            free.setTop(qMax(free.top(), desktop.top() + s.at(2)));
+        if (s.at(3) > 0 && along(10, screen.left(), screen.right()))
+            free.setBottom(qMin(free.bottom(), desktop.bottom() - s.at(3)));
+    }
+    // One that would leave nothing is another screen's.
+    return free.width() > screen.width() / 3 && free.height() > screen.height() / 3 ? free : screen;
+}
+
+void X11Window::layAtSide()
+{
+    const QScreen *screen = m_window->screen();
+    if (!screen)
+        return;
+    const qreal ratio = screen->devicePixelRatio();
+    const auto device = [](const QScreen *s) { return QRect(s->geometry().topLeft(), (QSizeF(s->geometry().size()) * s->devicePixelRatio()).toSize()); };
+    QRect desktop;
+    for (const QScreen *s : qGuiApp->screens())
+        desktop |= device(s);
+    QList<QList<int>> struts;
+    const auto windows = KX11Extras::windows();
+    for (const WId id : windows) {
+        const NETExtendedStrut s = KWindowInfo(id, NET::Properties(), NET::WM2ExtendedStrut).extendedStrut();
+        if (s.left_width || s.right_width || s.top_width || s.bottom_width)
+            struts << QList<int>{s.left_width, s.right_width, s.top_width, s.bottom_width, s.left_start, s.left_end, s.right_start, s.right_end, s.top_start, s.top_end, s.bottom_start, s.bottom_end};
+    }
+    const QRect on = device(screen);
+    QRect free = freeOf(on, desktop, struts);
+    free.setTop(qMax(free.top(), on.top() + qCeil(m_top * ratio)));
+    // Qt's units from here on, where only what's within the screen is scaled.
+    const int width = m_window->width();
+    const int left = on.left() + (m_left ? qRound((free.left() - on.left()) / ratio) : qRound((free.right() + 1 - on.left()) / ratio) - width);
+    const QRect place(left, on.top() + qRound((free.top() - on.top()) / ratio), width, qMax(1, qRound(free.height() / ratio)));
+    if (place != m_window->geometry())
+        m_window->setGeometry(place);
+}
+
 QPoint X11Window::topCentre(const QRect &screen, int width)
 {
     return {screen.x() + (screen.width() - width) / 2, screen.y()};
@@ -262,6 +325,8 @@ void X11Window::setKeyboard(bool on)
     const WId active = KX11Extras::activeWindow();
     if (on)
         m_previousFocus = active == id ? 0 : active;
+    // Another window of the island's has it already, which KWin may not have told yet.
+    const bool elsewhere = qGuiApp->focusWindow() && qGuiApp->focusWindow() != m_window;
     m_window->setFlag(Qt::WindowDoesNotAcceptFocus, !on);
     // Changing a flag makes Qt write its own window type again.
     applyType();
@@ -270,7 +335,7 @@ void X11Window::setKeyboard(bool on)
     if (on) {
         // KWin doesn't focus an on-screen display when it's clicked, so ask for it.
         KX11Extras::forceActiveWindow(id);
-    } else if (active == id && m_previousFocus && KX11Extras::hasWId(m_previousFocus)) {
+    } else if (active == id && !elsewhere && m_previousFocus && KX11Extras::hasWId(m_previousFocus)) {
         // Unlike on Wayland, the keyboard would stay with the closed panel. If another window has
         // been picked since, that one keeps it.
         KX11Extras::forceActiveWindow(m_previousFocus);

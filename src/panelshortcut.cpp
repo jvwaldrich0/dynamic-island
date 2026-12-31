@@ -4,6 +4,7 @@
 #include <KGlobalShortcutInfo>
 #include <QAction>
 #include <QCoreApplication>
+#include <QProcess>
 #include <QTimer>
 #include <algorithm>
 
@@ -47,7 +48,45 @@ PanelShortcut::PanelShortcut(QObject *parent)
     connect(KGlobalAccel::self(), &KGlobalAccel::globalShortcutChanged, this, [this](QAction *action) {
         if (action == m_search)
             Q_EMIT searchKeysChanged();
+        else if (std::find(m_sides.cbegin(), m_sides.cend(), action) != m_sides.cend())
+            Q_EMIT sidesChanged();
     });
+}
+
+void PanelShortcut::setSides(const QStringList &sides)
+{
+    if (sides == m_sides.keys())
+        return;
+    const auto before = m_sides.keys();
+    for (const QString &side : before)
+        // Plasma keeps the keys for the next time.
+        if (!sides.contains(side))
+            delete m_sides.take(side);
+    for (const QString &side : sides) {
+        if (m_sides.contains(side))
+            continue;
+        auto *action = new QAction(this);
+        action->setObjectName(QStringLiteral("sidebar-") + side);
+        action->setText(side == QLatin1String("left") ? QStringLiteral("Open or close the left sidebar") : QStringLiteral("Open or close the right sidebar"));
+        KGlobalAccel::self()->setDefaultShortcut(action, {});
+        KGlobalAccel::self()->setShortcut(action, {}, KGlobalAccel::Autoloading);
+        connect(action, &QAction::triggered, this, [this, side] { Q_EMIT sideActivated(side); });
+        m_sides.insert(side, action);
+    }
+    Q_EMIT sidesChanged();
+}
+
+QVariantMap PanelShortcut::sideKeys() const
+{
+    QVariantMap keys;
+    for (auto it = m_sides.cbegin(); it != m_sides.cend(); ++it)
+        keys.insert(it.key(), QKeySequence::listToString(KGlobalAccel::self()->shortcut(it.value()), QKeySequence::NativeText));
+    return keys;
+}
+
+void PanelShortcut::openSettings()
+{
+    QProcess::startDetached(QStringLiteral("systemsettings"), {QStringLiteral("kcm_keys")});
 }
 
 QStringList PanelShortcut::searchKeys() const

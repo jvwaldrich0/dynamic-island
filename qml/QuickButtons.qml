@@ -242,6 +242,12 @@ Row {
             onClicked: mouse => mouse.button === Qt.RightButton ? button.rightClicked() : button.clicked()
             onWheel: wheel => button.scrolled(L.scrollAmount(wheel.angleDelta.y, wheel.inverted))
         }
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: label
+        Accessible.onPressAction: clicked()
+        Keys.onPressed: event => { if (L.isPress(event)) button.clicked() }
+        FocusRing {}
         QQC.ToolTip.visible: area.containsMouse && button.showTip
         QQC.ToolTip.text: button.label
         QQC.ToolTip.delay: 500

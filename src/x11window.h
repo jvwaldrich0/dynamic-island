@@ -35,6 +35,12 @@ public:
     // For InputRegion::setFloating: the same kind of dock, but one that takes clicks and the keyboard.
     void makeFloating();
 
+    // For InputRegion::placeAtSide: the same, along that side of the window's screen.
+    void placeAtSide(bool left, int top);
+
+    // What other windows keep free along the sides of a screen, of { left, right, top, bottom } struts with
+    // where each starts and ends (_NET_WM_STRUT_PARTIAL). All in device pixels; desktop is all the screens.
+    static QRect freeOf(const QRect &screen, const QRect &desktop, const QList<QList<int>> &struts);
     // Where a window this wide goes on a screen with this geometry.
     static QPoint topCentre(const QRect &screen, int width);
     // What to keep free at the top of the whole desktop for that much of a screen's, or 0 when it would
@@ -58,6 +64,7 @@ private:
     void applyOutline();
     void applyReserved();
     void followPrimaryScreen();
+    void layAtSide();
 
     QWindow *m_window;
     QPointer<QScreen> m_screen;
@@ -68,4 +75,6 @@ private:
     bool m_composited = true;
     bool m_floating = false;
     bool m_keyboard = false;
+    bool m_left = false;
+    int m_top = -1;
 };

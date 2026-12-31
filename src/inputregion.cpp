@@ -10,6 +10,7 @@
 #include <QRasterWindow>
 #include <QRegion>
 #include <QScreen>
+#include <QTransform>
 
 namespace
 {
@@ -95,7 +96,8 @@ QRegion InputRegion::inputRegion(const QVariantList &shapes)
         const QRectF rect = shape.value(QStringLiteral("rect")).toRectF();
         // Without the curves of the notch, which are outside of its rect.
         if (!rect.isEmpty())
-            region += islandRegion(maskRect(rect), shape.value(QStringLiteral("radius")).toReal(), shape.value(QStringLiteral("topRadius")).toReal(), 0);
+            region += islandRegion(maskRect(rect), shape.value(QStringLiteral("radius")).toReal(), shape.value(QStringLiteral("topRadius")).toReal(), 0,
+                                   shape.value(QStringLiteral("side")).toString());
     }
     return region.isEmpty() ? QRegion(maskRect(shapes.value(0).toMap().value(QStringLiteral("rect")).toRectF())) : region;
 }
@@ -170,6 +172,29 @@ void InputRegion::setFloating(QWindow *window)
     coverScreen(window);
 }
 
+void InputRegion::placeAtSide(QWindow *window, const QString &side, int top)
+{
+    if (!window)
+        return;
+    const bool left = side == QLatin1String("left");
+    if (KWindowSystem::isPlatformX11()) {
+        X11Window::get(window)->placeAtSide(left, top);
+        return;
+    }
+    auto *layer = LayerShellQt::Window::get(window);
+    if (!window->handle()) {
+        QObject::connect(window, &QWindow::screenChanged, window, [window] { mapAgain(window); });
+        layer->setScope(QStringLiteral("dock"));
+        layer->setLayer(LayerShellQt::Window::LayerTop);
+        layer->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorTop) | LayerShellQt::Window::AnchorBottom
+                          | (left ? LayerShellQt::Window::AnchorLeft : LayerShellQt::Window::AnchorRight));
+        // Next to what keeps room for itself, and keeping none.
+        layer->setExclusiveZone(0);
+        layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+    }
+    layer->setMargins({0, top, 0, 0});
+}
+
 void InputRegion::coverScreen(QWindow *window)
 {
     QObject::connect(window, &QWindow::screenChanged, window, [window] { mapAgain(window); });
@@ -182,10 +207,15 @@ void InputRegion::coverScreen(QWindow *window)
     layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
 }
 
-QRegion InputRegion::islandRegion(const QRectF &rect, qreal radius, qreal topRadius, qreal ear)
+QRegion InputRegion::islandRegion(const QRectF &rect, qreal radius, qreal topRadius, qreal ear, const QString &side)
 {
     if (rect.isEmpty())
         return {};
+    if (!side.isEmpty()) {
+        // The same outline, with its top turned to that side.
+        const QTransform turn = side == QLatin1String("left") ? QTransform(0, 1, 1, 0, rect.left(), rect.top()) : QTransform(0, 1, -1, 0, rect.right(), rect.top());
+        return turn.map(islandRegion(QRectF(0, 0, rect.height(), rect.width()), radius, topRadius, ear));
+    }
     QPainterPath path;
     const qreal d = 2 * radius;
     // Only one of the two is ever non-zero.
@@ -219,10 +249,12 @@ void InputRegion::setBlur(QWindow *window, const QVariantList &shapes, bool on)
         const qreal radius = shape.value(QStringLiteral("radius")).toReal();
         const qreal topRadius = shape.value(QStringLiteral("topRadius")).toReal();
         const qreal ear = shape.value(QStringLiteral("ear")).toReal();
-        outline += islandRegion(rect, radius, topRadius, ear);
+        const QString side = shape.value(QStringLiteral("side")).toString();
+        outline += islandRegion(rect, radius, topRadius, ear, side);
         // KWin cuts the region in whole pixels, so keep its steps 1px inside the smooth outline.
         const bool pill = topRadius > 0;
-        region += islandRegion(rect.adjusted(1, pill ? 1 : 0, -1, -1), qMax(0.0, radius - 1), pill ? qMax(0.0, topRadius - 1) : 0, ear);
+        const auto inset = [pill, &side](const char *edge) { return pill || side != QLatin1String(edge) ? 1 : 0; };
+        region += islandRegion(rect.adjusted(inset("left"), pill || !side.isEmpty() ? 1 : 0, -inset("right"), -1), qMax(0.0, radius - 1), pill ? qMax(0.0, topRadius - 1) : 0, ear, side);
     }
     if (KWindowSystem::isPlatformX11())
         X11Window::get(window)->setOutline(outline);

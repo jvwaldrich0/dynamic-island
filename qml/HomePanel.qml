@@ -185,33 +185,9 @@ Item {
                                    || (tab === "rosary" && rosary !== null && rosary.praying) || false
 
     // "Deleted · Undo" for a few seconds after removing a note, clipboard item or task.
-    // undo() puts it back; expire(), if given, runs once undo is no longer offered.
-    property var pendingUndo: null
-    function offerUndo(text, undo, expire) {
-        finishUndo()
-        pendingUndo = { text: text, undo: undo, expire: expire || null }
-        undoTimer.restart()
-    }
-    function finishUndo() {
-        const p = pendingUndo
-        pendingUndo = null
-        undoTimer.stop()
-        if (p && p.expire)
-            p.expire()
-    }
-    function runUndo() {
-        const p = pendingUndo
-        pendingUndo = null
-        undoTimer.stop()
-        if (p)
-            p.undo()
-    }
-    property int undoMs: 6000
-    Timer {
-        id: undoTimer
-        interval: panel.undoMs
-        onTriggered: panel.finishUndo()
-    }
+    function offerUndo(text, undo, expire) { undoBar.offer(text, undo, expire) }
+    function finishUndo() { undoBar.finish() }
+    property alias undoMs: undoBar.ms
 
     // Puts the keyboard where the current tab wants it: the search box of the clipboard and the passwords.
     function focusTab() {
@@ -738,20 +714,10 @@ Item {
             objectName: "todoTab"
             anchors.fill: parent
             active: panel.tab === "todo" && panel.todos !== null
-            sourceComponent: TodoList {
-                items: panel.todos.items
-                addItem: text => panel.todos.add(text)
-                setDone: (id, done) => panel.todos.setDone(id, done)
-                removeItem: id => {
-                    const removed = panel.todos.remove(id)
-                    if (removed.item)
-                        panel.offerUndo("Task deleted", () => panel.todos.restore(removed))
-                }
-                clearDone: () => panel.todos.clearDone()
-                openItem: panel.todos.linked ? id => {
-                    panel.todos.show(id)
-                    panel.closeRequested()
-                } : null
+            sourceComponent: TodoTab {
+                store: panel.todos
+                undo: undoBar
+                onOpened: panel.closeRequested()
                 hour12: panel.hour12
                 now: panel.clock
             }
@@ -769,49 +735,13 @@ Item {
         }
     }
 
-    Rectangle {
-        objectName: "undoBar"
-        visible: opacity > 0
-        opacity: panel.pendingUndo ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Motion.ms(150) } }
+    UndoBar {
+        id: undoBar
         z: 20
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         // Clear of the To-Do tab's add bar.
         anchors.bottomMargin: panel.tab === "todo" ? 52 : 4
-        width: undoRow.implicitWidth + 28
-        height: 34
-        radius: 17
-        color: palette.button
-        border.color: palette.dark
-        Row {
-            id: undoRow
-            anchors.centerIn: parent
-            spacing: 14
-            Text {
-                objectName: "undoText"
-                anchors.verticalCenter: parent.verticalCenter
-                text: panel.pendingUndo ? panel.pendingUndo.text : ""
-                color: palette.windowText
-                font.pixelSize: 12
-            }
-            Text {
-                objectName: "undoButton"
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Undo"
-                color: undoArea.containsMouse ? Qt.lighter(palette.accent, 1.2) : palette.accent
-                font.pixelSize: 12
-                font.weight: Font.DemiBold
-                MouseArea {
-                    id: undoArea
-                    anchors.fill: parent
-                    anchors.margins: -8
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: panel.runUndo()
-                }
-            }
-        }
     }
 
     // Clicking anywhere else closes the menu.

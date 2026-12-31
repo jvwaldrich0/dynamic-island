@@ -9,7 +9,7 @@
 
 **A notch at the top of your screen that shows what's playing, takes over Plasma's popups<br>opens into a panel with your music, calendar, weather and tools,<br>and keeps the addons you pick beside it.**
 
-[Install](#install) · [Using it](#using-it) · [What it does](#what-it-does) · [Addons](#addons) · [Search](#search) · [Window layouts](#window-layouts) · [Top bar](#top-bar) · [Make it yours](#make-it-yours) · [Privacy](#privacy)
+[Install](#install) · [Using it](#using-it) · [What it does](#what-it-does) · [Addons](#addons) · [Sidebars](#sidebars) · [Search](#search) · [Window layouts](#window-layouts) · [Top bar](#top-bar) · [Make it yours](#make-it-yours) · [Privacy](#privacy)
 
 <a href="docs/demo.mp4"><img src="docs/demo.webp" alt="Film of the island: it shows a song and a message, opens into the panel, finds an app, asks Claude a question and approves a command, lines up its addons, snaps a dragged window into a layout and becomes a top bar over a maximized one" width="100%"></a>
 
@@ -23,7 +23,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 
 - **One place for alerts.** Volume, brightness, notifications, downloads, meetings about to start.
 - **Music at a glance.** Cover, level meter and synced lyrics, with a seek bar when you point at it.
-- **Your own bar around it.** Thirty-nine addons, from the system tray to your graphics card, most with a popup of their own.
+- **Your own bar around it.** Forty-one addons, from the system tray to your graphics card, most with a popup of their own.
 - **Your day in one click.** Calendar, weather, next events, timer and to-dos.
 - **Works where you are.** The same build runs on Wayland and on X11.
 - **Yours to shape.** Notch, floating pill or straight corners, any colour, any size, and every alert can be turned off.
@@ -40,6 +40,7 @@ Plasma tells you things in several places: a volume box here, a notification the
 | | |
 |---|---|
 | **Addons** | Blocks beside the island: the menus of the app in front, system tray, music and lyrics, NVIDIA card, profile, session, AI usage, virtual desktops, KDE Connect, network, Bluetooth, screen brightness, Night Light, market prices, running downloads and copies, failed services, free space, updates, the last backup, games, the firewall, date, and every tab of the panel. See [Addons](#addons). |
+| **Sidebars** | Quick buttons, notifications, the calendar, your to-dos and a timer in a panel at the side of the screen, with the parts you choose. See [Sidebars](#sidebars). |
 | **A size that follows the screen** | One slider for everything, and the same proportion after a change of resolution. See [Size](#size). |
 | **Search and ask** | One box for apps, files, settings and sums. Turn on [Ask Claude](#ask-claude) and it answers your questions in a floating window. See [Search](#search). |
 | **Top bar** | Maximize a window and the island and the addons join into one bar above it, then come apart when you restore it. See [Top bar](#top-bar). |
@@ -108,6 +109,7 @@ Then open **Island** from the app menu. To start it at login, turn on Settings �
 | Double-click an empty part of that bar | Restores the window in front, or maximizes it |
 | Point at an addon | Opens its popup after a moment; move away to close it. In Settings → Addons you can have it open only on a click |
 | Click an addon | Opens its popup at once; click again or move away to close it |
+| Click the block of a [sidebar](#sidebars) | Opens it; click again, press <kbd>Esc</kbd> while it has the keyboard, or go elsewhere to close it |
 | Press <kbd>Alt</kbd>+<kbd>Space</kbd>, once you give it that key | Opens the [search](#search) |
 | Press <kbd>Meta</kbd>+<kbd>Space</kbd> | Listens to a question or a request for Claude; see [Speak to it](#speak-to-it) |
 | Press <kbd>Meta</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> | Opens clipboard history with the search box ready |
@@ -270,6 +272,28 @@ A click opens the popup of the addons that have one. It grows out of its block w
 <img src="docs/settings-addons.webp" alt="Addons settings: a column of cards for each side of the island, the options of the one picked, and the addons not in use below" width="620">
 </div>
 
+## Sidebars
+
+A panel that comes out at the right or the left side of the screen, both off by default. Turn one on in Settings → Sidebars.
+
+<div align="center">
+<img src="docs/sidebars.webp" alt="The right sidebar open below the top bar: quick buttons, notifications, a month calendar with the next events, and the to-do list" width="820">
+</div>
+
+It shows the same as the island's panel, below the strip at the top and beside a dock on that side, on the screen the island is on. What doesn't fit scrolls. Its look, size and colours are the island's.
+
+| | |
+|---|---|
+| **Parts** | Quick buttons, notifications, calendar, to-do and timer. Drag them into the order you want, or use <kbd>↑</kbd> and <kbd>↓</kbd>, and switch each one on or off. |
+| **Options** | Which quick buttons, how tall the notifications and the to-do list get before they scroll, whether the calendar has what's next below it, and the width of the sidebars. |
+| **Open it** | With its block beside the island; with a shortcut you choose in System Settings → Shortcuts → Island (none at first); or, if you turn it on, by pushing the pointer against that edge of the screen. |
+| **Close it** | With the block or the shortcut again, <kbd>Esc</kbd>, a click in another window, or by moving the pointer away for a moment. The pin keeps it open until you close it. |
+
+- Opened with the shortcut it takes the keyboard: <kbd>Tab</kbd> goes from one thing to the next, <kbd>Return</kbd> or <kbd>Space</kbd> uses it, <kbd>Delete</kbd> removes a notification or a task, and the arrows walk over the days of the calendar. Opened with the pointer it leaves the keyboard where it was, until you click the field to add a task.
+- The edge does nothing where a dock or a panel is on that side, hidden or not, where another screen begins, or while a window is dragged there to tile it.
+- A dock that hides itself keeps no room free, so the sidebar opens at the edge of the screen there, in the dock's place.
+- Turned off, there is nothing of it: no window and nothing running. Closed, there is no window either.
+
 ## Network
 
 <div align="center">
@@ -419,6 +443,7 @@ The gear button in the panel opens Settings.
 | **Alerts** | Which ones show, their [sound](#sounds), which show over full-screen apps, and which apps are urgent. |
 | **Top bar** | Whether the island and the addons join into one with maximized windows, and the round corners below it. |
 | **Addons** | Which ones, where, in what order and with what in them. See [Addons](#addons). |
+| **Sidebars** | Which side, with what in it, in what order, and how it opens. See [Sidebars](#sidebars). |
 | **Panel** | Its icons, quick links, calendars, weather and Catholic prayer. |
 
 ### Size
@@ -464,7 +489,8 @@ The same build runs on both; it picks the right way when it starts. X11 has no l
 
 - A tab you type in (clipboard history, notes, To-Do, Passwords) takes the keyboard as soon as it shows, and closing the panel gives it back to the window you were in.
 - While KWin's compositing is off (Alt+Shift+F12), nothing can be see-through, so the island is clipped to its shape and its edges look rougher.
-- The styles and sizes were checked in nested sessions, on Wayland and through Xwayland, not yet in a real X11 session.
+- For KWin, clicking anything in a sidebar makes it the active window. The keyboard still stays with the window you were typing in.
+- The styles, the sizes and the sidebars were checked in nested sessions, on Wayland and through Xwayland, not yet in a real X11 session.
 
 ## Privacy
 

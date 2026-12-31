@@ -29,6 +29,12 @@ Item {
     readonly property color line: Qt.alpha(palette.windowText, 0.08)
 
     implicitHeight: 334
+    // The height that shows them all.
+    readonly property real fitHeight: list.y + (rows.length ? list.contentHeight : 72) + 8 + bar.height
+    // Whether Tab stops at the add bar; in the panel it goes to the next tab.
+    property bool tabStop: false
+    // The add bar was pressed, in a window that may not have the keyboard.
+    signal typingWanted()
 
     // A new list starts at its top, so it's put back where it was.
     onRowsChanged: {
@@ -208,6 +214,14 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: todo.setDone(row.task.id, !row.task.done)
                     }
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.CheckBox
+                    Accessible.name: row.task.text
+                    Accessible.checked: row.task.done
+                    Accessible.onPressAction: todo.setDone(row.task.id, !row.task.done)
+                    Keys.onPressed: event => { if (L.isPress(event)) todo.setDone(row.task.id, !row.task.done) }
+                    Keys.onDeletePressed: todo.removeItem(row.task.id)
+                    FocusRing {}
                 }
 
                 Column {
@@ -324,6 +338,9 @@ Item {
             font.pixelSize: 13
             verticalAlignment: TextInput.AlignVCenter
             onAccepted: todo.submit()
+            activeFocusOnTab: todo.tabStop
+            Accessible.name: "Add task"
+            TapHandler { onPressedChanged: if (pressed) todo.typingWanted() }
             Text {
                 visible: taskInput.text === "" && taskInput.preeditText === ""
                 anchors.verticalCenter: parent.verticalCenter

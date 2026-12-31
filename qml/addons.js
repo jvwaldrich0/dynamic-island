@@ -52,7 +52,10 @@ const CATALOG = [
     { id: "bluetooth", name: "Bluetooth", side: "right", options: { always: true, percent: true, name: false } },
     { id: "network", name: "Network: Wi-Fi, cable, VPN and proxy", side: "right", options: { name: false, vpn: true } },
     { id: "brightness", name: "Screen brightness", side: "right", options: { percent: true } },
-    { id: "nightlight", name: "Night Light", side: "right", options: { percent: true } }
+    { id: "nightlight", name: "Night Light", side: "right", options: { percent: true } },
+    // They open a sidebar (sidebar.js), and are there while it's turned on.
+    { id: "sidebarLeft", name: "Left sidebar", icon: "sidebar-expand-left-symbolic", side: "left", options: {} },
+    { id: "sidebarRight", name: "Right sidebar", icon: "sidebar-expand-right-symbolic", side: "right", options: {} }
 ]
 
 // What a click opens below the block: { kind, w, h }, or null. The kinds are AddonPopup's own cards
@@ -215,15 +218,20 @@ function parse(text) {
         const c = s && entry(s.id)
         if (!c || out.some(o => o.id === s.id))
             continue
-        const options = {}
-        for (const key in c.options) {
-            const own = s.options ? s.options[key] : undefined
-            const same = typeof own === typeof c.options[key] && Array.isArray(own) === Array.isArray(c.options[key])
-            options[key] = same && own !== null ? own : c.options[key]
-        }
-        out.push({ id: s.id, on: s.on === true, side: s.side === "left" || s.side === "right" ? s.side : c.side, joined: s.joined === true, options: options })
+        out.push({ id: s.id, on: s.on === true, side: s.side === "left" || s.side === "right" ? s.side : c.side, joined: s.joined === true, options: withDefaults(s.options, c.options) })
     }
     return out
+}
+
+// The saved options, with the default for a missing one or one of another kind.
+function withDefaults(saved, defaults) {
+    const options = {}
+    for (const key in defaults) {
+        const own = saved ? saved[key] : undefined
+        const same = typeof own === typeof defaults[key] && Array.isArray(own) === Array.isArray(defaults[key])
+        options[key] = same && own !== null ? own : defaults[key]
+    }
+    return options
 }
 
 function change(list, id, what) { return list.map(a => a.id === id ? Object.assign({}, a, what) : a) }
@@ -248,7 +256,7 @@ const ICONS = { claude: "speedometer", date: "view-calendar", weather: "weather-
     hours: "qrc:/data/cross.svg", desktops: "virtual-desktops", phone: "smartphone", prices: "office-chart-line", bluetooth: "network-bluetooth", network: "qrc:/data/network/wifi-4.svg",
     brightness: "brightness-high-symbolic", nightlight: "redshift-status-on" }
 // Those with nothing to set but where they go.
-function hasOptions(id) { return Object.keys(entry(id).options).length > 0 || id === "hours" || id === "rosary" }
+function hasOptions(id) { return Object.keys(entry(id).options).length > 0 || ["hours", "rosary", "sidebarLeft", "sidebarRight"].includes(id) }
 function cardIcon(id) { return entry(id).icon || ICONS[id] || "" }
 function used(list, side) { return onSide(list, side).filter(a => a.on) }
 

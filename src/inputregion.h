@@ -35,16 +35,22 @@ public:
     // island. It takes clicks where set() says and the keyboard when setKeyboard() does. Called
     // before it's first shown.
     Q_INVOKABLE void setFloating(QWindow *window);
+    // Puts a window along the left or right side of its screen, as tall as what the docks and panels leave
+    // free there and top units further down, above the other windows. Takes clicks and the keyboard as
+    // setFloating() does. Called before it's first shown, and again when top changes.
+    // On Wayland top counts from what is free, on X11 from the screen's edge.
+    Q_INVOKABLE void placeAtSide(QWindow *window, const QString &side, int top);
     // Puts the island, with the room it keeps, on another screen. Wayland only: X11Window does it on X11.
     static void moveToScreen(QWindow *window, QScreen *screen);
     // Keeps this much of the top of the window's screen free of maximized windows; 0 gives it back.
     Q_INVOKABLE void reserve(QWindow *window, int height);
     // KWin blurs what's behind the shapes (for the see-through look), or nothing. Each is
-    // { rect, radius, topRadius, ear }: the island's, then the addons'.
+    // { rect, radius, topRadius, ear }: the island's, then the addons'. One with a side, "left" or "right",
+    // grows out of that side of the screen instead of its top.
     Q_INVOKABLE void setBlur(QWindow *window, const QVariantList &shapes, bool on);
     // The blur region, the same outline Island.qml draws: radius rounds the bottom corners. At the top
     // the pill has rounded corners too (topRadius) and the notch curves outwards instead (ear).
-    static QRegion islandRegion(const QRectF &rect, qreal radius, qreal topRadius, qreal ear);
+    static QRegion islandRegion(const QRectF &rect, qreal radius, qreal topRadius, qreal ear, const QString &side = {});
 
 private:
     // The layer shell's part of setOverlay() and setFloating().

@@ -3,6 +3,7 @@
 #include <KGlobalAccel>
 #include <QAction>
 #include <QKeySequence>
+#include <QSignalSpy>
 #include <QTest>
 
 class TestPanelShortcut : public QObject
@@ -31,6 +32,26 @@ private Q_SLOTS:
         QCOMPARE(keysOf("toggle-panel"), QList<QKeySequence>{QKeySequence(Qt::META | Qt::Key_N)});
         QCOMPARE(keysOf("show-clipboard"), QList<QKeySequence>{QKeySequence(Qt::META | Qt::SHIFT | Qt::Key_V)});
         QCOMPARE(keysOf("voice"), QList<QKeySequence>{QKeySequence(Qt::META | Qt::Key_Space)});
+    }
+
+    // Only the sidebars in use have one, and it takes no keys by itself.
+    void testSidebars()
+    {
+        PanelShortcut shortcut;
+        const auto action = [&](const char *name) { return shortcut.findChild<QAction *>(QString::fromLatin1(name)); };
+        QVERIFY(!action("sidebar-left") && !action("sidebar-right"));
+        QSignalSpy changed(&shortcut, &PanelShortcut::sidesChanged);
+        shortcut.setSides({QStringLiteral("right")});
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(action("sidebar-right") && !action("sidebar-left"));
+        QCOMPARE(KGlobalAccel::self()->defaultShortcut(action("sidebar-right")), QList<QKeySequence>());
+        QCOMPARE(shortcut.sideKeys(), (QVariantMap{{QStringLiteral("right"), QString()}}));
+        QSignalSpy asked(&shortcut, &PanelShortcut::sideActivated);
+        action("sidebar-right")->trigger();
+        QCOMPARE(asked.value(0).value(0).toString(), QStringLiteral("right"));
+        shortcut.setSides({});
+        QVERIFY(!action("sidebar-right"));
+        QVERIFY(shortcut.sideKeys().isEmpty());
     }
 };
 

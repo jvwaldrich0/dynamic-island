@@ -315,7 +315,12 @@ Window {
     // Clicking into another app closes the panel; the pointer may never have touched it.
     Connections {
         target: fullScreen
-        function onSwitched() { if (!handingBack.running) island.open = false }
+        function onSwitched() {
+            if (handingBack.running)
+                return
+            island.open = false
+            root.closeSidebars()
+        }
     }
     WindowTiler {
         id: windowTiler
@@ -431,6 +436,40 @@ Window {
         }
         Component.onCompleted: InputRegion.setFloating(this)
     }
+    Loader {
+        id: sidebars
+        // With both turned off there is nothing of theirs.
+        active: prefs.sidebars.left || prefs.sidebars.right
+        // By these names they would be its own.
+        readonly property var uses: ({ prefs: prefs, island: island, covered: fullScreen.active })
+        sourceComponent: Sidebars {
+            prefs: sidebars.uses.prefs
+            island: sidebars.uses.island
+            screen: root.home
+            zoom: root.zoom
+            // On Wayland what the island keeps free is left out already.
+            from: root.taken - (Qt.platform.pluginName === "xcb" ? 0 : root.reserved)
+            fullScreen: sidebars.uses.covered
+            now: addonBar.now
+            onOpening: {
+                addonBar.now = new Date()
+                SystemStatus.refresh()
+                calendarSource.refreshIfStale()
+            }
+            onSettingsRequested: root.showSettings("Sidebars")
+            onTabRequested: tab => island.openTabFromKeyboard(tab)
+            onKeyboardLeft: handingBack.restart()
+            Loader {
+                active: ["left", "right"].some(s => prefs.sidebars[s] && prefs.sidebars[s + "Edge"])
+                sourceComponent: EdgeWatcher {
+                    origin: Qt.point(root.home.virtualX, root.home.virtualY)
+                    sides: ["left", "right"].filter(s => prefs.sidebars[s] && prefs.sidebars[s + "Edge"])
+                    onPushed: side => sidebars.item.sides[side].show(false)
+                }
+            }
+        }
+    }
+    function closeSidebars() { if (sidebars.item) sidebars.item.closeLoose() }
     // Another window has been picked: like a menu, the search goes away.
     onActiveChanged: if (!active) island.searching = false
     PanelShortcut {
@@ -445,6 +484,8 @@ Window {
         }
         onActivated: island.toggleFromKeyboard()
         onClipboardActivated: island.openTabFromKeyboard("clipboard")
+        sides: ["left", "right"].filter(s => prefs.sidebars[s])
+        onSideActivated: side => sidebars.item.toggle(side, true)
     }
 
     // replace: cut the one still playing, for trying sounds one after another.
@@ -484,7 +525,11 @@ Window {
     }
     Connections {
         target: island
-        function onOpenChanged() { root.flushAlerts() }
+        function onOpenChanged() {
+            root.flushAlerts()
+            if (island.open)
+                root.closeSidebars()
+        }
         function onSearchingChanged() {
             root.updateKeyboard()
             root.flushAlerts()
@@ -999,6 +1044,11 @@ Window {
                 else if (id === "prices")
                     newsSource.look()
             }
+            sidebars: sidebars.item
+            onSidebarRequested: side => {
+                closePopup()
+                sidebars.item.toggle(side)
+            }
             onWantsKeyboardChanged: root.updateKeyboard()
             onLinkRequested: url => Qt.openUrlExternally(url)
             onSearchRequested: {
@@ -1213,7 +1263,10 @@ Window {
         onTriggered: WindowActivator.activate(entry, WindowActivator.originHint(origin))
     }
 
-    function showSettings() {
+    // On a page, or where it was.
+    function showSettings(page) {
+        if (page)
+            settingsWindow.page = settingsWindow.pages.findIndex(p => p.label === page)
         settingsWindow.show()
         settingsWindow.raise()
         settingsWindow.requestActivate()
@@ -1257,11 +1310,15 @@ Window {
         function onChanged() {
             if (root.started && root.visible === SystemStatus.editMode) {
                 island.open = false
+                root.closeSidebars()
                 root.visible = !SystemStatus.editMode
                 root.updateInputRegion()
             }
         }
-        function onAboutToScreenshot() { island.open = false }
+        function onAboutToScreenshot() {
+            island.open = false
+            root.closeSidebars()
+        }
         function onColorPicked(hex) {
             prefs.tools.colors = L.pushColor(L.toList(prefs.tools.colors), hex)
             clipboardHistory.copyText(L.colorFormats(hex).hex)

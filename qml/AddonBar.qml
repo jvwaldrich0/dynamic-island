@@ -127,6 +127,9 @@ Item {
     signal linkRequested(string url)
     // A click on the Search addon.
     signal searchRequested()
+    // Sidebars while there's one, and a click on the addon of the "left" or "right" one.
+    property var sidebars: null
+    signal sidebarRequested(string side)
     // 1 is the popups' usual height.
     property real popupStretch: 1
     // The popup is about to show.

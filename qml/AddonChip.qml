@@ -2,6 +2,7 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import "addons.js" as A
 import "logic.js" as L
+import "sidebar.js" as S
 import "weather.js" as W
 
 // One addon's content on its block. empty means it has nothing to show: no battery, no tray icons.
@@ -25,6 +26,8 @@ Item {
     HoverHandler { id: chipHover; margin: Math.max(chip.reachLeft, chip.reachRight) }
     // Only within its own reach: on a joined block the margins of two addons overlap.
     readonly property bool pointed: hovered && chipHover.point.position.x >= -reachLeft && chipHover.point.position.x < width + reachRight
+    // The sidebar it opens, or "".
+    readonly property string side: S.SIDES.find(s => S.ADDONS[s] === addon.id) || ""
     readonly property bool opens: !["tray", "menu"].includes(addon.id) && A.popup(addon.id) !== null
     onPointedChanged: pointed && opens && bar.openOnHover ? resting.restart() : resting.stop()
     Timer {
@@ -52,6 +55,8 @@ Item {
                 chip.bar.island.player.PlayPause()
             else if (chip.addon.id === "search")
                 chip.bar.searchRequested()
+            else if (chip.side !== "")
+                chip.bar.sidebarRequested(chip.side)
             else if (A.popup(chip.addon.id))
                 chip.bar.togglePopup(chip)
         }
@@ -80,7 +85,8 @@ Item {
         height: parent.height
         sourceComponent: ({ claude: claude, date: date, weather: weather, system: system, battery: battery, tray: tray,
                              gpu: gpu, music: music, profile: profile, session: session, menu: menu, hours: hours, desktops: desktops, phone: phone, prices: prices, bluetooth: bluetooth, network: network,
-                             brightness: brightness, nightlight: nightlight, jobs: jobs, failures: failures, disks: disks, store: store, backup: backup, games: games, firewall: firewall })[chip.addon.id] || tab
+                             brightness: brightness, nightlight: nightlight, jobs: jobs, failures: failures, disks: disks, store: store, backup: backup, games: games, firewall: firewall,
+                             sidebarLeft: sidebar, sidebarRight: sidebar })[chip.addon.id] || tab
     }
 
     component Label: Text {
@@ -635,6 +641,21 @@ Item {
                 visible: text !== ""
                 text: sign.info
                 color: chip.addon.id === "notifications" ? "#ffb340" : palette.windowText
+            }
+        }
+    }
+    Component {
+        id: sidebar
+        Item {
+            id: opener
+            readonly property var of: chip.bar.sidebars ? chip.bar.sidebars.sides[chip.side] : null
+            readonly property bool empty: !of || !of.on
+            implicitWidth: 16
+            // The pointer on it is on its way to the sidebar, or back.
+            Binding { target: opener.of; property: "pointed"; value: chip.hovered; when: opener.of !== null }
+            Glyph {
+                source: A.entry(chip.addon.id).icon
+                color: opener.of && opener.of.open ? palette.accent : palette.windowText
             }
         }
     }

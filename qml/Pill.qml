@@ -54,6 +54,12 @@ Rectangle {
         hoverEnabled: true
         onClicked: pill.clicked()
     }
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: text || toolTip
+    Accessible.onPressAction: clicked()
+    Keys.onPressed: event => { if (L.isPress(event)) pill.clicked() }
+    FocusRing {}
     QQC.ToolTip.visible: pill.toolTip !== "" && area.containsMouse
     QQC.ToolTip.text: pill.toolTip
     QQC.ToolTip.delay: 500

@@ -1052,7 +1052,15 @@ function reachDown(island, blocks, zoom) {
     return Math.ceil(Math.max(bottom(island), blocks ? bottom(blocks) : 0) * zoom)
 }
 function scaledShape(s, by) {
-    return { rect: Qt.rect(s.rect.x * by, s.rect.y * by, s.rect.width * by, s.rect.height * by), radius: s.radius * by, topRadius: s.topRadius * by, ear: s.ear * by }
+    return Object.assign({}, s, { rect: Qt.rect(s.rect.x * by, s.rect.y * by, s.rect.width * by, s.rect.height * by), radius: s.radius * by, topRadius: s.topRadius * by, ear: s.ear * by })
+}
+
+// Return or Space on a button that has the keyboard, which takes the key.
+function isPress(event) {
+    if (![Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key))
+        return false
+    event.accepted = true
+    return true
 }
 
 // The sounds in data/chimes, made by tools/chimes.py. The key is the file's name.

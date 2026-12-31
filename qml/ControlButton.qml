@@ -1,5 +1,7 @@
 import QtQuick
+import QtQuick.Controls as QQC
 import org.kde.kirigami as Kirigami
+import "logic.js" as L
 
 // An icon button: a soft circle on hover, and a small bounce and pulse on a click.
 Item {
@@ -10,6 +12,7 @@ Item {
     property color iconColor: palette.windowText
     // Previous and next lean the way they skip.
     readonly property int lean: iconName === "media-skip-backward" ? -1 : iconName === "media-skip-forward" ? 1 : 0
+    property string toolTip
     signal clicked()
 
     width: iconSize + 12
@@ -65,9 +68,19 @@ Item {
         id: area
         anchors.fill: parent
         hoverEnabled: true
-        onClicked: {
-            feedback.restart()
-            button.clicked()
-        }
+        onClicked: button.press()
     }
+    function press() {
+        feedback.restart()
+        clicked()
+    }
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: toolTip
+    Accessible.onPressAction: press()
+    Keys.onPressed: event => { if (L.isPress(event)) button.press() }
+    FocusRing {}
+    QQC.ToolTip.visible: toolTip !== "" && area.containsMouse
+    QQC.ToolTip.text: toolTip
+    QQC.ToolTip.delay: 500
 }

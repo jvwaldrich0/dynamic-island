@@ -28,15 +28,17 @@ workspace.windowActivated.connect(onActivated);
 function keepIslandOnTop() {
     const order = workspace.stackingOrder;
     let at = -1;
+    // A sidebar, the one that's taller than wide, goes below the island too: a popup or the panel can reach over it.
+    const isIsland = w => w.resourceClass === "waldrich-island" && w.frameGeometry.width >= w.frameGeometry.height;
     for (let i = 0; i < order.length; ++i) {
-        if (order[i].resourceClass === "waldrich-island")
+        if (isIsland(order[i]))
             at = i;
     }
     if (at < 0)
         return;
     const island = order[at];
     for (let i = at + 1; i < order.length; ++i) {
-        if (order[i].dock && order[i].resourceClass !== "waldrich-island" && order[i].layer === island.layer) {
+        if (order[i].dock && !isIsland(order[i]) && order[i].layer === island.layer) {
             workspace.raiseWindow(island);
             return;
         }
