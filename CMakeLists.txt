@@ -99,11 +99,10 @@ target_link_libraries(tst_calendarlink PRIVATE Qt6::Test Qt6::Network Qt6::DBus 
 add_test(NAME cpp_calendarlink COMMAND dbus-run-session --config-file=${CMAKE_SOURCE_DIR}/tests/cpp/bus.conf -- $<TARGET_FILE:tst_calendarlink>)
 
 # The same with a made-up Waldrich Contacts.
-qt_add_executable(tst_contactslink tests/cpp/tst_contactslink.cpp src/calendarsource.cpp src/calendarsource.h src/calendarlink.cpp src/calendarlink.h src/contactslink.cpp src/contactslink.h src/googleaccount.cpp src/googleaccount.h src/appsearch.cpp src/appsearch.h src/gameslink.cpp src/gameslink.h)
+qt_add_executable(tst_contactslink tests/cpp/tst_contactslink.cpp src/calendarsource.cpp src/calendarsource.h src/calendarlink.cpp src/calendarlink.h src/contactslink.cpp src/contactslink.h src/googleaccount.cpp src/googleaccount.h)
 target_include_directories(tst_contactslink PRIVATE src)
-target_link_libraries(tst_contactslink PRIVATE Qt6::Test Qt6::Network Qt6::Gui Qt6::DBus Qt6::Qml Qt6::Concurrent KF6::CalendarCore KF6::Runner KF6::Service KF6::KIOGui Plasma::Activities Plasma::ActivitiesStats qt6keychain)
+target_link_libraries(tst_contactslink PRIVATE Qt6::Test Qt6::Network Qt6::DBus Qt6::Qml Qt6::Concurrent KF6::CalendarCore qt6keychain)
 add_test(NAME cpp_contactslink COMMAND dbus-run-session --config-file=${CMAKE_SOURCE_DIR}/tests/cpp/bus.conf -- $<TARGET_FILE:tst_contactslink>)
-set_tests_properties(cpp_contactslink PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 qt_add_executable(tst_appconfig tests/cpp/tst_appconfig.cpp src/appconfig.cpp src/appconfig.h)
 target_include_directories(tst_appconfig PRIVATE src)
@@ -216,9 +215,9 @@ target_link_libraries(tst_addons PRIVATE Qt6::Test Qt6::Widgets Qt6::DBus Qt6::Q
 add_test(NAME cpp_addons COMMAND tst_addons)
 set_tests_properties(cpp_addons PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
-qt_add_executable(tst_appsearch tests/cpp/tst_appsearch.cpp src/appsearch.cpp src/appsearch.h src/contactslink.cpp src/contactslink.h src/gameslink.cpp src/gameslink.h)
+qt_add_executable(tst_appsearch tests/cpp/tst_appsearch.cpp src/appsearch.cpp src/appsearch.h src/gameslink.cpp src/gameslink.h)
 target_include_directories(tst_appsearch PRIVATE src)
-target_link_libraries(tst_appsearch PRIVATE Qt6::Test Qt6::Gui Qt6::DBus Qt6::Qml KF6::Runner KF6::Service KF6::KIOGui Plasma::Activities Plasma::ActivitiesStats)
+target_link_libraries(tst_appsearch PRIVATE Qt6::Test Qt6::Gui Qt6::DBus Qt6::Qml KF6::Runner KF6::Service KF6::KIOGui KF6::WindowSystem Plasma::Activities Plasma::ActivitiesStats)
 add_test(NAME cpp_appsearch COMMAND dbus-run-session --config-file=${CMAKE_SOURCE_DIR}/tests/cpp/bus.conf -- $<TARGET_FILE:tst_appsearch>)
 set_tests_properties(cpp_appsearch PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 

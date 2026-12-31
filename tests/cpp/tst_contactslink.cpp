@@ -1,10 +1,8 @@
-#include "appsearch.h"
 #include "calendarsource.h"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDir>
-#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -18,9 +16,8 @@ class FakeApp : public QObject
     Q_CLASSINFO("D-Bus Interface", "test.WaldrichContacts")
 
 public:
-    QString birthdays = s("[]"), people = s("[]");
+    QString birthdays = s("[]");
     QStringList asked;
-    qlonglong shown = 0;
 
     FakeApp()
     {
@@ -40,8 +37,6 @@ public Q_SLOTS:
         asked << from + QLatin1Char(' ') + to;
         return birthdays;
     }
-    Q_SCRIPTABLE QString Search(const QString &words, int most) { return words == s("ana") && most > 0 ? people : s("[]"); }
-    Q_SCRIPTABLE void Show(qlonglong id) { shown = id; }
 };
 
 class TestContactsLink : public QObject
@@ -70,10 +65,8 @@ private Q_SLOTS:
         ContactsLink link(nullptr, Name);
         CalendarSource source;
         source.setContacts(&link);
-        QSignalSpy found(&link, &ContactsLink::found);
-        link.find(s("ana"), 5);
         QTest::qWait(200);
-        QVERIFY(!source.isConfigured() && titles(source).isEmpty() && found.isEmpty());
+        QVERIFY(!source.isConfigured() && titles(source).isEmpty());
     }
 
     void birthdays()
@@ -113,49 +106,6 @@ private Q_SLOTS:
         source.setContacts(&link);
         source.setUrls({QUrl::fromLocalFile(file.fileName()).toString()});
         QTRY_COMPARE(titles(source), (QStringList{s("Birthday of Bo"), s("Birthday: ana reis")}));
-    }
-
-    void results()
-    {
-        const QVariantList all = ContactsLink::results(R"([{"id":7,"name":"Ana <b>Reis</b>","company":"Vão","phones":[{"value":"+55 11 5550","kind":"mobile"},{"value":"2"}],"emails":[{"value":"ana@example.org"}]},{"id":8,"name":"Bo","phones":[]},3])");
-        QCOMPARE(all.size(), 3);
-        const QVariantMap ana = all[0].toMap(), bo = all[1].toMap();
-        QCOMPARE(ana[s("key")].toString(), s("waldrich-contacts:7"));
-        QCOMPARE(ana[s("subtitle")].toString(), s("Vão · +55 11 5550 · ana@example.org"));
-        QCOMPARE(ana[s("actions")].toList().size(), 2);
-        QVERIFY(bo[s("actions")].toList().isEmpty());
-        QVERIFY(ContactsLink::results("garbage").isEmpty());
-    }
-
-    void inTheSearch()
-    {
-        FakeApp app;
-        app.people = s("[{\"id\":7,\"name\":\"Ana Reis\",\"phones\":[{\"value\":\"+55 11 5550\"}],\"emails\":[{\"value\":\"ana@example.org\"}]}]");
-        ContactsLink link(nullptr, Name);
-        AppSearch search;
-        search.setContacts(&link);
-        QSignalSpy copied(&search, &AppSearch::copyRequested);
-        const auto key = [&search] {
-            for (const auto &one : search.results())
-                if (one.toMap().value(s("runner")).toString() == s("waldrich-contacts"))
-                    return one.toMap().value(s("key")).toString();
-            return QString();
-        };
-        search.prepare();
-        search.setQuery(s("ana"));
-        QTRY_COMPARE_WITH_TIMEOUT(key(), s("waldrich-contacts:7"), 10000);
-        search.run(key(), 0);
-        search.run(key(), 1);
-        QCOMPARE(copied.size(), 2);
-        QCOMPARE(copied[0][0].toString(), s("+55 11 5550"));
-        QCOMPARE(copied[1][0].toString(), s("ana@example.org"));
-        QCOMPARE(app.shown, 0);
-        search.run(key());
-        QTRY_COMPARE(app.shown, 7);
-        search.setQuery(s("anab")); // nobody
-        QTRY_VERIFY_WITH_TIMEOUT(!search.querying() && key().isEmpty(), 10000);
-        search.clear();
-        QVERIFY(search.results().isEmpty());
     }
 };
 

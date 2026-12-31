@@ -21,7 +21,7 @@ QtObject {
         history: { save: true, days: 7, system: true, apps: true, others: true, off: [] },
         fullScreen: { levels: true, jobs: true, privacy: true, devices: true, power: true, allNotifications: false, urgent: [], prayer: true },
         addons: { place: "island", look: "same", joined: false, gap: 10, list: "", popupHeight: 100, openOnHover: true },
-        search: { ask: false, terminal: false },
+        search: { recents: true, ask: false, terminal: false },
         chime: { sound: "glass", file: "", volume: 60 },
         notification: { fit: true, width: 640, detach: true },
         topBar: { enabled: true, corners: true },
@@ -120,6 +120,8 @@ QtObject {
     property Settings search: Settings {
         location: prefs.location
         category: "search"
+        // What was used last in the apps, under those used most.
+        property bool recents: prefs.defaults.search.recents
         property bool ask: prefs.defaults.search.ask
         // It may run commands, and asks before the ones that change something.
         property bool terminal: prefs.defaults.search.terminal

@@ -363,9 +363,8 @@ Window {
     }
     AppSearch {
         id: appSearch
-        contacts: contactsLink
         games: gamesLink
-        onCopyRequested: text => clipboardHistory.copyText(text)
+        recents: prefs.search.recents
     }
     // The usage widget brings the first, the desktop app the second.
     readonly property string claudeIcon: appSearch.themeIcon(["claude-symbol", "claude-desktop"])

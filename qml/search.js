@@ -74,12 +74,17 @@ function nextStop(rows, at, action, dir) {
     return { at: row, action: dir > 0 ? -1 : count(row) - 1 }
 }
 
-// The grid of apps: left and right go on to the next line, up and down stay in it.
-function gridMove(count, columns, at, dx, dy) {
-    if (count === 0)
+// The grid of apps: left and right go on to the next line, up and down stay in it. Below it, a list of `more`.
+function gridMove(count, columns, at, dx, dy, more = 0) {
+    const all = count + more
+    if (all === 0)
         return -1
     if (dx !== 0)
-        return (at + dx + count) % count
+        return (at + dx + all) % all
+    if (at >= count && (at + dy >= count || count === 0))
+        return Math.max(0, Math.min(all - 1, at + dy))
+    if (at >= count)
+        return Math.floor((count - 1) / columns) * columns
     const to = at + dy * columns
-    return to < 0 || to >= count ? at : to
+    return to >= count && more ? count : to < 0 || to >= count ? at : to
 }

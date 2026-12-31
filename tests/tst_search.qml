@@ -19,6 +19,7 @@ Item {
         property bool querying: false
         property var results: []
         property var frequent: []
+        property var recent: []
         signal queryRequested(string query)
         function prepare() { stage.calls.push("prepare") }
         function run(key, action) { stage.calls.push("run " + key + " " + action) }
@@ -179,6 +180,15 @@ Item {
             compare(S.gridMove(12, 6, 2, 0, 1), 8)
             compare(S.gridMove(8, 6, 4, 0, 1), 4)
             compare(S.gridMove(0, 6, 0, 1, 0), -1)
+            // With a list below: into it, along it and back.
+            compare(S.gridMove(12, 6, 8, 0, 1, 3), 12)
+            compare(S.gridMove(8, 6, 4, 0, 1, 3), 8)
+            compare(S.gridMove(12, 6, 11, 1, 0, 3), 12)
+            compare(S.gridMove(12, 6, 13, 0, 1, 3), 14)
+            compare(S.gridMove(12, 6, 14, 0, 1, 3), 14)
+            compare(S.gridMove(12, 6, 13, 0, -1, 3), 12)
+            compare(S.gridMove(12, 6, 12, 0, -1, 3), 6)
+            compare(S.gridMove(0, 6, 0, 0, -1, 3), 0)
         }
 
         function test_opens_and_closes() {
@@ -211,6 +221,33 @@ Item {
             keyClick(Qt.Key_Return)
             verify(!island.searching)
             tryVerify(() => stage.calls.includes("launch app7"))
+        }
+        function test_what_was_used_last() {
+            const { island, search } = make({ frequent: apps(12) })
+            const recent = []
+            for (let i = 0; i < 5; ++i)
+                recent.push(stage.result("r" + i, "Notepad"))
+            search.recent = recent
+            // Below the apps, as many as fit without scrolling.
+            const list = findChild(island, "searchList")
+            compare(list.model.length, 1 + 3)
+            compare(list.y, 58 + 4 + 2 * 92)
+            tryCompare(island, "height", 58 + 2 * 92 + 26 + 3 * 46 + 12)
+            verify(findChild(island, "searchApps").visible)
+            keyClick(Qt.Key_Down)
+            keyClick(Qt.Key_Down)
+            keyClick(Qt.Key_Down)
+            tryVerify(() => findChild(island, "searchRow2").current)
+            keyClick(Qt.Key_Return)
+            verify(!island.searching)
+            tryVerify(() => stage.calls.includes("run r1 -1"))
+        }
+        function test_only_what_was_used_last() {
+            const { island, search } = make({ recent: [stage.result("r0", "Notepad")] })
+            verify(!findChild(island, "searchNothing").visible)
+            tryCompare(island, "height", 58 + 26 + 46 + 12)
+            mouseClick(findChild(island, "searchRow1"), 200, 20)
+            tryVerify(() => stage.calls.includes("run r0 -1"))
         }
         function test_no_apps_yet() {
             const { island } = make({})

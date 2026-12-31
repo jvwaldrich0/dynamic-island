@@ -302,9 +302,9 @@ The island opens into a search box with the apps you use most. Type to find apps
 | Tab | Goes through what else the picked one can do, then on to the next |
 | Esc, or the search key again | Closes it |
 
-With [Waldrich Markdown](https://github.com/jvwaldrich0/waldrich-markdown) installed, the documents you read last are there too, after the apps: type part of the name of the file or of its folder, and it opens in the reader. The island only reads that app's own list of recent documents, never what is in them.
+The apps of Waldrich are found too, without the island knowing which are installed: each one answers by itself, as the [protocol](https://github.com/jvwaldrich0/waldrich/blob/main/docs/protocol.md) says. With [Contacts](https://github.com/jvwaldrich0/waldrich-contacts), for example, type part of a name, a company or a phone number. An app that you install meanwhile is there the next time you open the search, and one that doesn't answer holds it up for less than a second.
 
-With [Waldrich Contacts](https://github.com/jvwaldrich0/waldrich-contacts) installed, people are there too: type part of a name, a company or a phone number. Enter opens the contact, and Tab goes to its buttons, which copy the first number and the first e-mail.
+Below the apps you use most are up to five things you used last in the apps that tell, such as files and games, as many as fit. They are asked only when the search opens. Turn them off in Settings → Behaviour → Search.
 
 ### Ask Claude
 
@@ -342,7 +342,7 @@ It understands Portuguese, for now. It needs "Ask Claude from the search" turned
 
 Alt+Space belongs to KRunner until you hand it over: Settings → Behaviour → Search has a button for it, and one for the Meta key on its own. KRunner keeps its other keys, such as Alt+F2.
 
-It finds what KRunner finds, since it asks the same sources. Choose them in System Settings → Search, or with "Choose what it searches…" in the same place.
+It finds what KRunner finds, since it asks the same sources. Choose them in System Settings → Search, or with "Choose what it searches…" in the same place. An app turned off there isn't asked what was used last either.
 
 ## Window layouts
 

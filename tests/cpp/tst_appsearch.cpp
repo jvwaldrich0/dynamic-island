@@ -1,4 +1,9 @@
 #include <KPluginMetaData>
+#include <KService>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusMetaType>
+#include <QDBusVirtualObject>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -11,6 +16,79 @@
 #include <QTest>
 
 #include "appsearch.h"
+
+struct Match {
+    QString id, title, icon;
+    int kind;
+    double relevance;
+    QVariantMap more;
+};
+struct Recent {
+    QString id, title, subtitle, icon;
+    qlonglong time;
+};
+Q_DECLARE_METATYPE(Match)
+Q_DECLARE_METATYPE(Recent)
+QDBusArgument &operator<<(QDBusArgument &out, const Match &m)
+{
+    out.beginStructure();
+    out << m.id << m.title << m.icon << m.kind << m.relevance << m.more;
+    out.endStructure();
+    return out;
+}
+const QDBusArgument &operator>>(const QDBusArgument &in, Match &) { return in; }
+QDBusArgument &operator<<(QDBusArgument &out, const Recent &r)
+{
+    out.beginStructure();
+    out << r.id << r.title << r.subtitle << r.icon << r.time;
+    out.endStructure();
+    return out;
+}
+const QDBusArgument &operator>>(const QDBusArgument &in, Recent &) { return in; }
+
+// An app that answers as docs/protocol.md of Waldrich says, or never.
+class FakeApp : public QDBusVirtualObject
+{
+public:
+    QStringList asked;
+    QList<Recent> recent;
+    QString title;
+    bool silent = false;
+
+    explicit FakeApp(const QString &name)
+        : m_name(name)
+        , m_path(QLatin1Char('/') + name.section(QLatin1Char('.'), -1))
+    {
+        QDBusConnection::sessionBus().registerVirtualObject(m_path, this);
+        QDBusConnection::sessionBus().registerService(name);
+    }
+    ~FakeApp() override
+    {
+        QDBusConnection::sessionBus().unregisterService(m_name);
+        QDBusConnection::sessionBus().unregisterObject(m_path);
+    }
+    QString introspect(const QString &) const override { return {}; }
+    bool handleMessage(const QDBusMessage &message, const QDBusConnection &bus) override
+    {
+        const QString method = message.member();
+        QStringList words{method};
+        for (const QVariant &one : message.arguments())
+            words << one.toString();
+        asked << words.join(QLatin1Char(' '));
+        if (silent)
+            return true;
+        if (method == QLatin1String("Match"))
+            bus.send(message.createReply(QVariant::fromValue(QList<Match>{{QStringLiteral("7"), title, QStringLiteral("folder"), 30, 1, {}}})));
+        else if (method == QLatin1String("Recent"))
+            bus.send(message.createReply(QVariant::fromValue(recent)));
+        else
+            bus.send(message.createReply());
+        return true;
+    }
+
+private:
+    const QString m_name, m_path;
+};
 
 class TestAppSearch : public QObject
 {
@@ -26,9 +104,33 @@ class TestAppSearch : public QObject
         file.write("[Desktop Entry]\nType=Application\nName=" + id.section(QLatin1Char('.'), 0, 0).toUtf8() + "\nIcon=folder\nExec=true\n" + more);
     }
 
+    // One of KRunner's sources, at the path of FakeApp.
+    void source(const QString &id, const QByteArray &more = {})
+    {
+        QDir().mkpath(m_home.filePath(QStringLiteral("data/krunner/dbusplugins")));
+        QFile file(m_home.filePath(QStringLiteral("data/krunner/dbusplugins/") + id + QStringLiteral(".desktop")));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("[Desktop Entry]\nType=Service\nName=" + id.toUtf8() + "\nX-KDE-PluginInfo-Name=" + id.toUtf8() + "\nX-KDE-PluginInfo-EnabledByDefault=true\nX-Plasma-API=DBus\nX-Plasma-DBusRunner-Service=" + id.toUtf8()
+                   + "\nX-Plasma-DBusRunner-Path=/" + id.section(QLatin1Char('.'), -1).toUtf8() + "\nX-Plasma-Request-Actions-Once=true\nX-Plasma-Runner-Min-Letter-Count=2\n" + more);
+    }
+    static QStringList titles(const QVariantList &list, const QString &runner = {})
+    {
+        QStringList out;
+        for (const QVariant &one : list)
+            if (runner.isEmpty() || one.toMap().value(QStringLiteral("runner")).toString() == runner)
+                out << one.toMap().value(QStringLiteral("title")).toString();
+        return out;
+    }
+
 private Q_SLOTS:
+    void init() { QDir(m_home.filePath(QStringLiteral("data/krunner/dbusplugins"))).removeRecursively(); }
+
     void initTestCase()
     {
+        qDBusRegisterMetaType<Match>();
+        qDBusRegisterMetaType<QList<Match>>();
+        qDBusRegisterMetaType<Recent>();
+        qDBusRegisterMetaType<QList<Recent>>();
         // Nothing of the person running the tests: not their apps, nor what they use.
         qputenv("XDG_DATA_HOME", m_home.filePath(QStringLiteral("data")).toUtf8());
         qputenv("XDG_CONFIG_HOME", m_home.filePath(QStringLiteral("config")).toUtf8());
@@ -154,6 +256,109 @@ private Q_SLOTS:
         QFile result(opened);
         QVERIFY(result.open(QIODevice::ReadOnly));
         QCOMPARE(QString::fromUtf8(result.readAll()), QStringLiteral("1|") + path);
+    }
+
+    void whatWasUsedLast()
+    {
+        const QByteArray tells = "X-Waldrich-Recent=true\n";
+        FakeApp notes(QStringLiteral("test.Notes")), games(QStringLiteral("test.Games")), off(QStringLiteral("test.Off")), mute(QStringLiteral("test.Mute")), slow(QStringLiteral("test.Slow"));
+        notes.recent = {{QStringLiteral("/a"), QStringLiteral("a"), QStringLiteral("~"), QStringLiteral("folder"), 30}, {QStringLiteral("/b"), QStringLiteral("b"), {}, {}, 10}, {QStringLiteral("/c"), QStringLiteral("c"), {}, {}, 0}};
+        games.recent = {{QStringLiteral("g"), QStringLiteral("Two Doors"), {}, {}, 20}};
+        off.recent = mute.recent = games.recent;
+        slow.silent = true;
+        source(QStringLiteral("test.Notes"), tells);
+        source(QStringLiteral("test.Games"), tells);
+        source(QStringLiteral("test.Off"), tells);
+        source(QStringLiteral("test.Mute"));
+        source(QStringLiteral("test.Slow"), tells);
+        source(QStringLiteral("test.Gone"), tells); // not on the bus
+        QDir().mkpath(m_home.filePath(QStringLiteral("config")));
+        QFile chosen(m_home.filePath(QStringLiteral("config/krunnerrc")));
+        QVERIFY(chosen.open(QIODevice::WriteOnly) && chosen.write("[Plugins]\ntest.OffEnabled=false\n") > 0);
+        chosen.close();
+
+        AppSearch search;
+        QTest::qWait(100);
+        QVERIFY(notes.asked.isEmpty()); // only when the search opens
+        search.prepare();
+        QTRY_COMPARE_WITH_TIMEOUT(titles(search.recent()), QStringList({QStringLiteral("a"), QStringLiteral("Two Doors"), QStringLiteral("b"), QStringLiteral("c")}), 1000);
+        QCOMPARE(notes.asked, QStringList(QStringLiteral("Recent 5")));
+        QVERIFY(off.asked.isEmpty() && mute.asked.isEmpty());
+        search.run(search.recent().at(1).toMap().value(QStringLiteral("key")).toString());
+        search.clear(); // as the island does
+        QVERIFY(search.recent().isEmpty());
+        QTRY_COMPARE(games.asked.last(), QStringLiteral("Run g "));
+
+        // With nobody slow it doesn't wait, and there are few.
+        QFile::remove(m_home.filePath(QStringLiteral("data/krunner/dbusplugins/test.Slow.desktop")));
+        for (int i = 0; i < 9; ++i)
+            notes.recent << Recent{QString::number(i), QString::number(i), {}, {}, 100 + i};
+        games.recent.first().time = 500;
+        search.prepare();
+        QTRY_COMPARE_WITH_TIMEOUT(search.recent().size(), 5, 300);
+        QCOMPARE(titles(search.recent()).first(), QStringLiteral("Two Doors"));
+
+        search.clear();
+        notes.asked.clear();
+        search.setProperty("recents", false);
+        search.prepare();
+        QTest::qWait(200);
+        QVERIFY(search.recent().isEmpty() && notes.asked.isEmpty());
+    }
+
+    void anAppInstalledMeanwhile()
+    {
+        AppSearch search;
+        search.prepare();
+        search.setQuery(QStringLiteral("zz"));
+        QTRY_VERIFY_WITH_TIMEOUT(!search.querying(), 10000);
+        search.clear();
+        FakeApp app(QStringLiteral("test.New"));
+        app.title = QStringLiteral("found");
+        source(QStringLiteral("test.New"));
+        search.prepare();
+        search.setQuery(QStringLiteral("zz"));
+        QTRY_COMPARE_WITH_TIMEOUT(titles(search.results(), QStringLiteral("test.New")), QStringList(QStringLiteral("found")), 5000);
+    }
+
+    void aSilentAppDoesntHoldTheSearch()
+    {
+        FakeApp app(QStringLiteral("test.Silent"));
+        app.silent = true;
+        source(QStringLiteral("test.Silent"));
+        AppSearch search;
+        search.prepare();
+        for (const QString &query : {QStringLiteral("qqxzq"), QStringLiteral("qqxzqq")}) {
+            search.setQuery(query);
+            QVERIFY(search.querying());
+            QTRY_VERIFY_WITH_TIMEOUT(!search.querying(), 1500);
+            QCOMPARE(titles(search.results(), QStringLiteral("test.Silent")), QStringList());
+            QVERIFY(!app.asked.isEmpty());
+        }
+    }
+
+    // Whether the app is from before it answered by itself or after, its things show once.
+    void onceWithTheAppsOwnAnswer()
+    {
+        FakeApp app(QStringLiteral("lu.waldrich.Markdown"));
+        app.title = QStringLiteral("report.md");
+        this->app(QStringLiteral("lu.waldrich.Markdown.desktop"));
+        QDir().mkpath(m_home.filePath(QStringLiteral("config/waldrich-markdown")));
+        QSettings(m_home.filePath(QStringLiteral("config/waldrich-markdown/waldrich-markdown.conf")), QSettings::IniFormat).setValue(QStringLiteral("recent"), QStringList(QStringLiteral("/srv/report.md")));
+        QTRY_VERIFY(KService::serviceByDesktopName(QStringLiteral("lu.waldrich.Markdown")));
+        AppSearch search;
+        const auto found = [&search] {
+            search.clear();
+            search.prepare();
+            search.setQuery(QStringLiteral("report"));
+            (void)QTest::qWaitFor([&search] { return !search.querying(); }, 5000);
+            return titles(search.results()).count(QStringLiteral("report.md"));
+        };
+        QCOMPARE(found(), 1);
+        QVERIFY(app.asked.isEmpty());
+        source(QStringLiteral("lu.waldrich.Markdown"));
+        QCOMPARE(found(), 1);
+        QVERIFY(!app.asked.isEmpty());
     }
 
     void findsAndForgets()
