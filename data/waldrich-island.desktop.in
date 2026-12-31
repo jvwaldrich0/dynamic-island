@@ -5,5 +5,11 @@ Comment=Music, alerts and quick tools in a notch at the top of the screen
 Exec=@CMAKE_INSTALL_FULL_BINDIR@/waldrich-island
 Icon=media-playback-start
 Terminal=false
+NoDisplay=@NO_DISPLAY@
+Actions=Settings;
 X-KDE-autostart-after=panel
 X-KDE-DBUS-Restricted-Interfaces=org.kde.kwin.ColorPicker
+
+[Desktop Action Settings]
+Name=Settings
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/waldrich-island --settings

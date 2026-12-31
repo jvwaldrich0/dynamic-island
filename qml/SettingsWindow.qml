@@ -53,6 +53,8 @@ QQC.ApplicationWindow {
     // A made-up notification, to see how they look.
     signal notificationRequested()
     signal tourRequested()
+    property bool hasDock: false
+    signal dockSettingsRequested()
 
     title: "Island settings"
     width: 760
@@ -1464,6 +1466,14 @@ QQC.ApplicationWindow {
                         enabled: win.appConfig !== null
                         checked: win.appConfig ? win.appConfig.autostart : false
                         onToggled: if (win.appConfig) win.appConfig.autostart = checked
+                    }
+                    QQC.Button {
+                        objectName: "dockSettings"
+                        Kirigami.FormData.label: "Dock:"
+                        text: "Open the dock's settings"
+                        icon.name: "waldrichdock"
+                        visible: win.hasDock
+                        onClicked: win.dockSettingsRequested()
                     }
                     QQC.Button {
                         objectName: "tourAgain"
