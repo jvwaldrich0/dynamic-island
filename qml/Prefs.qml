@@ -14,7 +14,7 @@ QtObject {
         weather: { city: "", latitude: 0, longitude: 0, fahrenheit: false, country: "" },
         catholic: { hours: false, hourTimes: ["06:00", "07:00", "09:00", "12:00", "15:00", "18:00", "21:00"], hoursOff: ["terce", "none"], rosary: false, language: "auto" },
         quickButtons: { hidden: [] },
-        panel: { pinned: "", time: true, date: true, hour12: false },
+        panel: { pinned: "", time: true, date: true, hour12: false, tabsOff: [] },
         show: { levels: true, notifications: true, privacy: true, devices: true, meetings: true, power: true, jobs: true, internet: true, disk: true, events: true, quakes: true, vpn: true, memory: true, heat: true, cpu: false },
         limits: { cpu: 95, memory: 90, heat: 95 },
         idle: { mode: "glances", events: true, battery: true, time: true, weather: true, updates: false, todo: true, animateOnHoverOnly: true },
@@ -307,6 +307,8 @@ QtObject {
         property bool hour12: prefs.defaults.panel.hour12
         // The tabs with an icon of their own, as a JSON list of keys in order (L.pinnedTabs); empty for the usual ones.
         property string pinned: prefs.defaults.panel.pinned
+        // The keys of the ones switched off (L.tabsOff).
+        property var tabsOff: prefs.defaults.panel.tabsOff
     }
 
     // The Market prices addon's keys, which are the user's own, and the prices last read, as JSON.

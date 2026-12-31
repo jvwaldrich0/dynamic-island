@@ -53,6 +53,8 @@ HomePanel {
         panel.island.notificationClicked(entry, origin)
     }
     pinned: panel.island.pinned
+    // An addon's popup is the addon's own.
+    tabsOff: panel.bare ? [] : panel.island.tabsOff
     onPinnedPicked: keys => panel.island.pinnedPicked(keys)
     onQuickHiddenPicked: keys => panel.island.quickHiddenPicked(keys)
     player: panel.island.player

@@ -2038,6 +2038,112 @@ Item {
             compare(island.pinned, ["notes", "timer", "bluetooth"])
         }
 
+        function test_a_tab_thats_off_is_nowhere() {
+            const { island } = make()
+            island.tabsOff = ["music", "notes", "clipboard"]
+            const panel = openTab(island, "timer")
+            verify(!panel.tabKeys.includes("music") && !panel.tabKeys.includes("clipboard"))
+            compare(findChild(island, "tab-music"), null)
+            mouseClick(findChild(island, "tab-more"))
+            compare(findChild(island, "menu-notes"), null)
+            verify(findChild(island, "menu-shelf"))
+            // Nor among the icons to choose.
+            mouseClick(findChild(island, "menu-icons"))
+            compare(findChild(findChild(panel, "tabPicker"), "pick-notes"), null)
+            // The number keys and Tab go over the ones left.
+            panel.tab = "home"
+            panel.forceActiveFocus()
+            keyClick(Qt.Key_2)
+            compare(panel.tab, "timer")
+            const seen = []
+            for (let i = 0; i < 20; ++i) {
+                keyClick(Qt.Key_Tab)
+                seen.push(panel.tab)
+            }
+            verify(seen.includes("mixer") && !seen.some(k => island.tabsOff.includes(k)))
+            // Asked for all the same, by whatever.
+            for (const key of island.tabsOff) {
+                panel.tab = "timer"
+                panel.tab = key
+                compare(panel.tab, "home", key)
+            }
+            // Switched off while it's open.
+            panel.tab = "timer"
+            island.tabsOff = ["timer"]
+            compare(panel.tab, "home")
+            island.tabsOff = []
+            verify(panel.tabKeys.includes("music") && panel.tabKeys.includes("timer"))
+        }
+        Component { id: popupPanel; IslandPanel { bare: true; width: 620; height: 334 } }
+        function test_an_addons_popup_is_its_own() {
+            const { island } = make(null, true)
+            island.tabsOff = ["timer"]
+            const popup = createTemporaryObject(popupPanel, stage, { island: island, tab: "timer" })
+            compare(popup.tab, "timer")
+            verify(findChild(popup, "timerTab").item !== null)
+        }
+        function test_with_every_tab_off_home_is_left() {
+            const { island } = make()
+            island.tabsOff = L.tabsOff(L.PANEL_TABS.map(t => t.key))
+            island.open = true
+            const panel = findChild(island, "homePanel")
+            compare(panel.tabKeys, ["home"])
+            compare(panel.otherItems, [])
+            panel.forceActiveFocus()
+            for (const key of [Qt.Key_Tab, Qt.Key_Backtab, Qt.Key_1, Qt.Key_2]) {
+                keyClick(key)
+                compare(panel.tab, "home")
+            }
+            // The size being chosen in Settings.
+            island.open = false
+            island.previewOpen()
+            compare(findChild(island, "homePanel").tab, "home")
+        }
+        function test_what_opened_a_tab_thats_off_opens_home() {
+            const { island } = make()
+            island.tabsOff = ["clipboard", "system", "network"]
+            const tab = () => findChild(island, "homePanel").tab
+            for (const key of island.tabsOff) {
+                // The shortcut, a memory alert and a sidebar's button; a second time closes it, as ever.
+                island.openTabFromKeyboard(key)
+                verify(island.open)
+                compare(tab(), "home")
+                island.openTabFromKeyboard(key)
+                verify(!island.open)
+            }
+            island.openTabFromKeyboard("timer")
+            island.openTabFromKeyboard("clipboard")
+            compare(tab(), "home")
+            island.open = false
+            island.previewOpen()
+            compare(tab(), "music")
+        }
+        function test_the_count_of_new_ones_goes_with_its_tab() {
+            const { island } = make(null)
+            island.idleMode = "glances"
+            island.newNotifications = 3
+            verify(island.showHistoryChip)
+            island.tabsOff = ["notifications"]
+            verify(!island.showHistoryChip)
+        }
+        function test_files_only_where_they_can_be_seen() {
+            const { island } = make()
+            island.addToShelf(["file:///tmp/a"])
+            compare(findChild(island, "homePanel").tab, "shelf")
+            island.open = false
+            verify(island.takesFiles && island.showIndicators)
+            island.tabsOff = ["shelf"]
+            verify(!island.takesFiles && !island.showIndicators)
+            // Still there for when it's back.
+            compare(island.shelf.length, 1)
+            // With the addon they are, in its popup.
+            island.shelfElsewhere = true
+            verify(island.takesFiles && island.showIndicators)
+            island.addToShelf(["file:///tmp/b"])
+            compare(island.shelf.length, 2)
+            verify(!island.open)
+        }
+
         // The real ones talk to the system, so a stand-in takes their place.
         Component {
             id: fakeButtons

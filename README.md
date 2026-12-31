@@ -195,6 +195,8 @@ Over a full-screen game or film, alerts still show for a moment. Notifications o
 
 **Choose the icons:** open the `⋯` menu and pick Choose icons…, or go to Settings → Panel icons. Click a tab or a quick button to pin it at the top or put it in the `⋯` menu, or drag it there. The tabs go in the order you drag them to.
 
+**Switch tabs off:** Settings → Panel icons has a switch for each tab but Home, which always stays. All are on at first. A tab that's off is in neither the bar nor the `⋯` menu, and what would open it, like the clipboard's shortcut, opens Home. The volume, Network and Bluetooth buttons work as switches instead. Without the Shelf the island takes no dropped files, unless the Shelf addon is on. Only the tab goes: notes, tasks, clipboard history and notifications are still kept, and an addon or a sidebar that shows the same goes on. The Rosary's switch is on the Catholic prayer page.
+
 **Quick buttons:** battery, volume, network, Bluetooth (with a badge for a connected device's battery), do not disturb, keeping the screen awake, screenshot and lock. Network and Bluetooth open their tab with a click, and turn Wi-Fi or Bluetooth on and off with a right-click. The network button shows the Wi-Fi signal or the cable. They use `wpctl`, `nmcli`, `bluetoothctl`, `spectacle` and `loginctl`.
 
 ## Addons

@@ -140,6 +140,7 @@ Item {
     property string shownTab
     Component.onCompleted: shownTab = tab
     onTabChanged: {
+        leaveIfOff()
         if (shownTab === "notifications")
             notificationsLeft()
         shownTab = tab
@@ -157,9 +158,13 @@ Item {
     // only while they're open.
     property var pinned: L.pinnedTabs("", "clipboard")
     signal pinnedPicked(var keys)
+    // The keys of the ones switched off. Nothing leads to them.
+    property var tabsOff: []
+    onTabsOffChanged: leaveIfOff()
+    function leaveIfOff() { if (tabsOff.includes(tab)) tab = "home" }
     signal quickHiddenPicked(var keys)
     property bool menuOpen: false
-    readonly property var tabItems: L.PANEL_TABS.filter(t => t.key === "network" ? hasNetwork : t.key === "bluetooth" ? hasBluetooth : t.key === "screens" ? hasScreens
+    readonly property var tabItems: L.PANEL_TABS.filter(t => tabsOff.includes(t.key) ? false : t.key === "network" ? hasNetwork : t.key === "bluetooth" ? hasBluetooth : t.key === "screens" ? hasScreens
             : t.key === "vault" ? hasVault
             : t.key === "rosary" ? rosary !== null : t.key !== "notifications" || (history !== null && history.settings.save))
         .map(t => t.key === "rosary" ? Object.assign({}, t, { label: (C.LABELS[rosary.language] || C.LABELS.en).rosary }) : t)

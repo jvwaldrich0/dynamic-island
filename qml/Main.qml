@@ -11,6 +11,9 @@ Window {
 
     readonly property var addonList: A.parse(prefs.addons.list)
     readonly property bool addonsOn: addonList.some(a => a.on)
+    readonly property var tabsOff: L.tabsOff(prefs.panel.tabsOff)
+    // Whether one of the panel's tabs is there, or an addon that shows the same.
+    function wanted(tab, addons) { return !tabsOff.includes(tab) || addons.some(id => A.isOn(addonList, id)) }
     // The top bar for maximized windows. Its room is always kept free, not only while it shows: a window
     // would be resized twice to maximize it, and the desktop's icons moved each time.
     readonly property bool topBarOn: prefs.topBar.enabled
@@ -153,8 +156,8 @@ Window {
         prices: priceSource
         bluetooth: btWatcher
         network: networkControl
-        screens: screenBrightness
-        night: nightLight
+        screens: screenBrightness.item
+        night: nightLight.item
         gpu: nvidiaStats
         finder: songFinder.item
         session: userSession
@@ -190,12 +193,15 @@ Window {
 
     TodoStore { id: todoStore }
 
-    VaultLink {
+    Loader {
         id: vaultLink
-        // With its tab on show, the tab says so.
-        onCleared: {
-            if (allowed && !island.open && !addonBar.popupOpen && !root.silent())
-                root.queueAlert({ kind: "job", ok: true, title: "Clipboard cleared", body: "What Waldrich KeePass copied is gone from it" }, 3000)
+        active: root.wanted("vault", ["vault"])
+        sourceComponent: VaultLink {
+            // With its tab on show, the tab says so.
+            onCleared: {
+                if (allowed && !island.open && !addonBar.popupOpen && !root.silent())
+                    root.queueAlert({ kind: "job", ok: true, title: "Clipboard cleared", body: "What Waldrich KeePass copied is gone from it" }, 3000)
+            }
         }
     }
 
@@ -267,16 +273,29 @@ Window {
         // The section the Network tab opens on next, when not its usual one.
         property string wanted: ""
         // Who is new in the network, and the window that says more, told by Waldrich Network.
-        readonly property NetworkLink neighbours: NetworkLink {}
+        readonly property NetworkLink neighbours: neighbourLoader.item
         // Back to the list the window to choose the file took the place of: the VPN is in it, or why it isn't.
         onImported: {
+            if (root.tabsOff.includes("network")) {
+                root.queueAlert({ kind: "job", ok: !importError, title: importError ? "The VPN wasn't added" : "VPN added", body: importError || "It's in the Network addon" }, 4000)
+                return
+            }
             wanted = "vpn"
             if (!island.open)
                 island.openTabFromKeyboard("network")
         }
     }
 
-    ProxySettings { id: proxySettings }
+    Loader {
+        id: neighbourLoader
+        active: proxySettings.active
+        sourceComponent: NetworkLink {}
+    }
+    Loader {
+        id: proxySettings
+        active: root.wanted("network", ["network"])
+        sourceComponent: ProxySettings {}
+    }
 
     FileDialog {
         id: vpnDialog
@@ -881,7 +900,7 @@ Window {
 
     Loader {
         id: songFinder
-        active: prefs.recognition.enabled
+        active: prefs.recognition.enabled && root.wanted("music", ["music"])
         sourceComponent: SongFinder { microphone: prefs.recognition.microphone }
     }
 
@@ -964,11 +983,16 @@ Window {
         enabled: viewers > 0 || A.isOn(root.addonList, "gpu") && !addonBar.asleep
     }
     UserSession { id: userSession }
-    ScreenBrightness {
+    Loader {
         id: screenBrightness
-        enabled: A.isOn(root.addonList, "brightness")
+        active: root.wanted("screens", ["brightness"])
+        sourceComponent: ScreenBrightness { enabled: A.isOn(root.addonList, "brightness") }
     }
-    NightLight { id: nightLight }
+    Loader {
+        id: nightLight
+        active: root.wanted("screens", ["nightlight"])
+        sourceComponent: NightLight {}
+    }
     Loader {
         id: activeApp
         // Follows every window, so only while the addon is on.
@@ -1046,8 +1070,8 @@ Window {
             news: newsSource
             bluetooth: btWatcher
             network: networkControl
-            screens: screenBrightness
-            night: nightLight
+            screens: screenBrightness.item
+            night: nightLight.item
             weather: weatherSource
             stats: SystemStats
             status: SystemStatus
@@ -1157,7 +1181,7 @@ Window {
                 clipboard: clipboardHistory
                 notes: notesStore
                 todos: todoStore
-                vault: vaultLink
+                vault: vaultLink.item
                 graphics: nvidiaStats
                 lyrics: lyricsSource
                 finder: songFinder.item
@@ -1184,6 +1208,8 @@ Window {
                 }
                 tiling: prefs.tiling.enabled ? tiles : null
                 pinned: L.pinnedTabs(prefs.panel.pinned, prefs.panel.extraTool)
+                tabsOff: root.tabsOff
+                shelfElsewhere: A.isOn(root.addonList, "shelf")
                 onPinnedPicked: keys => prefs.panel.pinned = JSON.stringify(keys)
                 onQuickHiddenPicked: keys => prefs.quickButtons.hidden = keys
                 focus: true
@@ -1219,9 +1245,9 @@ Window {
                 btDevices: btWatcher.devices
                 bluetooth: btWatcher
                 network: networkControl
-                proxy: proxySettings
-                screens: screenBrightness
-                night: nightLight
+                proxy: proxySettings.item
+                screens: screenBrightness.item
+                night: nightLight.item
                 onUpgradeRequested: updatesWatcher.upgrade()
                 idleAnimation: prefs.idle.animation || "builtin:aurora"
                 animateOnHoverOnly: prefs.idle.animateOnHoverOnly

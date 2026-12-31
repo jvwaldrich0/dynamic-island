@@ -100,6 +100,19 @@ TestCase {
         for (const key in saved)
             compare(again.panel[key], saved[key], key)
         compare(again.panel.pinned, "")
+        compare(L.tabsOff(again.panel.tabsOff), [])
+    }
+
+    function test_tabs_off_are_kept() {
+        for (const list of [["notes"], ["notes", "shelf"], []]) {
+            const location = tc.file + "-tabs-off" + list.length
+            const first = prefsComp.createObject(tc, { location: location })
+            first.panel.tabsOff = list
+            wait(700)
+            first.destroy()
+            wait(50)
+            compare(L.tabsOff(createTemporaryObject(prefsComp, tc, { location: location }).panel.tabsOff), list)
+        }
     }
 
     // Prayer times were removed; their settings can still be in the file.

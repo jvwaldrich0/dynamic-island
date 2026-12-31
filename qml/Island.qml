@@ -108,10 +108,16 @@ FocusScope {
     property var history: null
     property int newNotifications: 0
     // The amber chip only joins the glances: an animation or an empty pill stays as it is.
-    readonly property bool showHistoryChip: mode === "idle" && idleMode === "glances" && newNotifications > 0
+    readonly property bool showHistoryChip: mode === "idle" && idleMode === "glances" && newNotifications > 0 && !tabsOff.includes("notifications")
     readonly property real historyChipWidth: showHistoryChip ? historyChip.width + 8 : 0
     signal notificationsLeft()
     property var pinned: L.pinnedTabs("", "clipboard")
+    // The panel's tabs switched off (L.tabsOff). What would open one opens Home.
+    property var tabsOff: []
+    function tabFor(key) { return tabsOff.includes(key) ? "home" : key }
+    // The Shelf addon is on, so files can be kept without its tab.
+    property bool shelfElsewhere: false
+    readonly property bool takesFiles: !tabsOff.includes("shelf") || shelfElsewhere
     signal pinnedPicked(var keys)
     signal quickHiddenPicked(var keys)
     // The clipboard and notes tabs need typing; the rest of the time the island never takes the keyboard.
@@ -434,7 +440,8 @@ FocusScope {
     property bool openedByKeyboard: false
     property bool touched: false
     // Opens straight to a tab from a shortcut (clipboard history), or closes when it's showing.
-    function openTabFromKeyboard(tab) {
+    function openTabFromKeyboard(key) {
+        const tab = tabFor(key)
         if (open && panelLoader.item && panelLoader.item.tab === tab) {
             open = false
             return
@@ -452,11 +459,12 @@ FocusScope {
         if (searching || tourActive)
             return
         previewing.restart()
+        const tall = ["system", "music", "timer", "mixer", "todo", "links", "shelf", "color"].find(k => !tabsOff.includes(k)) || "home"
         if (!open) {
-            requestedTab = "system"
+            requestedTab = tall
             open = true
         } else if (panelLoader.item && panelLoader.item.fitHeight > 0) {
-            panelLoader.item.tab = "system"
+            panelLoader.item.tab = tall
         }
     }
     Timer { id: previewing; interval: 1500 }
@@ -503,6 +511,8 @@ FocusScope {
     property string requestedTab: ""
     function addToShelf(urls) {
         shelf = shelf.concat(urls.filter(u => !shelf.includes(u)))
+        if (tabsOff.includes("shelf"))
+            return
         requestedTab = "shelf"
         open = true
         if (panelLoader.item)
@@ -510,7 +520,8 @@ FocusScope {
     }
     // With the battery ring showing, the mic dot sits inside it instead of taking its own space.
     readonly property bool micInRing: micApps.length > 0 && batteryRing.visible
-    readonly property bool showIndicators: (micApps.length > 0 && !micInRing) || cameraApps.length > 0 || shelf.length > 0
+    readonly property bool showIndicators: (micApps.length > 0 && !micInRing) || cameraApps.length > 0 || showShelfCount
+    readonly property bool showShelfCount: shelf.length > 0 && takesFiles
     readonly property real indicatorWidth: showIndicators ? indicators.implicitWidth + 10 : 0
     readonly property bool cyclePaused: swipePause.running
     property int wheelAccum: 0
@@ -1747,7 +1758,7 @@ FocusScope {
         QQC.ToolTip.delay: 300
 
         Row {
-            visible: island.shelf.length > 0
+            visible: island.showShelfCount
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
             Kirigami.Icon {
@@ -1789,7 +1800,7 @@ FocusScope {
 
     DropArea {
         anchors.fill: parent
-        onEntered: drag => drag.accepted = drag.hasUrls && !island.open
+        onEntered: drag => drag.accepted = drag.hasUrls && !island.open && island.takesFiles
         onDropped: drop => island.addToShelf(drop.urls.map(u => String(u)))
     }
 
@@ -1851,7 +1862,7 @@ FocusScope {
         anchors.topMargin: 14
         sourceComponent: IslandPanel {
             island: panelLoader.owner
-            tab: island.requestedTab || "home"
+            tab: island.tabFor(island.requestedTab || "home")
             onCloseRequested: island.open = false
         }
     }

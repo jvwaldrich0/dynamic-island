@@ -880,6 +880,13 @@ TestCase {
         compare(L.repin(["a", "b"], "a", -1), ["b"])
         compare(L.keepPinned(["a", "gone", "b"], [{ key: "a" }, { key: "b" }], ["b"]), ["b", "gone"])
     }
+    function test_tabs_off() {
+        compare(L.tabsOff(undefined), [])
+        compare(L.tabsOff([]), [])
+        // A list of one comes back from the file as a string.
+        compare(L.tabsOff("notes"), ["notes"])
+        compare(L.tabsOff(["home", "notes", "gone"]), ["notes", "gone"])
+    }
     function test_bluetooth_summary() {
         compare(L.bluetoothSummary([]), { badge: "", label: "Bluetooth" })
         compare(L.bluetoothSummary(undefined), { badge: "", label: "Bluetooth" })
