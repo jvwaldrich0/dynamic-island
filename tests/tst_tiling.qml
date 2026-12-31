@@ -494,5 +494,16 @@ Item {
             drop(p.x, p.y)
             tryCompare(o, "visible", false)
         }
+        function test_overlay_fits_the_screen_the_window_is_dragged_to() {
+            const o = createTemporaryObject(overlayComponent, test.parent)
+            begin(two)
+            tiles.ctrl = true
+            move(400, 400)
+            const slot = findChild(o.contentItem, "tileSlot0")
+            compare(Qt.rect(slot.x, slot.y, slot.width, slot.height), Qt.rect(20, 20, 775, 820))
+            move(2100, 400)
+            compare(Qt.rect(slot.x, slot.y, slot.width, slot.height), Qt.rect(20, 20, 475, 760))
+            drop(2100, 400)
+        }
     }
 }

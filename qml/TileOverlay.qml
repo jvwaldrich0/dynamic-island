@@ -51,11 +51,15 @@ Window {
                 readonly property var tile: board.layout ? board.layout.tiles[index] || null : null
                 function lay() { if (tile && overlay.tiling.screen) at = overlay.tiling.inWindow(overlay.tiling.place(tile, overlay.tiling.screen)) }
                 onTileChanged: lay()
+                // The window dragged on to another screen, with the same layout there.
+                readonly property string screenName: overlay.on ? overlay.on.name : ""
+                onScreenNameChanged: lay()
                 Component.onCompleted: lay()
                 x: at.x
                 y: at.y
                 width: at.width
                 height: at.height
+                objectName: "tileSlot" + index
                 radius: 12
                 color: Qt.alpha("#10131a", 0.32)
                 border.color: Qt.alpha("white", 0.45)
