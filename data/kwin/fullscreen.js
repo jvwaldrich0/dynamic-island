@@ -17,6 +17,7 @@ reportPrimary();
 function onActivated(w) {
     callDBus(SERVICE, PATH, IFACE, "reportActivated", w ? String(w.resourceClass) : "");
     reportCovered();
+    reportTops();
 }
 workspace.windowActivated.connect(onActivated);
 
@@ -122,7 +123,19 @@ function reportFilled() {
     callDBus(SERVICE, PATH, IFACE, "reportFilled", now);
 }
 
+// How far down each screen the panels and docks at its top keep free, the island included.
+let tops = null;
+function reportTops() {
+    const now = JSON.stringify(workspace.screens.reduce((all, o) =>
+        Object.assign(all, { [o.name]: Math.round(workspace.clientArea(KWin.MaximizeArea, o, desktopOf(o)).y - o.geometry.y) }), {}));
+    if (now === tops)
+        return;
+    tops = now;
+    callDBus(SERVICE, PATH, IFACE, "reportTops", now);
+}
+
 function report() {
+    reportTops();
     reportFilled();
     reportCovered();
 }
@@ -136,6 +149,15 @@ function watch(w) {
     report();
 }
 
+function watchDock(w) {
+    if (!w || !w.dock)
+        return;
+    w.frameGeometryChanged.connect(reportTops);
+    w.hiddenChanged.connect(reportTops);
+    reportTops();
+}
+workspace.windowAdded.connect(watchDock);
+workspace.windowList().forEach(watchDock);
 workspace.windowAdded.connect(watch);
 workspace.windowRemoved.connect(report);
 workspace.currentDesktopChanged.connect(report);

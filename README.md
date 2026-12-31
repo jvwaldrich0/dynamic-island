@@ -137,7 +137,7 @@ The panel opens on Home. The other tabs are one click, or one number key, away.
 <summary><b>The panel, tab by tab</b></summary>
 
 - **Home:** today's Liturgy of the Hours (if turned on), music, the month calendar, weather for the next few hours, upcoming events and the timer. Click a day in the calendar to see its events; public holidays are orange and festivals have an orange dot. Click the weather for the full forecast on weather.com. Events with a Meet, Zoom or Teams link get a Join button.
-- **Music:** the cover with a soft colour glow, seeking, shuffle, repeat and player volume. With more than one player open, pick which one the island follows. The lyrics button shows synced lyrics; click a line to jump to it. The level bars, seek bars and a thin edge on the pill can take the cover's main colour (Settings → Look).
+- **Music:** the cover with a soft colour glow, seeking, shuffle, repeat and player volume. With more than one player open, pick which one the island follows. A button can tell [what's playing](#whats-playing) (if turned on). The lyrics button shows synced lyrics; click a line to jump to it. The level bars, seek bars and a thin edge on the pill can take the cover's main colour (Settings → Look).
 - **Timer:** drag the minute tape or pick a preset, or start a Pomodoro (25 minutes of focus, 5 minute breaks, a long break every fourth). The pill's countdown is red while you focus and green on a break. With [Waldrich Clock](https://github.com/jvwaldrich0/waldrich-clock) installed these are its timers, several at once, and they go on without the island. What rings there, alarms too, stays on the pill and in the timer addon with *Snooze* and *Stop* until you answer.
 - **Sound mixer:** output and input devices, mic level, and volume for each app.
 - **Notifications:** the saved ones from the last 7 days, grouped by app, with new ones marked. Click one to open its app. In Settings you choose how long they're kept and which kinds and apps are saved.
@@ -518,6 +518,20 @@ The gear button in the panel opens Settings.
 - With [Waldrich Calendar](https://github.com/jvwaldrich0/waldrich-calendar) installed, its events show here too, beside the ones above. An event in both shows once, and a Google calendar or address that the app already synchronizes isn't downloaded again; if the app's sign-in ends, the island uses its own. The 5-minute alert is left out for events that the app reminds of.
 - With [Waldrich Contacts](https://github.com/jvwaldrich0/waldrich-contacts) installed, birthdays show on their day, from a year ago to a year ahead, unless a calendar of yours has them already.
 
+### What's playing?
+
+A button in the corner of the Music tab that tells which song is playing, for what has no title of its own: a film, a game, a stream. It's off until you turn it on in Settings → Behaviour.
+
+<div align="center">
+<img src="docs/recognition.webp" alt="The Music tab with the answer in its corner: the song's title and artist, and buttons to search for it, open Shazam's page and copy it" width="720">
+</div>
+
+- It needs [SongRec](https://github.com/marin-m/SongRec), whose package is called `songrec`, and `parec` from `libpulse` (`pulseaudio-utils` on Debian and Ubuntu). What's missing is said after a press; nothing is installed for you.
+- A press listens for ten seconds to what the computer plays, or to the microphone if you choose that in the settings, with a red bar and a **Stop**. Closing the panel or going to another tab stops it too.
+- SongRec then sends a fingerprint of the sound to Shazam: a list of its strongest notes, not the sound. With nothing to hear, nothing is sent. The sound is never on the disk.
+- The answer stays until you close it or ask again, and isn't saved. **Search** and **Shazam** open your browser, only when you click them.
+- It was tried with a made-up SongRec, not yet with Shazam itself, and with made-up sounds instead of a real speaker or microphone.
+
 ### Catholic prayer
 
 - Both parts are off by default, each with its own switch in Settings → Catholic prayer.
@@ -546,6 +560,7 @@ The island has no account of its own. What you write and what you copy stays on 
 | Holidays and your events | Google's public holiday calendar, and the calendar addresses you paste | The country of the holidays |
 | Your Google calendar, once you sign in | Google, through your own Google Cloud client | Your sign-in, which can only read calendars |
 | Lyrics, while they're on screen | [BetterLyrics](https://lyrics-api.boidu.dev) (also for QQ Music), [lrc.red](https://lrc.red), then [LRCLIB](https://lrclib.net) | Artist, title, album and length |
+| What's playing? (off by default) | Shazam, which is Apple's, through your own SongRec, once for each press of the button | A fingerprint of ten seconds of sound and the time. SongRec sends a made-up place, not yours. **Search** opens DuckDuckGo with the title and artist, when you click it |
 | The cover | The address your player gives, or the iTunes Search API when it gives none | Artist and title, to iTunes only |
 | Is the internet up? | ping.archlinux.org, once a minute while Wi-Fi is on | Nothing else |
 | Claude usage (off by default) | Anthropic, by running your own Claude Code's `/usage` every 5 minutes | Whatever Claude Code sends; the island never opens your sign-in |

@@ -156,6 +156,7 @@ Window {
         screens: screenBrightness
         night: nightLight
         gpu: nvidiaStats
+        finder: songFinder.item
         session: userSession
         kzonesLayouts: windowTiler.kzonesLayouts
         islandScale: root.zoom
@@ -451,8 +452,8 @@ Window {
             property alias behind: behind
             screen: root.home
             zoom: root.zoom
-            // On Wayland what the island keeps free is left out already.
-            from: root.taken - (Qt.platform.pluginName === "xcb" ? 0 : root.reserved)
+            // On Wayland what is kept free up there, by the island and by others, is left out already.
+            from: Qt.platform.pluginName === "xcb" ? root.taken : Math.max(0, root.taken - (fullScreen.freeTop < 0 ? root.reserved : fullScreen.freeTop))
             fullScreen: sidebars.uses.covered
             now: addonBar.now
             onOpening: {
@@ -878,6 +879,12 @@ Window {
         lengthUs: source.player ? source.player.length || 0 : 0
     }
 
+    Loader {
+        id: songFinder
+        active: prefs.recognition.enabled
+        sourceComponent: SongFinder { microphone: prefs.recognition.microphone }
+    }
+
     CoverColor {
         id: coverColor
         source: prefs.style.coverTint ? source.artUrl : ""
@@ -1153,6 +1160,7 @@ Window {
                 vault: vaultLink
                 graphics: nvidiaStats
                 lyrics: lyricsSource
+                finder: songFinder.item
                 holidays: holidaySource
                 observances: prefs.calendar.observances
                 onTodoDone: id => todoStore.setDone(id, true)

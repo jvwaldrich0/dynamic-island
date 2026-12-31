@@ -384,6 +384,19 @@ private Q_SLOTS:
         }
     }
 
+    void whatIsKeptFreeAtTheTop()
+    {
+        FullScreenWatcher watcher;
+        watcher.setScreenName(QStringLiteral("DP-1"));
+        QCOMPARE(watcher.freeTop(), -1);
+        QSignalSpy changed(&watcher, &FullScreenWatcher::freeTopChanged);
+        watcher.reportTops(QStringLiteral("{\"DP-1\":120,\"DP-2\":0}"));
+        QCOMPARE(watcher.freeTop(), 120);
+        watcher.setScreenName(QStringLiteral("DP-2"));
+        QCOMPARE(watcher.freeTop(), 0);
+        QCOMPARE(changed.count(), 2);
+    }
+
     void pushedEdges()
     {
         EdgeWatcher edges;

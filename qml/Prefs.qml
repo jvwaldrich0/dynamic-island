@@ -21,6 +21,7 @@ QtObject {
         history: { save: true, days: 7, system: true, apps: true, others: true, off: [] },
         fullScreen: { levels: true, jobs: true, privacy: true, devices: true, power: true, allNotifications: false, urgent: [], prayer: true },
         addons: { place: "island", look: "same", joined: false, gap: 10, list: "", popupHeight: 100, openOnHover: true },
+        recognition: { enabled: false, microphone: false },
         search: { recents: true, ask: false, terminal: false },
         chime: { sound: "glass", file: "", volume: 60 },
         notification: { fit: true, width: 640, detach: true },
@@ -135,6 +136,15 @@ QtObject {
         property bool ask: prefs.defaults.search.ask
         // It may run commands, and asks before the ones that change something.
         property bool terminal: prefs.defaults.search.terminal
+    }
+
+    // The Music tab's "What's playing?", which asks Shazam through SongRec. It listens to what the computer
+    // plays unless the microphone is chosen.
+    property Settings recognition: Settings {
+        location: prefs.location
+        category: "recognition"
+        property bool enabled: prefs.defaults.recognition.enabled
+        property bool microphone: prefs.defaults.recognition.microphone
     }
 
     // Calendar links are not part of reset: they are the user's data, not a look.

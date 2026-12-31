@@ -50,6 +50,21 @@ TestCase {
         verify(!prefs.show.cpu)
     }
 
+    function test_whats_playing_is_off_until_asked_for() {
+        const { prefs, win } = make()
+        win.page = 1
+        const box = findChild(win.contentItem, "recognitionSwitch"), source = findChild(win.contentItem, "recognitionSource")
+        verify(!prefs.recognition.enabled && !prefs.recognition.microphone && !source.visible)
+        verify(findChild(win.contentItem, "recognitionNote").text.includes("Shazam"))
+        box.toggle()
+        box.toggled()
+        verify(prefs.recognition.enabled && source.visible)
+        source.activated(1)
+        verify(prefs.recognition.microphone)
+        prefs.reset()
+        verify(!prefs.recognition.enabled && !prefs.recognition.microphone)
+    }
+
     function test_the_dock_is_reached_when_it_is_installed() {
         const { win } = make()
         win.page = win.pages.findIndex(p => p.label === "General")

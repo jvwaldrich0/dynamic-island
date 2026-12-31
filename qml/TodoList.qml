@@ -39,9 +39,20 @@ Item {
     // A new list starts at its top, so it's put back where it was.
     onRowsChanged: {
         const y = list.contentY
+        // The keyboard stays with its task, or goes to the one that takes its place.
+        let at = -1
+        for (let i = 0; i < list.count && at < 0; ++i)
+            if (list.itemAtIndex(i) && list.itemAtIndex(i).check.activeFocus)
+                at = i
+        const id = at < 0 ? "" : list.itemAtIndex(at).task.id
         list.model = rows
         list.forceLayout()
         list.contentY = Math.max(0, Math.min(y, list.contentHeight - list.height))
+        if (at < 0)
+            return
+        const now = rows.findIndex(r => r.task.id === id)
+        const row = list.itemAtIndex(now >= 0 ? now : Math.min(at, rows.length - 1))
+        row ? row.check.forceActiveFocus(Qt.TabFocusReason) : taskInput.forceActiveFocus(Qt.TabFocusReason)
     }
 
     function submit() {
@@ -129,6 +140,7 @@ Item {
             required property var modelData
             required property int index
             readonly property var task: modelData.task
+            readonly property alias check: check
             readonly property bool late: L.taskLate(task, todo.now)
             readonly property string time: L.taskTime(task, todo.hour12)
             objectName: "todoRow" + index
@@ -187,6 +199,7 @@ Item {
                 }
 
                 Rectangle {
+                    id: check
                     objectName: "todoCheck" + row.index
                     x: 12
                     anchors.verticalCenter: parent.verticalCenter
