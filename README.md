@@ -284,7 +284,7 @@ It shows the same as the island's panel, below the strip at the top and beside a
 
 | | |
 |---|---|
-| **Parts** | Quick buttons, notifications, calendar, to-do and timer, and at the left an [assistant](#assistant). Drag them into the order you want, or use <kbd>↑</kbd> and <kbd>↓</kbd>, and switch each one on or off. |
+| **Parts** | Quick buttons, notifications, calendar, to-do and timer, and at the left an [assistant](#assistant), a [translator, dictation and text from an image](#translator-dictation-and-text-from-an-image). Drag them into the order you want, or use <kbd>↑</kbd> and <kbd>↓</kbd>, and switch each one on or off. |
 | **Options** | Which quick buttons, how tall the notifications and the to-do list get before they scroll, whether the calendar has what's next below it, and the width of the sidebars. |
 | **Open it** | With its block beside the island; with a shortcut you choose in System Settings → Shortcuts → Island (none at first); or, if you turn it on, by pushing the pointer against that edge of the screen. |
 | **Close it** | With the block or the shortcut again, <kbd>Esc</kbd>, a click in another window, or by moving the pointer away for a moment. The pin keeps it open until you close it. |
@@ -314,6 +314,27 @@ The left sidebar can have an assistant to ask and talk to. It's switched off unt
 - The conversation is kept in memory, also while the sidebar is closed. **+** starts a new one, and so does choosing another provider; the old one is gone then.
 - Answers are shown as text: pictures and HTML in them aren't loaded, and a link opens only when you click it.
 - It was tried with made-up servers and a made-up Claude Code, not yet with a real provider.
+
+### Translator, dictation and text from an image
+
+Three more parts for the left sidebar, each switched off until you turn it on.
+
+<div align="center">
+<img src="docs/tools.webp" alt="The left sidebar with the words read from a picture, the same words in the translator with their translation below, and a button to dictate" width="720">
+</div>
+
+| | What it does | What it needs |
+|---|---|---|
+| **Translator** | Type or paste a text, choose the languages, and press Return or **Translate**. The first language can be left open; with one chosen, the arrows turn the two round. | One of the [assistant's](#assistant) providers. The choice is the same for both, and the assistant can stay switched off |
+| **Dictation** | Press **Speak** and talk; it stops at a pause, or with **Stop**. More is added to what's there, and you can change it. Portuguese, for now | What [Speak to it](#speak-to-it) needs |
+| **Text from an image** | Reads the words in a part of the screen you mark, in a picture that was copied, or in a file you drop on the part or first hold over the sidebar's block. | [Tesseract](https://github.com/tesseract-ocr/tesseract) with a language, in packages of its own such as `tesseract-data-eng` on Arch, and Spectacle for a part of the screen |
+
+- What's missing is said in the part. Nothing is installed for you.
+- What was said or read can be sent on to the translator with a button. It's only put there: you still press **Translate**.
+- The translator sends the text to the provider only when you ask for it, never while you type.
+- The microphone is on only while the button is red, and is turned off when the sidebar closes. The sound stays on this computer and isn't kept.
+- Pictures are read on this computer. The one of the screen is in a folder only you can open for as long as it takes to read it. The sidebar steps aside while you mark the part, and comes back with the words.
+- Dictation was tried with a made-up Whisper and the translator with made-up providers. Reading was tried with the real Tesseract and Spectacle, in nested sessions and with Tesseract's Afrikaans, the only language that was there.
 
 ## Network
 
@@ -529,7 +550,7 @@ The island has no account of its own. What you write and what you copy stays on 
 | Is the internet up? | ping.archlinux.org, once a minute while Wi-Fi is on | Nothing else |
 | Claude usage (off by default) | Anthropic, by running your own Claude Code's `/usage` every 5 minutes | Whatever Claude Code sends; the island never opens your sign-in |
 | Ask Claude in the search (off by default) | Anthropic, by running your own Claude Code, only when you press Enter on it or speak to it | Your question, as text and never the sound, and the conversation in that window. Claude Code runs without your settings and with no tools but its web search. With the terminal on, also the names of your installed apps, the commands it runs and what they print. The island never opens your sign-in |
-| The assistant in the sidebar (off by default) | The one you choose: Anthropic, through your Claude Code or with your key; an Ollama; or an address you type. Only when you send a question, and for the list of models while you set it up | What you type and the conversation so far, and your key to the address it's for |
+| The assistant and the translator in the sidebar (off by default) | The one you choose: Anthropic, through your Claude Code or with your key; an Ollama; or an address you type. Only when you send a question, and for the list of models while you set it up | What you type and the conversation so far, or the text to translate, and your key to the address it's for |
 | Crypto prices (off by default) | [Kraken](https://www.kraken.com), every 5 minutes | The symbols you follow |
 | Metal prices (off by default) | [gold-api.com](https://gold-api.com), every 10 minutes | The metals you follow |
 | B3 stocks (off by default) | [brapi.dev](https://brapi.dev), every 30 minutes or more, and once at each start for the logos | The symbols you follow and your own key |

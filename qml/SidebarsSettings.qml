@@ -12,8 +12,8 @@ ColumnLayout {
     required property var prefs
     // PanelShortcut.
     property var shortcuts: null
-    // AssistantHub, while its part is on.
-    property var assistant: null
+    // SidebarHubs, while a side is on.
+    property var hubs: null
     readonly property var addons: A.parse(prefs.addons.list)
     spacing: Kirigami.Units.largeSpacing
 
@@ -113,7 +113,7 @@ ColumnLayout {
                     objectName: "parts-" + card.side
                     Layout.fillWidth: true
                     list: card.list
-                    optionsFor: id => ({ quick: quickOptions, notifications: notificationsOptions, calendar: calendarOptions, todo: todoOptions, assistant: assistantOptions })[id] || null
+                    optionsFor: id => ({ quick: quickOptions, notifications: notificationsOptions, calendar: calendarOptions, todo: todoOptions, assistant: assistantOptions, translate: providerOptions, image: imageOptions })[id] || null
                     onChanged: list => card.save(list)
                 }
                 QQC.Label {
@@ -189,9 +189,22 @@ ColumnLayout {
             ColumnLayout {
                 AssistantSettings {
                     Layout.fillWidth: true
-                    hub: page.assistant
+                    hub: page.hubs ? page.hubs.setup : null
                 }
                 Tallest { of: card; part: "assistant" }
+            }
+        }
+        // The same choice as the assistant's.
+        Component {
+            id: providerOptions
+            AssistantSettings { hub: page.hubs ? page.hubs.setup : null }
+        }
+        Component {
+            id: imageOptions
+            ImageTextSettings {
+                hub: page.hubs ? page.hubs.all.image || null : null
+                chosen: card.options("image").languages
+                onPicked: codes => card.setOption("image", "languages", codes)
             }
         }
         Component { id: todoOptions; Tallest { of: card; part: "todo" } }

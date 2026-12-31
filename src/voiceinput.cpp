@@ -6,6 +6,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcessEnvironment>
+#include <QStandardPaths>
 
 using namespace Qt::StringLiterals;
 
@@ -31,6 +32,15 @@ VoiceInput::~VoiceInput()
 bool VoiceInput::available()
 {
     return QFileInfo(venv() + u"/bin/python"_s).isExecutable();
+}
+
+QString VoiceInput::missing()
+{
+    if (!available())
+        return u"It needs Whisper in ~/.local/share/whisper, which isn't there. Run waldrich-island-whisper in a terminal to set it up."_s;
+    if (QStandardPaths::findExecutable(u"pw-record"_s).isEmpty())
+        return u"It needs pw-record, which comes with PipeWire."_s;
+    return {};
 }
 
 void VoiceInput::start(const QStringList &names)

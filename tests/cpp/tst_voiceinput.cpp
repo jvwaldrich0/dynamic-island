@@ -34,6 +34,7 @@ private Q_SLOTS:
     void withoutWhisper()
     {
         QVERIFY(!VoiceInput::available());
+        QVERIFY(VoiceInput::missing().contains(QStringLiteral("waldrich-island-whisper")));
         VoiceInput voice;
         QSignalSpy failed(&voice, &VoiceInput::failed);
         voice.start();

@@ -4,10 +4,11 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "chat.js" as C
 
-// The options of the assistant's part: who answers, what that one needs, and where what's typed goes.
+// Who answers in the left sidebar, what that one needs, and where what's typed goes. The same for every part
+// that asks a provider.
 ColumnLayout {
     id: page
-    // AssistantHub, null while the part is off.
+    // ProviderSetup, null while no part that needs it is on.
     property var hub: null
     readonly property var service: hub ? hub.service : null
     readonly property string provider: hub ? hub.provider : ""

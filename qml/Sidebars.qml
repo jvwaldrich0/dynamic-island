@@ -9,8 +9,8 @@ Item {
     required property var island
     // Sidebar.qml, or a stand-in in the tests, which don't have the C++ side.
     property url window: "Sidebar.qml"
-    // AssistantHub while its part is on.
-    property var assistant: null
+    // SidebarHubs.all.
+    property var hubs: ({})
     property var screen: null
     property real zoom: 1
     property int from: 0
@@ -25,12 +25,29 @@ Item {
     readonly property var sides: ({ left: leftSide, right: rightSide })
     Side { id: leftSide; side: "left" }
     Side { id: rightSide; side: "right" }
+    function takesFiles(side) { return side === "left" && !!hubs.image }
     function toggle(side, byKeyboard) {
         const it = sides[side]
         if (it.open)
             it.close()
         else
             it.show(byKeyboard === true)
+    }
+    // Out of the way for a moment, and back as it was: hidden is what show() gives back.
+    property var hidden: null
+    function hide() {
+        hidden = [leftSide, rightSide].filter(s => s.open).map(s => ({ side: s, pinned: s.pinned }))
+        hidden.forEach(h => h.side.close())
+    }
+    function unhide(side) {
+        const was = hidden || []
+        hidden = null
+        was.forEach(h => {
+            h.side.show(false)
+            h.side.pinned = h.pinned
+        })
+        sides[side].show(false)
+        sides[side].called = true
     }
     // The island's panel opened, or another window was picked.
     function closeLoose() {
@@ -51,6 +68,8 @@ Item {
         property bool pointed: false
         // The pointer has been on it since it opened.
         property bool touched: false
+        // It came back by itself with something to read, wherever the pointer is.
+        property bool called: false
         property bool inFront: false
         readonly property bool hovered: item !== null && item.hovered
         onHoveredChanged: if (hovered) touched = true
@@ -61,6 +80,7 @@ Item {
                 return
             if (!open) {
                 touched = false
+                called = false
                 inFront = sidebars.fullScreen
                 sidebars.opening()
                 open = true
@@ -68,7 +88,7 @@ Item {
                     setSource(sidebars.window, {
                         side: side, island: sidebars.island, screen: Qt.binding(() => sidebars.screen), zoom: Qt.binding(() => sidebars.zoom), from: Qt.binding(() => sidebars.from),
                         parts: Qt.binding(() => S.parse(sidebars.prefs.sidebars[one.side + "Parts"], one.side)), cardWidth: Qt.binding(() => sidebars.prefs.sidebars.width),
-                        assistant: Qt.binding(() => sidebars.assistant), look: Qt.binding(() => sidebars.prefs.style.look), open: Qt.binding(() => one.open), pinned: Qt.binding(() => one.pinned), now: Qt.binding(() => sidebars.now),
+                        hubs: Qt.binding(() => sidebars.hubs), look: Qt.binding(() => sidebars.prefs.style.look), open: Qt.binding(() => one.open), pinned: Qt.binding(() => one.pinned), now: Qt.binding(() => sidebars.now),
                         inFront: Qt.binding(() => one.inFront && sidebars.fullScreen)
                     })
                     active = true
@@ -100,7 +120,7 @@ Item {
         Timer {
             objectName: "leaving-" + one.side
             // Longer while it may still be on its way there.
-            interval: one.touched ? 600 : 4000
+            interval: one.touched ? 600 : one.called ? 15000 : 4000
             running: one.open && !one.pinned && !one.hovered && !one.pointed && one.item !== null && !one.item.hasKeyboard
             onTriggered: one.close()
         }

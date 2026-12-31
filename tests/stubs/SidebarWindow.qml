@@ -7,7 +7,7 @@ Item {
     property alias side: panel.side
     property alias island: panel.island
     property alias look: panel.look
-    property alias assistant: panel.assistant
+    property alias hubs: panel.hubs
     property alias parts: panel.parts
     property alias cardWidth: panel.cardWidth
     property alias pinned: panel.pinned

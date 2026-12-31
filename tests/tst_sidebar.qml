@@ -430,6 +430,23 @@ Item {
             verify(!right.open)
         }
 
+        function test_out_of_the_way_and_back() {
+            Motion.asked = true
+            const p = prefs()
+            p.sidebars.left = p.sidebars.right = true
+            const s = sidebars(p), left = s.sides.left, right = s.sides.right
+            s.toggle("left")
+            s.toggle("right")
+            right.pinned = true
+            s.hide()
+            verify(!left.open && !right.open)
+            s.unhide("left")
+            verify(left.open && !left.pinned && right.open && right.pinned)
+            // There's something to read, and the pointer is where the picture was.
+            wait(4500)
+            verify(left.open)
+        }
+
         // --- Its block ---
 
         function test_the_block() {
