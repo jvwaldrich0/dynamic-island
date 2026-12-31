@@ -22,7 +22,7 @@ QtObject {
         fullScreen: { levels: true, jobs: true, privacy: true, devices: true, power: true, allNotifications: false, urgent: [], prayer: true },
         addons: { place: "island", look: "same", joined: false, gap: 10, list: "", popupHeight: 100, openOnHover: true },
         recognition: { enabled: false, microphone: false },
-        search: { recents: true, ask: false, terminal: false },
+        search: { recents: true, ask: false, terminal: false, files: true },
         chime: { sound: "glass", file: "", volume: 60 },
         notification: { fit: true, width: 640, detach: true },
         topBar: { enabled: true, corners: true },
@@ -136,6 +136,8 @@ QtObject {
         property bool ask: prefs.defaults.search.ask
         // It may run commands, and asks before the ones that change something.
         property bool terminal: prefs.defaults.search.terminal
+        // The home folder is looked through while Plasma's file index is off or still being built.
+        property bool files: prefs.defaults.search.files
     }
 
     // The Music tab's "What's playing?", which asks Shazam through SongRec. It listens to what the computer

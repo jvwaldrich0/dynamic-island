@@ -357,7 +357,7 @@ Hidden networks, company ones that ask for a user name (802.1X) and other kinds 
 
 ## Search
 
-The island opens into a search box with the apps you use most. Type to find apps, open windows, files, settings, sums and conversions.
+The island opens into a search box with the apps you use most. Type to find apps, open windows, files and folders, settings, sums and conversions, or a command to run. With the Meta key [handed over](#its-keys-and-what-it-looks-through), it's Meta, a few letters and Enter.
 
 <p align="center">
 <img src="docs/search.webp" alt="The island open as a search box, with the apps used most in two rows below it" width="820">
@@ -371,6 +371,15 @@ The island opens into a search box with the apps you use most. Type to find apps
 | Esc, or the search key again | Closes it |
 
 The apps of Waldrich are found too, without the island knowing which are installed: each one answers by itself, as the [protocol](https://github.com/jvwaldrich0/waldrich/blob/main/docs/protocol.md) says. With [Contacts](https://github.com/jvwaldrich0/waldrich-contacts), for example, type part of a name, a company or a phone number. An app that you install meanwhile is there the next time you open the search, and one that doesn't answer holds it up for less than a second.
+
+What has the name you typed comes first, before apps that only fit loosely, and what's on show stays where it is while more comes in.
+
+<p align="center">
+<img src="docs/search-files.webp" alt="Files and folders found by name without the file index, then an event of the calendar" width="820">
+</p>
+
+- **Files and folders** come from Plasma's file index (Baloo). While it's off or still being built, the island looks for names in your home folder itself, and says so: for at most a second and a half, eight folders deep, nearest first. It leaves out hidden folders, links, network drives and what you keep out of the index, and forgets the names when the search closes. Turn it off in Settings → Behaviour → Search.
+- **Commands** run only when you press Enter on them; Tab picks a terminal for them. One with an option or a path, like `ls -la`, comes first, any other last. Commands with `sudo` and the like aren't offered.
 
 Below the apps you use most are up to five things you used last in the apps that tell, such as files and games, as many as fit. They are asked only when the search opens. Turn them off in Settings → Behaviour → Search.
 
@@ -410,7 +419,7 @@ It understands Portuguese, for now. It needs "Ask Claude from the search" turned
 
 Alt+Space belongs to KRunner until you hand it over: Settings → Behaviour → Search has a button for it, and one for the Meta key on its own. KRunner keeps its other keys, such as Alt+F2.
 
-It finds what KRunner finds, since it asks the same sources. Choose them in System Settings → Search, or with "Choose what it searches…" in the same place. An app turned off there isn't asked what was used last either.
+It finds what KRunner finds, since it asks the same sources. Choose them in System Settings → Search, or with "Choose what it searches…" in the same place. An app turned off there isn't asked what was used last either, and neither are your folders looked through with File Search off.
 
 ## Window layouts
 

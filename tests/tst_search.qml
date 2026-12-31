@@ -20,6 +20,7 @@ Item {
         property var results: []
         property var frequent: []
         property var recent: []
+        property string note: ""
         signal queryRequested(string query)
         function prepare() { stage.calls.push("prepare") }
         function run(key, action) { stage.calls.push("run " + key + " " + action) }
@@ -317,6 +318,35 @@ Item {
             keyClick(Qt.Key_Return)
             tryVerify(() => stage.calls.includes("run 84 0"))
         }
+        function test_what_leads_goes_before_claude() {
+            const near = (key, category, on) => stage.result(key, category, { runner: "files", near: on })
+            const ask = S.question("budget")
+            const keys = list => list.map(r => r.header !== undefined ? "#" + r.header : r.result.key)
+            // An app that only fits loosely isn't what was meant.
+            compare(keys(S.withAsk([near("budget.ods", "Files", true), stage.result("Slack", "Apps", { near: false })], ask, 5, 8)), ["#Files", "budget.ods", "ask", "#Apps", "Slack"])
+            // Those of one kind stay together.
+            compare(keys(S.withAsk([stage.result("Budget", "Apps", { near: true }), near("x", "Files", false), stage.result("Slack", "Apps", { near: false })], ask, 5, 8)),
+                    ["#Apps", "Budget", "Slack", "ask", "#Files", "x"])
+        }
+        function test_why_files_are_missing() {
+            const { island, search, input } = make()
+            search.note = "The file index is off"
+            input.text = "plan"
+            compare(findChild(island, "searchNothing").text, "Nothing found. The file index is off")
+            search.results = [stage.result("Slack", "Apps", { near: false })]
+            const list = findChild(island, "searchList")
+            compare(list.model.map(r => r.note || r.result.key), ["Slack", "The file index is off"])
+            // It can't be picked.
+            keyClick(Qt.Key_Down)
+            compare(picked(island), "Slack")
+            // With what was looked for found, there's nothing to explain.
+            search.results = [stage.result("Plan", "Apps", { near: true })]
+            compare(list.model.length, 1)
+            search.results = []
+            input.text = "p"
+            compare(findChild(island, "searchNothing").text, "Nothing found")
+        }
+
         function test_nothing_found() {
             const { island, search } = make({ frequent: apps(12) })
             search.querying = true

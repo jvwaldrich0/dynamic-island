@@ -95,10 +95,12 @@ Window {
     }
     function updateKeyboard() {
         const wanted = island.wantsKeyboard || addonBar.wantsKeyboard
-        if (hadKeyboard && !wanted)
-            handingBack.restart()
-        hadKeyboard = wanted
         InputRegion.setKeyboard(root, wanted, island.openedByKeyboard || island.searching)
+        if (hadKeyboard && !wanted) {
+            handingBack.restart()
+            WindowActivator.handBack()
+        }
+        hadKeyboard = wanted
         // Back to the island, whose panel expects the keys.
         if (!addonBar.wantsKeyboard && !island.searching)
             island.forceActiveFocus()
@@ -420,6 +422,21 @@ Window {
         id: appSearch
         games: gamesLink
         recents: prefs.search.recents
+        files: prefs.search.files
+    }
+    Connections {
+        target: appSearch
+        enabled: root.trace
+        function onQueryChanged() {
+            root.traceStart = Date.now()
+            root.traceStep("searched for " + appSearch.query.length + " letters")
+        }
+        function onResultsChanged() {
+            if (!appSearch.results.length)
+                return
+            root.traceStep(appSearch.results.length + " results")
+            root.traceFrame = true
+        }
     }
     // The usage widget brings the first, the desktop app the second.
     readonly property string claudeIcon: appSearch.themeIcon(["claude-symbol", "claude-desktop"])

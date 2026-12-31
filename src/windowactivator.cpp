@@ -1,5 +1,6 @@
 #include "windowactivator.h"
 
+#include <KWindowSystem>
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -128,6 +129,36 @@ QString WindowActivator::script(const QString &desktopEntry, const QString &titl
                "}\n")
                .arg(quoted(desktopEntry), quoted(titleHint))
         + miss;
+}
+
+QString WindowActivator::backScript()
+{
+    // Not when something else has it by then: a window just opened, or another of the island's own. KWin
+    // hears that the island let go only with its next frame, so it's asked a few times.
+    return QStringLiteral("let left = 6;\n"
+                          "const again = new QTimer();\n"
+                          "again.interval = 40;\n"
+                          "function handBack() {\n"
+                          "    const at = workspace.activeWindow;\n"
+                          "    if (!at || String(at.resourceClass) !== \"waldrich-island\" || --left < 0)\n"
+                          "        return again.stop();\n"
+                          "    if (at.wantsInput)\n"
+                          "        return again.start();\n"
+                          "    again.stop();\n"
+                          "    const next = workspace.stackingOrder.filter(w => (w.normalWindow || w.dialog) && w.wantsInput && !w.minimized && !w.hidden\n"
+                          "        && (!w.desktops.length || w.desktops.includes(workspace.currentDesktop))\n"
+                          "        && (!w.activities || !w.activities.length || w.activities.includes(workspace.currentActivity))).pop();\n"
+                          "    if (next)\n"
+                          "        workspace.activeWindow = next;\n"
+                          "}\n"
+                          "again.timeout.connect(handBack);\n"
+                          "handBack();\n");
+}
+
+void WindowActivator::handBack()
+{
+    if (KWindowSystem::isPlatformWayland())
+        runScript(backScript());
 }
 
 void WindowActivator::activate(const QString &desktopEntry, const QString &titleHint, bool launch)

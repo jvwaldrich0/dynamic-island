@@ -677,6 +677,12 @@ QQC.ApplicationWindow {
                         onToggled: win.prefs.search.recents = checked
                     }
                     QQC.CheckBox {
+                        objectName: "searchFiles"
+                        text: "Look for files by name while Plasma's file index is off"
+                        checked: win.prefs.search.files
+                        onToggled: win.prefs.search.files = checked
+                    }
+                    QQC.CheckBox {
                         objectName: "searchAsk"
                         text: "Ask Claude from the search"
                         enabled: win.chat !== null && win.chat.available
