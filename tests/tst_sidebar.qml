@@ -74,7 +74,7 @@ Item {
 
         function test_what_a_side_starts_with() {
             for (const text of ["", "nonsense", "{}", "null"]) {
-                compare(ids(S.parse(text, "right")), S.PARTS.map(p => p.id))
+                compare(ids(S.parse(text, "right")), S.PARTS.filter(p => !p.sides).map(p => p.id))
                 verify(S.parse(text, "right").every(p => p.on))
                 compare(ids(S.parse(text, "left").filter(p => p.on)), ["calendar", "todo"])
             }

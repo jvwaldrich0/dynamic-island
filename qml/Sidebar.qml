@@ -9,6 +9,7 @@ Window {
     property alias side: panel.side
     property alias island: panel.island
     property alias look: panel.look
+    property alias assistant: panel.assistant
     property alias parts: panel.parts
     property alias cardWidth: panel.cardWidth
     property alias pinned: panel.pinned
@@ -53,8 +54,10 @@ Window {
     property bool drawn: false
     onFrameSwapped: if (!drawn) {
         drawn = true
-        if (asked)
+        if (asked) {
             takeKeyboard()
+            panel.begin()
+        }
     }
 
     // Wanted before there was a window to give it to.

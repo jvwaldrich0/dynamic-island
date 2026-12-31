@@ -1,4 +1,5 @@
 #include "googleaccount.h"
+#include "wallet.h"
 
 #include <QCryptographicHash>
 #include <QFile>
@@ -9,7 +10,6 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QUrlQuery>
-#include <qt6keychain/keychain.h>
 
 // Nothing here may log a URL, a request or an answer: they carry secrets.
 
@@ -19,7 +19,6 @@ constexpr int kTransferTimeoutMs = 30 * 1000;
 constexpr int kBrowserTimeoutMs = 5 * 60 * 1000;
 constexpr int kMaxRequestLine = 8 * 1024;
 constexpr int kMaxPages = 20;
-const QString kService = QStringLiteral("waldrich-island");
 const QString kKey = QStringLiteral("google-calendar");
 
 QString randomText()
@@ -386,27 +385,17 @@ void GoogleAccount::fetchPage(const QDateTime &from, const QDateTime &to, const 
 
 void GoogleAccount::readStore(const std::function<void(const QByteArray &, const QString &)> &done)
 {
-    auto *job = new QKeychain::ReadPasswordJob(kService, this);
-    job->setKey(kKey);
-    connect(job, &QKeychain::Job::finished, this, [job, done] {
-        const bool fine = job->error() == QKeychain::NoError || job->error() == QKeychain::EntryNotFound;
-        done(job->binaryData(), fine ? QString() : QStringLiteral("Couldn't open the wallet with the Google sign-in."));
+    Wallet::read(this, kKey, [done](const QByteArray &data, bool opened) {
+        done(data, opened ? QString() : QStringLiteral("Couldn't open the wallet with the Google sign-in."));
     });
-    job->start();
 }
 
 void GoogleAccount::writeStore(const QByteArray &data, const std::function<void(const QString &)> &done)
 {
-    auto *job = new QKeychain::WritePasswordJob(kService, this);
-    job->setKey(kKey);
-    job->setBinaryData(data);
-    connect(job, &QKeychain::Job::finished, this, [job, done] { done(job->error() == QKeychain::NoError ? QString() : job->errorString()); });
-    job->start();
+    Wallet::write(this, kKey, data, done);
 }
 
 void GoogleAccount::clearStore()
 {
-    auto *job = new QKeychain::DeletePasswordJob(kService, this);
-    job->setKey(kKey);
-    job->start();
+    Wallet::clear(this, kKey);
 }

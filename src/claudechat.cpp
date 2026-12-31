@@ -65,6 +65,14 @@ void ClaudeChat::look()
     Q_EMIT availableChanged();
 }
 
+QString ClaudeChat::talking()
+{
+    return u"You answer questions typed into a small panel at the side of a desktop screen. Reply in the language of the question. "
+           "Give the answer first and keep it short, with more only when the question needs it. Use Markdown sparingly: no headings in short answers. "
+           "You can't see this computer, its files or its apps, search the web or run anything; say so when a question needs it. Today is %1."_s
+               .arg(QLocale::c().toString(QDate::currentDate(), u"dddd, d MMMM yyyy"_s));
+}
+
 void ClaudeChat::start()
 {
     auto *process = new QProcess(this);
@@ -119,10 +127,14 @@ void ClaudeChat::start()
         finish(said.isEmpty() ? u"Claude Code stopped before answering."_s : said.right(400));
     });
     // "sonnet" is always the newest one. Nothing is saved: a conversation is gone once it's closed.
-    QStringList arguments{u"-p"_s, u"--model"_s, u"sonnet"_s, u"--effort"_s, u"low"_s, u"--safe-mode"_s, u"--allowedTools"_s, u"WebSearch"_s, u"--strict-mcp-config"_s, u"--no-chrome"_s, u"--disable-slash-commands"_s, u"--no-session-persistence"_s,
+    QStringList arguments{u"-p"_s, u"--model"_s, u"sonnet"_s, u"--effort"_s, u"low"_s, u"--safe-mode"_s, u"--strict-mcp-config"_s, u"--no-chrome"_s, u"--disable-slash-commands"_s, u"--no-session-persistence"_s,
                     u"--input-format"_s, u"stream-json"_s, u"--output-format"_s, u"stream-json"_s, u"--include-partial-messages"_s, u"--verbose"_s,
-                    u"--system-prompt"_s, system};
-    if (m_terminal)
+                    u"--system-prompt"_s, !m_instructions.isEmpty() ? m_instructions : m_talksOnly ? talking() : system};
+    if (!m_talksOnly)
+        arguments << u"--allowedTools"_s << u"WebSearch"_s;
+    if (m_talksOnly)
+        arguments << u"--tools"_s << QString() << u"--permission-prompts"_s << u"none"_s;
+    else if (m_terminal)
         // Restricted leaves out the rules saved for the user's own Claude Code, which may allow anything.
         arguments << u"--tools"_s << u"Bash,WebSearch"_s << u"--restricted"_s << u"--permission-mode"_s << u"manual"_s << u"--permission-prompt-tool"_s << u"stdio"_s;
     else
@@ -333,7 +345,7 @@ void ClaudeChat::read(const QByteArray &line)
         if (request.value("subtype"_L1).toString() != "can_use_tool"_L1)
             return;
         const QJsonObject input = request.value("input"_L1).toObject();
-        const bool command = m_terminal && busy() && request.value("tool_name"_L1).toString() == "Bash"_L1;
+        const bool command = m_terminal && !m_talksOnly && busy() && request.value("tool_name"_L1).toString() == "Bash"_L1;
         if (!command || m_trusted || opensApp(input.value("command"_L1).toString())) {
             permission(name, input, command);
             return;

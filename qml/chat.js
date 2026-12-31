@@ -7,6 +7,41 @@ function modelName(id) {
     return m ? m[1][0].toUpperCase() + m[1].slice(1) + " " + m[2].replace(/-/g, ".") : "Claude"
 }
 
+// Who can answer in the sidebar.
+const PROVIDERS = [
+    { key: "claude", label: "Claude Code, installed here", name: "Claude Code" },
+    { key: "ollama", label: "Ollama, on this computer or one of yours", name: "Ollama" },
+    { key: "anthropic", label: "Anthropic's API, with your key", name: "Anthropic" },
+    { key: "openai", label: "Another provider that speaks as OpenAI does", name: "" }
+]
+function whoAnswers(provider, model) {
+    const p = PROVIDERS.find(p => p.key === provider)
+    return !p ? "" : [p.name, provider === "claude" && model ? modelName(model) : model].filter(t => t).join(" · ")
+}
+// Where what's typed goes, in so many words.
+function whereItGoes(provider, address) {
+    const host = (/^(?:[a-z]+:\/\/)?(\[[^\]]*\]|[^\/:?#]+)/i.exec((address || "").trim()) || [])[1] || ""
+    const here = /^(localhost|127\.[\d.]+|\[::1\])$/i.test(host)
+    const typed = "What you type here, and the conversation so far, "
+    const only = " Nothing else of yours is sent."
+    if (provider === "claude")
+        return typed + "goes to Anthropic through your own Claude Code, and counts towards your plan's limits." + only
+    if (provider === "ollama")
+        return typed + (here || !host ? "stays on this computer." : "goes to the Ollama at " + host + (/^https:/i.test(address) ? "." : ", without encryption on the way."))  + only
+    if (provider === "anthropic")
+        return typed + "goes to Anthropic, which charges the account of your key." + only
+    if (provider === "openai")
+        return typed + (!host ? "goes to the address you give." : here ? "goes to a program on this computer." : "goes to " + host + ", which may charge the account of your key.") + only
+    return ""
+}
+// A conversation for Assistant.ask, with the question last. What had no answer is left out.
+function messages(turns, question) {
+    const out = []
+    for (const t of turns.filter(t => t.answer.trim() !== "" && t.state !== "busy"))
+        out.push({ role: "user", text: t.question }, { role: "assistant", text: t.answer })
+    return out.concat([{ role: "user", text: question }])
+}
+
 function stageText(stage) {
     return stage === "searching" ? "Searching the web…" : stage === "writing" ? "Writing…" : stage === "running" ? "Running a command…"
          : stage === "asking" ? "Waiting for you" : stage === "thinking" ? "Thinking…" : ""
