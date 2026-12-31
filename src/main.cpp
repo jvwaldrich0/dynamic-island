@@ -1,12 +1,18 @@
+#include "fullscreenwatcher.h"
+#include "inputregion.h"
 #include "x11window.h"
 
 #include <KWindowSystem>
 #include <LayerShellQt/Window>
 #include <QApplication>
 #include <QDBusConnection>
+#include <QEventLoop>
 #include <QOpenGLContext>
 #include <QQmlApplicationEngine>
+#include <QQmlComponent>
 #include <QQuickWindow>
+#include <QScreen>
+#include <QTimer>
 
 int main(int argc, char *argv[])
 {
@@ -33,6 +39,12 @@ int main(int argc, char *argv[])
         QQuickWindow::setSceneGraphBackend(QString());
 
     QQmlApplicationEngine engine;
+    // Kirigami's theme chooses the system's text rendering on an unscaled screen when it's first used, here.
+    // That is only sharp at its own size, and the island is drawn at the size the screen and the user ask for.
+    QQmlComponent theme(&engine);
+    theme.setData("import QtQuick; import org.kde.kirigami as Kirigami; Item { property color c: Kirigami.Theme.textColor }", QUrl());
+    delete theme.create();
+    QQuickWindow::setTextRenderType(QQuickWindow::QtTextRendering);
     engine.loadFromModule("Island", "Main");
     if (engine.rootObjects().isEmpty())
         return 1;
@@ -52,6 +64,23 @@ int main(int argc, char *argv[])
     layer->setExclusiveZone(-1);
     layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
     layer->setMargins({0, 0, 0, 0});
+    if (auto *watcher = window->findChild<FullScreenWatcher *>()) {
+        const auto toMainScreen = [window, watcher] {
+            for (QScreen *screen : QGuiApplication::screens())
+                if (screen->name() == watcher->primary())
+                    InputRegion::moveToScreen(window, screen);
+        };
+        QObject::connect(watcher, &FullScreenWatcher::primaryChanged, window, toMainScreen);
+        // KWin's word can come before the screen does.
+        QObject::connect(&app, &QGuiApplication::screenAdded, window, toMainScreen);
+        // It tells in a moment; don't start on another screen and jump.
+        if (app.screens().size() > 1 && watcher->loaded() && watcher->primary().isEmpty()) {
+            QEventLoop wait;
+            QObject::connect(watcher, &FullScreenWatcher::primaryChanged, &wait, &QEventLoop::quit);
+            QTimer::singleShot(1000, &wait, &QEventLoop::quit);
+            wait.exec();
+        }
+    }
     window->show();
 
     return app.exec();

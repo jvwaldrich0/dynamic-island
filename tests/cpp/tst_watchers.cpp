@@ -325,6 +325,21 @@ private Q_SLOTS:
         QVERIFY(!w.active());
     }
 
+    void primaryScreen()
+    {
+        FullScreenWatcher w;
+        QSignalSpy changed(&w, &FullScreenWatcher::primaryChanged);
+        w.reportPrimary(QStringLiteral("eDP-1"));
+        w.reportPrimary(QStringLiteral("eDP-1"));
+        QCOMPARE(changed.count(), 1);
+        // Every screen is off: the island goes back to where it was.
+        w.reportPrimary(QString());
+        QCOMPARE(w.primary(), QStringLiteral("eDP-1"));
+        w.reportPrimary(QStringLiteral("HDMI-A-1"));
+        QCOMPARE(w.primary(), QStringLiteral("HDMI-A-1"));
+        QCOMPARE(changed.count(), 2);
+    }
+
     void x11RoomForTheTopBar()
     {
         const QRect screen(0, 0, 1920, 1080);

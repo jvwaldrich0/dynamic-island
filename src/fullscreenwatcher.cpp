@@ -70,6 +70,15 @@ void FullScreenWatcher::reportFilled(const QString &outputs)
     update();
 }
 
+void FullScreenWatcher::reportPrimary(const QString &output)
+{
+    // With every screen off there is none, and the island stays where it is.
+    if (output.isEmpty() || output == m_primary)
+        return;
+    m_primary = output;
+    Q_EMIT primaryChanged();
+}
+
 void FullScreenWatcher::toggleMaximized()
 {
     QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kglobalaccel"), QStringLiteral("/component/kwin"),

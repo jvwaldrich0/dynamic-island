@@ -102,7 +102,7 @@ QtObject {
         return T.span(layouts[layoutIndex].tiles, from, tileIndex)
     }
     // Where the window would go, in KWin's units.
-    readonly property var target: chosen.length > 0 ? place(T.bounds(layouts[layoutIndex].tiles, chosen), screen) : null
+    readonly property var target: chosen.length > 0 && screen ? place(T.bounds(layouts[layoutIndex].tiles, chosen), screen) : null
 
     function areaOf(on) { return T.workArea(on.area, outerGap * ratioOf(on)) }
     function place(tile, on) { return T.pixels(tile, areaOf(on), innerGap * ratioOf(on), outerGap * ratioOf(on)) }

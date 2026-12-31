@@ -18,7 +18,7 @@ Window {
     readonly property int stripHeight: Math.max(prefs.shape.height, prefs.addonHeight)
     readonly property int reserved: topBarOn && !island.hiddenByUser ? Math.ceil(stripHeight * zoom) : 0
     onReservedChanged: InputRegion.reserve(root, reserved)
-    onScreenChanged: InputRegion.reserve(root, reserved)
+    onHomeChanged: InputRegion.reserve(root, reserved)
     // Going from one maximized window or desktop to another, there can be a moment with none.
     property bool filled: false
     Timer {
@@ -26,19 +26,28 @@ Window {
         running: root.filled !== fullScreen.filled
         onTriggered: root.filled = fullScreen.filled
     }
-    readonly property string screenSize: Math.round(Screen.width) + "x" + Math.round(Screen.height)
-    readonly property real zoom: L.islandScale(prefs.shape.scale, prefs.shape.followScreen, prefs.shape.scaleScreen, Screen.width, Screen.height)
+    // The main screen, which it's on. Not the window's own: Qt may take that for another while the window
+    // is being placed, or when it's as wide as the screen it comes from, and the island's size would follow.
+    readonly property var home: Qt.application.screens.find(s => Qt.platform.pluginName !== "xcb" && s.name === fullScreen.primary) || Qt.application.screens[0]
+    readonly property string screenSize: Math.round(home.width) + "x" + Math.round(home.height)
+    readonly property real zoom: L.islandScale(prefs.shape.scale, prefs.shape.followScreen, prefs.shape.scaleScreen, home.width, home.height)
     onZoomChanged: updateInputRegion()
     // The first screen it runs on is the one its size is measured by, until another is chosen.
     function noteScreen() {
-        if (!prefs.shape.scaleScreen && Screen.width > 0)
+        if (visible && !prefs.shape.scaleScreen && home.width > 0)
             prefs.shape.scaleScreen = screenSize
     }
     onScreenSizeChanged: noteScreen()
-    width: addonsOn || topBarOn ? Math.max(Math.ceil(900 * zoom), Screen.width) : Math.ceil(900 * zoom)
+    // main.cpp shows it, once it's where it belongs; from then on Plasma's edit mode hides it for a while.
+    property bool started: false
+    onVisibleChanged: {
+        started = true
+        noteScreen()
+    }
+    width: addonsOn || topBarOn ? Math.max(Math.ceil(900 * zoom), home.width) : Math.ceil(900 * zoom)
     // An app's menu can be long, and a popup steps down for a notification.
     readonly property bool menuOn: A.isOn(addonList, "menu")
-    height: Math.ceil(Math.max(addonsOn ? Math.min(640 + A.extraHeight(prefs.addons.popupHeight / 100), Screen.height / zoom * 0.85) : 0, 460, menuOn ? Math.min(760, Screen.height / zoom * 0.85) : 0,
+    height: Math.ceil(Math.max(addonsOn ? Math.min(640 + A.extraHeight(prefs.addons.popupHeight / 100), home.height / zoom * 0.85) : 0, 460, menuOn ? Math.min(760, home.height / zoom * 0.85) : 0,
                              prefs.tiling.enabled ? tiles.grid.h + 40 : 0) * zoom)
     visible: false
     color: "transparent"
@@ -281,7 +290,7 @@ Window {
     FullScreenWatcher {
         id: fullScreen
         enabled: true
-        screenName: root.screen ? root.screen.name : ""
+        screenName: root.home.name
     }
     // Clicking into another app closes the panel; the pointer may never have touched it.
     Connections {
@@ -307,8 +316,8 @@ Window {
         restoreSize: prefs.tiling.restoreSize
         ctrl: windowTiler.ctrl
         alt: windowTiler.alt
-        islandScreen: root.screen ? root.screen.name : ""
-        screenSize: root.screen ? Qt.size(root.screen.width, root.screen.height) : Qt.size(1920, 1080)
+        islandScreen: root.home.name
+        screenSize: Qt.size(root.home.width, root.home.height)
         screenWidths: {
             const widths = {}
             for (const s of Qt.application.screens)
@@ -381,7 +390,7 @@ Window {
         id: chatWindow
         talk: conversation
         claudeIcon: root.claudeIcon
-        screen: root.screen
+        screen: root.home
         zoom: root.zoom
         theme: island.theme
         accent: prefs.accent
@@ -1223,7 +1232,7 @@ Window {
     Connections {
         target: SystemStatus
         function onChanged() {
-            if (root.visible === SystemStatus.editMode) {
+            if (root.started && root.visible === SystemStatus.editMode) {
                 island.open = false
                 root.visible = !SystemStatus.editMode
                 root.updateInputRegion()

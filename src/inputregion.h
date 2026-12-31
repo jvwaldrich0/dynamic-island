@@ -35,6 +35,8 @@ public:
     // island. It takes clicks where set() says and the keyboard when setKeyboard() does. Called
     // before it's first shown.
     Q_INVOKABLE void setFloating(QWindow *window);
+    // Puts the island, with the room it keeps, on another screen. Wayland only: X11Window does it on X11.
+    static void moveToScreen(QWindow *window, QScreen *screen);
     // Keeps this much of the top of the window's screen free of maximized windows; 0 gives it back.
     Q_INVOKABLE void reserve(QWindow *window, int height);
     // KWin blurs what's behind the shapes (for the see-through look), or nothing. Each is
