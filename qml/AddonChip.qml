@@ -651,6 +651,15 @@ Item {
             readonly property var of: chip.bar.sidebars ? chip.bar.sidebars.sides[chip.side] : null
             readonly property bool empty: !of || !of.on
             implicitWidth: 16
+            // A picture dragged over it is for the part that reads them.
+            DropArea {
+                anchors.fill: parent
+                anchors.margins: -8
+                enabled: !opener.empty && !opener.of.open && chip.bar.sidebars.takesFiles(chip.side)
+                keys: ["text/uri-list"]
+                onEntered: opener.of.show(false)
+                onDropped: drop => drop.accepted = false
+            }
             // The pointer on it is on its way to the sidebar, or back.
             Binding { target: opener.of; property: "pointed"; value: chip.hovered; when: opener.of !== null }
             Glyph {

@@ -11,8 +11,8 @@ FocusScope {
     property string side: "right"
     // The island, for its look and for what the parts show.
     required property var island
-    // AssistantHub, or null.
-    property var assistant: null
+    // SidebarHubs.all: what stands behind some of the parts, by id.
+    property var hubs: ({})
     // S.parse's list.
     property var parts: []
     property int cardWidth: 380
@@ -33,7 +33,7 @@ FocusScope {
     // Off, or without what it shows.
     function has(id) {
         return id === "quick" ? island.systemControls : id === "notifications" ? !!island.history && island.history.settings.save === true
-             : id === "todo" ? !!island.todos : id === "timer" ? !!island.timer : id === "assistant" ? !!assistant : true
+             : id === "todo" ? !!island.todos : id === "timer" ? !!island.timer : S.entry(id).sides ? !!hubs[id] : true
     }
     // Opened to type: into the first part, if it's one to type in.
     function begin() {
@@ -88,7 +88,8 @@ FocusScope {
     readonly property real corner: look === "rect" ? L.RECT_RADIUS : 22
     // For InputRegion.
     readonly property var shape: ({ rect: Qt.rect(box.x, box.y, box.w, box.h), radius: outline.r, topRadius: outline.topR, ear: outline.ear, side: side })
-    readonly property bool hovered: hover.hovered
+    // A file over it isn't told as the pointer.
+    readonly property bool hovered: hover.hovered || dragged.containsDrag || (!!hubs.image && hubs.image.dropping)
 
     focus: true
     Keys.onEscapePressed: closeRequested()
@@ -119,6 +120,13 @@ FocusScope {
         width: panel.cardWidth
         height: panel.box.h
         HoverHandler { id: hover }
+        DropArea {
+            id: dragged
+            anchors.fill: parent
+            enabled: !!panel.hubs.image
+            // Takes nothing: the part does.
+            onDropped: drop => drop.accepted = false
+        }
 
         Text {
             id: today
@@ -199,7 +207,7 @@ FocusScope {
                             id: holder
                             width: parent.width
                             property var options: part.options
-                            sourceComponent: ({ quick: quick, notifications: notifications, calendar: calendar, todo: todo, timer: timer, assistant: talk })[part.modelData]
+                            sourceComponent: ({ quick: quick, notifications: notifications, calendar: calendar, todo: todo, timer: timer, assistant: talk, translate: translate, dictation: dictation, image: image })[part.modelData]
                         }
                     }
                 }
@@ -339,7 +347,8 @@ FocusScope {
     Component {
         id: talk
         AssistantPart {
-            hub: panel.assistant
+            hub: panel.hubs.assistant
+            Component.onCompleted: hub = hub
             claudeIcon: panel.island.claudeIcon
             tallest: options.height
             onCopyRequested: text => panel.island.copyRequested(text)
@@ -351,6 +360,51 @@ FocusScope {
                 panel.leave()
                 panel.settingsRequested()
             }
+            onTypingWanted: panel.typingWanted()
+        }
+    }
+    // Turned off while it's open, a part can lose what stands behind it a moment before it goes itself: each
+    // holds on to its own (hub = hub ends the binding).
+    // To the translator, where it's looked at before it's sent.
+    function passOn(text) {
+        hubs.translate.take(text)
+        for (let i = 0; i < stack.count; ++i)
+            if (stack.itemAt(i).modelData === "translate")
+                bringUp(stack.itemAt(i))
+    }
+    function bringUp(item) { flick.contentY = Math.max(0, Math.min(item.y - 8, flick.contentHeight - flick.height)) }
+    Component {
+        id: translate
+        TranslatorPart {
+            hub: panel.hubs.translate
+            Component.onCompleted: hub = hub
+            onCopyRequested: text => panel.island.copyRequested(text)
+            onSettingsRequested: {
+                panel.leave()
+                panel.settingsRequested()
+            }
+            onTypingWanted: panel.typingWanted()
+        }
+    }
+    Component {
+        id: dictation
+        DictationPart {
+            hub: panel.hubs.dictation
+            Component.onCompleted: hub = hub
+            translates: !!panel.hubs.translate
+            onCopyRequested: text => panel.island.copyRequested(text)
+            onTranslateRequested: text => panel.passOn(text)
+            onTypingWanted: panel.typingWanted()
+        }
+    }
+    Component {
+        id: image
+        ImageTextPart {
+            hub: panel.hubs.image
+            Component.onCompleted: hub = hub
+            translates: !!panel.hubs.translate
+            onCopyRequested: text => panel.island.copyRequested(text)
+            onTranslateRequested: text => panel.passOn(text)
             onTypingWanted: panel.typingWanted()
         }
     }

@@ -19,8 +19,8 @@ QQC.ApplicationWindow {
     property string country: ""
     // The AppConfig singleton; passed in so the window also loads without the C++ module (tests).
     property var appConfig: null
-    // AssistantHub, for the assistant's options on the Sidebars page.
-    property var assistant: null
+    // SidebarHubs, for the options of its parts on the Sidebars page.
+    property var hubs: null
     // PanelShortcut and AppSearch, for the search's key and what it looks through.
     property var shortcuts: null
     // Read again each time the window opens: the keys can change in System Settings too.
@@ -1495,7 +1495,7 @@ QQC.ApplicationWindow {
                     Layout.rightMargin: Kirigami.Units.largeSpacing * 2
                     prefs: win.prefs
                     shortcuts: win.shortcuts
-                    assistant: win.assistant
+                    hubs: win.hubs
                 }
             }
             Page {

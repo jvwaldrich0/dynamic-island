@@ -19,10 +19,10 @@ function whoAnswers(provider, model) {
     return !p ? "" : [p.name, provider === "claude" && model ? modelName(model) : model].filter(t => t).join(" · ")
 }
 // Where what's typed goes, in so many words.
-function whereItGoes(provider, address) {
+function whereItGoes(provider, address, what) {
     const host = (/^(?:[a-z]+:\/\/)?(\[[^\]]*\]|[^\/:?#]+)/i.exec((address || "").trim()) || [])[1] || ""
     const here = /^(localhost|127\.[\d.]+|\[::1\])$/i.test(host)
-    const typed = "What you type here, and the conversation so far, "
+    const typed = what || "What you type here, and the conversation so far, "
     const only = " Nothing else of yours is sent."
     if (provider === "claude")
         return typed + "goes to Anthropic through your own Claude Code, and counts towards your plan's limits." + only

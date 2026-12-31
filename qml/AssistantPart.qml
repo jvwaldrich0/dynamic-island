@@ -21,36 +21,14 @@ Item {
     readonly property real wanted: empty ? hint.implicitHeight : list.turnsHeight + 8
     implicitHeight: head.height + 10 + Math.min(wanted, tallest - head.height - 62) + 10 + input.height
 
-    Item {
+    PartHead {
         id: head
         width: parent.width
-        height: 28
-        Text {
-            id: title
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Assistant"
-            color: palette.windowText
-            font.pixelSize: 15
-            font.weight: Font.DemiBold
-        }
-        Text {
-            objectName: "assistantWho"
-            anchors.left: title.right
-            anchors.leftMargin: 10
-            anchors.right: fresh.left
-            anchors.rightMargin: 6
-            anchors.baseline: title.baseline
-            text: C.whoAnswers(part.hub.provider, part.talk.source ? part.talk.source.model : "")
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-            color: palette.placeholderText
-            font.pixelSize: 12
-        }
+        title: "Assistant"
+        noteName: "assistantWho"
+        note: C.whoAnswers(part.hub.provider, part.talk.source ? part.talk.source.model : "")
         ControlButton {
-            id: fresh
             objectName: "assistantNew"
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
             visible: !part.empty
             iconName: "list-add"
             iconSize: 15

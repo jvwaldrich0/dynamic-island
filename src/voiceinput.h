@@ -28,6 +28,8 @@ public:
 
     // Whisper is installed.
     Q_INVOKABLE static bool available();
+    // What isn't there of all it needs, and how to get it, or "".
+    Q_INVOKABLE static QString missing();
     // Listens until a pause. names are words it may not know, such as those of apps.
     Q_INVOKABLE void start(const QStringList &names = {});
     // Doesn't wait for the pause.

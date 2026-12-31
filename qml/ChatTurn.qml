@@ -304,14 +304,4 @@ Column {
             onClicked: choice.clicked()
         }
     }
-
-    // Shows for a moment that it's done.
-    component CopyButton: ControlButton {
-        id: copy
-        iconName: copied.running ? "dialog-ok-apply" : "edit-copy"
-        iconSize: 15
-        iconColor: copied.running ? "#30d158" : palette.placeholderText
-        onClicked: copied.restart()
-        Timer { id: copied; interval: 1400 }
-    }
 }

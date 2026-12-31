@@ -11,9 +11,14 @@ const PARTS = [
     { id: "calendar", name: "Calendar", icon: "view-calendar", options: { next: true } },
     { id: "todo", name: "To-Do", icon: "view-task", options: { height: 360 } },
     { id: "timer", name: "Timer", icon: "chronometer", options: {} },
-    // provider is a key of C.PROVIDERS (chat.js), "" until one is chosen. keys says which keys are in the wallet.
+    // The provider is the translator's too (ProviderSetup.qml). provider is a key of C.PROVIDERS (chat.js), "" until one is chosen. keys says which keys are in the wallet.
     { id: "assistant", name: "Assistant", icon: "dialog-messages", sides: ["left"], setUp: true,
-      options: { height: 420, provider: "", ollamaAddress: "http://localhost:11434", ollamaModel: "", anthropicModel: "", openaiAddress: "", openaiModel: "", keys: [] } }
+      options: { height: 420, provider: "", ollamaAddress: "http://localhost:11434", ollamaModel: "", anthropicModel: "", openaiAddress: "", openaiModel: "", keys: [] } },
+    // from is "" for whatever it is, and to for the system's language (translate.js).
+    { id: "translate", name: "Translator", icon: "translate", sides: ["left"], setUp: true, options: { from: "", to: "" } },
+    { id: "dictation", name: "Dictation", icon: "audio-input-microphone-symbolic", sides: ["left"], options: {} },
+    // languages are Tesseract's codes, none for the usual ones.
+    { id: "image", name: "Text from an image", icon: "document-scan", sides: ["left"], options: { languages: [] } }
 ]
 // The ones that are on until something is chosen.
 const FIRST = { left: ["calendar", "todo"], right: ["quick", "notifications", "calendar", "todo", "timer"] }
